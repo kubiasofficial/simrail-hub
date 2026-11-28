@@ -1,0 +1,14 @@
+{
+  "at": "2026-11-28T19:59:02.121Z",
+  "baseline": "0.8.5",
+  "target": "0.8.6",
+  "status": "ready",
+  "isolatedProfile": true,
+  "isolatedCache": true,
+  "autoInstallOnAppQuit": false,
+  "installationTriggered": false,
+  "downloadedInstaller": {
+    "bytes": 197262825,
+    "sha256": "9bd781cd82e1c1a9510603ca6c3240d4ff824ccf34ddd1c82e73dbefc587dba4"
+  }
+}

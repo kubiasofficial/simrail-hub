@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-28T19:58:43.644Z",
+  "syntheticAssertion": true,
+  "expectedRejection": true,
+  "status": 403,
+  "reason": "invalid",
+  "realSteamEndpointReached": true
+}

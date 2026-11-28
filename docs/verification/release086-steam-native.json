@@ -1,20 +1,23 @@
 {
-  "at": "2026-11-28T13:11:28.405Z",
-  "realSteamLogin": false,
+  "at": "2026-11-28T19:52:35.166Z",
+  "simulatedSteam": true,
+  "simulatedTrainOwnership": true,
+  "discordMessagesSent": 0,
   "checks": {
-    "activationRecognized": true,
-    "realBackendLoginStarted": true,
-    "externalSteamURL": true,
-    "pendingWithoutLeakingCredential": true,
-    "cancelWorks": true
+    "disabledUntilExplicitActivation": true,
+    "automaticPendingUI": true,
+    "officialSteamExternalURL": true,
+    "callbackAccepted": true,
+    "profileLoadedViaNativeMainAndWorker": true,
+    "verifiedStatsFromServerNotRenderer": true,
+    "rankingAfterExplicitConsent": true,
+    "hideImmediatelyRemovesRanking": true,
+    "nativeSafeStorageEncryption": true,
+    "noCredentialExposedToRenderer": true,
+    "endRecordWorks": true,
+    "logoutWorks": true,
+    "noRendererErrors": true
   },
   "errors": [],
-  "info": {
-    "version": "0.8.5",
-    "platform": "win32",
-    "electron": "45.4.1",
-    "channel": "test",
-    "buildId": "2026-11-28T12:48:14.203Z"
-  },
   "completed": true
 }

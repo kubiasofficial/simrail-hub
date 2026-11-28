@@ -22,3 +22,7 @@ Veřejné Steam přihlášení má jinou databázi než TEST a vyžaduje nové p
 Statistiky nedokazují dokončení celé trasy, vzdálenost mezi vzorky je orientační. Další údaje z MQTT, traťová rychlost a radiový kanál nejsou implementované. Neověřené návěstní údaje nenahrazují hru. Kontrola mobilu používá skutečný HTTP server a cookie párování; není to fyzická jízda a dlouhý test na telefonu.
 
 Finální portable EXE bylo skutečně spuštěno s novým profilem. Ověřeno sestavení hlášení všech 156 stanic, všech 174 vestavěných WAV, veřejná evidence převzetí, rádio, tři varšavské stanice, aktuální QR displej, novinky vydání a SHA-512 instalátoru v aktualizačním manifestu. Soukromé webhooky ani podpisové klíče nejsou součástí balíčku nebo commitu.
+
+Veřejné vydání v0.8.6 bylo zveřejněno na GitHubu po ověření všech šesti příloh. Tag ukazuje na aac2b2b442563459f20a8626e4ba6f07d0c8db51. Aktualizační manifest je dostupný a shodný s ověřeným balíčkem. Nový veřejný Worker kontaktoval oficiální Steam a odmítl syntetické přihlášení jako neplatné; při prvním pokusu vrátil Steam HTTP 403, opakovaná kontrola potvrdila očekávané is_valid:false. Žádná skutečná identita se touto kontrolou nepřihlašovala.
+
+Aktualizace ze skutečné veřejné 0.8.5 do 0.8.6 byla ověřena: stav ready, 197 262 825 bajtů, SHA-256 shodné s vydaným instalátorem. Použit izolovaný uživatelský profil i cache; instalace nebyla spuštěna a autoInstallOnAppQuit zůstalo vypnuté. Podrobnosti: update085-to086.json.

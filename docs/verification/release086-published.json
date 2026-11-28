@@ -1,0 +1,41 @@
+{
+  "at": "2026-11-28T19:58:04.639Z",
+  "version": "0.8.6",
+  "commit": "aac2b2b442563459f20a8626e4ba6f07d0c8db51",
+  "url": "https://github.com/kubiasofficial/simrail-hub/releases/tag/v0.8.6",
+  "id": 461820783,
+  "latest": true,
+  "assets": [
+    {
+      "name": "SimRail-Hub-Portable-0.8.6.exe",
+      "size": 172911792,
+      "sha256": "03080904d4dd5256eb8cccbd1835d0aedd80d654668cfb80900191d7c2871b88"
+    },
+    {
+      "name": "SimRail-Hub-Setup-0.8.6.exe",
+      "size": 197262825,
+      "sha256": "9bd781cd82e1c1a9510603ca6c3240d4ff824ccf34ddd1c82e73dbefc587dba4"
+    },
+    {
+      "name": "SimRail-Hub-Setup-0.8.6.exe.blockmap",
+      "size": 206272,
+      "sha256": "3bc1edbd95c16932f80c1a79fbdc20b91ef655490f6b5dd983defb933873e5d6"
+    },
+    {
+      "name": "latest.yml",
+      "size": 351,
+      "sha256": "e39019c7ad5a22fff1f9a117411a28a030af2852de7e2874d07e4b2a7dc48235"
+    },
+    {
+      "name": "SimRail-Hub-0.8.6-banner.png",
+      "size": 1810864,
+      "sha256": "07f5a9deb47483985158af58423d32c432984edd56102c6ded3adb17e0ecef30"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 466,
+      "sha256": "207689419aab63acb4e091e022d3848e5914e8cf46c8ffab871ffec0ae9951c7"
+    }
+  ],
+  "updaterManifestVerified": true
+}
