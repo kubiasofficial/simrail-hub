@@ -1,0 +1,10 @@
+import {it,expect,vi,afterEach} from 'vitest';
+import {recordingPresentation} from '../src/services/steamPresentation';
+import type {SteamAccountStatus} from '../src/types/steamAccount';
+const NOW=1800000000000;
+const account=(patch:Partial<SteamAccountStatus>={}):SteamAccountStatus=>({enabled:true,connected:true,pending:false,error:null,profile:{steamId:'76561198000000001',name:'Driver',avatar:null,public:false},totals:{seconds:0,metres:0},history:[],activeTripId:'drive',verification:{tripId:'drive',server:'cz1',number:'16133',state:'verified',verifiedAt:NOW},...patch});
+afterEach(()=>vi.restoreAllMocks());
+it('requires a fresh server verification of this exact drive for a green state',()=>{vi.spyOn(Date,'now').mockReturnValue(NOW);expect(recordingPresentation(account(),'drive').tone).toBe('verified');expect(recordingPresentation(account(),'other').tone).toBe('waiting');vi.spyOn(Date,'now').mockReturnValue(NOW+91000);expect(recordingPresentation(account(),'drive').tone).toBe('waiting');});
+it('never counts watching alone or marks stale ownership as another driver',()=>{expect(recordingPresentation(account(),null).tone).toBe('neutral');expect(recordingPresentation(account(),'drive',false,'76561198000000002').label).toBe('Ověřování pozastaveno');});
+it('shows a live driver mismatch and API outages explicitly',()=>{expect(recordingPresentation(account(),'drive',true,'76561198000000002').label).toBe('Vlak řídí jiný účet');expect(recordingPresentation(account({verification:{tripId:'drive',server:'cz1',number:'1',state:'unavailable',verifiedAt:NOW}}),'drive').tone).toBe('warning');});
+it('does not label an account without a loaded profile as another driver',()=>{expect(recordingPresentation(account({profile:null,verification:null}),'drive',true,'76561198000000001').tone).toBe('waiting');});

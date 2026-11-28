@@ -9,6 +9,6 @@ it('shows a strong critical alert only for observed delay, and labels the next s
  const view=(kind:'estimate'|'observed')=>renderToStaticMarkup(createElement(JourneyPanel,{model:{...model,delayMin:25,delayKind:kind},train:snapshot.train,updatedAt:null}));
  const estimate=view('estimate'),observed=view('observed');
  expect(estimate).toContain('data-severity="unknown"');expect(estimate).toContain('Zatím neurčeno');expect(estimate).toContain('čekám na průjezd');expect(estimate).not.toContain('data-severity="critical"');
- expect(observed).toContain('data-severity="critical"');expect(observed).toContain('+25 min');expect(observed).toContain('Výrazné zpoždění');
+ expect(observed).toContain('data-severity="critical"');expect(observed).toContain('aria-label="+25:00"');expect(observed).toContain('Výrazné zpoždění');
  expect(observed).toContain('next-station');expect(observed).toContain('Sosnowiec Główny');
 });

@@ -1,0 +1,11 @@
+{
+  // Copy to an ignored local config AFTER approval; create a separate TEST database.
+  "name": "simrail-hub-accounts-test",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-28",
+  "workers_dev": true,
+  "vars": { "ENABLED": "test" },
+  "d1_databases": [{ "binding": "DB", "database_name": "simrail-hub-accounts-test", "database_id": "REPLACE_WITH_NEW_TEST_DATABASE_ID" }],
+  "triggers": { "crons": ["23 3 * * *"] },
+  "observability": { "enabled": false }
+}

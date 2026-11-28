@@ -1,0 +1,21 @@
+﻿import {_electron as electron} from '@playwright/test';import {resolve} from 'node:path';import {writeFile,readFile} from 'node:fs/promises';
+const root=process.cwd(),env={...process.env};delete env.ELECTRON_RUN_AS_NODE;const report={at:new Date().toISOString(),scenario:'Full Electron TEST app, 200 trains + 100 stations, 1600x1050, zoom12, 30s visible + 10s minimized; remote map tiles blocked in BOTH builds; API fixtures refresh every 5s',samples:{}};
+const modes=process.argv[2]?[process.argv[2]]:['before','after'];if(process.argv[2]){try{Object.assign(report.samples,JSON.parse(await readFile('.deployment/map-journey-085/electron-performance.json','utf8')).samples);}catch{}}
+for(const mode of modes){
+ const cwd=mode==='before'?resolve('.deployment/map-journey-085/baseline'):root;
+ const app=await electron.launch({executablePath:resolve('node_modules/electron/dist/electron.exe'),cwd,args:['.','--docs-fixtures','--verify-hidden','--size=1600x1050','--user-data-dir='+resolve('.test-user-map-perf-085-'+mode)],env});
+ try{const p=await app.firstWindow();await p.waitForFunction(()=>!!window.simrailHub);await app.evaluate(({ipcMain,session})=>{
+ session.defaultSession.webRequest.onBeforeRequest({urls:['https://tile.openstreetmap.org/*','https://*.tiles.openrailwaymap.org/*']},(_d,cb)=>cb({cancel:true}));global.benchCalls=0;
+ const stations=Array.from({length:100},(_,i)=>({name:'Test '+i,prefix:null,lat:50.201+i%20*.004,lon:19.1+Math.floor(i/20)*.035,dispatchers:[],dispatchStatus:'free'}));
+ for(const channel of ['trains:list','stations:list'])ipcMain.removeHandler(channel);
+ ipcMain.handle('trains:list',()=>{const step=++global.benchCalls;return {ok:true,data:{serverCode:'cz1',fetchedAt:Date.now(),skipped:0,trains:Array.from({length:200},(_,i)=>({id:String(i),runId:'r'+i,serverCode:'cz1',number:String(16000+i),name:'TLK',type:i%3?'bot':'user',lat:50.2+i%20*.004+step*.00005,lon:19.1+Math.floor(i/20)*.018,speedKmh:70,timetableIndex:1,signalSpeedKmh:null,distanceToSignalM:null,startStation:'A',endStation:'B',inBorderArea:false}))}};});ipcMain.handle('stations:list',()=>({ok:true,data:stations}));
+ });
+ await p.evaluate(async()=>{await window.simrailHub.call('settings:update',{onboarding:{dismissed:true},announcements:{auto:false},dispatcher:{enabled:false,audio:false},map:{clustering:true,markerSize:'medium',railwayOverlay:true,showTrains:true,showStations:true,sneakPeek:false,filters:{category:'all',driver:'all',origin:'',destination:'',favoritesOnly:false}}});localStorage.setItem('simrail:selection:v1',JSON.stringify({server:'cz1',train:null}));});await p.reload();await p.getByRole('button',{name:'Živá mapa',exact:true}).first().click();await p.locator('.live-map .map-entity').first().waitFor();for(let i=0;i<3;i++)await p.locator('.live-map .leaflet-control-zoom-in').click();await p.waitForTimeout(1500);
+ const visibleTrains=await p.locator('.live-map .train-entity').count(),visibleStations=await p.locator('.live-map .station-entity').count();if(visibleTrains!==200||visibleStations!==100)throw Error(`${mode} view has ${visibleTrains} trains/${visibleStations} stations`);
+ await app.evaluate(({app})=>app.getAppMetrics());const samples=[];
+ for(let n=0;n<6;n++){await p.waitForTimeout(5000);samples.push(await app.evaluate(({app})=>{const m=app.getAppMetrics();return {cpuPercent:m.reduce((s,p)=>s+p.cpu.percentCPUUsage,0),workingSetMiB:m.reduce((s,p)=>s+p.memory.workingSetSize/1024,0)};}));}
+ const polls=await app.evaluate(()=>global.benchCalls);await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].minimize());await p.waitForTimeout(10000);const hidden=await app.evaluate(({app})=>({polls:global.benchCalls,cpuPercent:app.getAppMetrics().reduce((s,p)=>s+p.cpu.percentCPUUsage,0),workingSetMiB:app.getAppMetrics().reduce((s,p)=>s+p.memory.workingSetSize/1024,0)}));
+ report.samples[mode]={visibleTrains,visibleStations,samples,meanCpuPercent:samples.reduce((s,x)=>s+x.cpuPercent,0)/samples.length,meanWorkingSetMiB:samples.reduce((s,x)=>s+x.workingSetMiB,0)/samples.length,minimized:{...hidden,polls:hidden.polls-polls}};console.log(mode,JSON.stringify(report.samples[mode]));
+ }finally{await app.close();}
+}
+await writeFile('.deployment/map-journey-085/electron-performance.json',JSON.stringify(report,null,2));

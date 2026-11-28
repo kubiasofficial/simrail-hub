@@ -1,0 +1,33 @@
+{
+  "publicSteamEnabled": true,
+  "publicSteamInitiallySignedOut": true,
+  "at": "2026-11-28T19:55:33.400Z",
+  "version": "0.8.6",
+  "renderedStations": 156,
+  "upcomingExcluded": 9,
+  "info": {
+    "version": "0.8.6",
+    "platform": "win32",
+    "electron": "45.4.1",
+    "channel": "stable",
+    "buildId": "2026-11-28T19:49:45.177Z"
+  },
+  "channel": "stable",
+  "actualPortableStarted": true,
+  "matchedFiles": 162,
+  "privateWebhookBundled": false,
+  "privateAudioBundled": false,
+  "approvedPublicRecordings": 174,
+  "cleanMachineRecordings": true,
+  "pairedMobileRevision": "2026-11-28.1",
+  "mobileVersion": "0.8.6",
+  "privateWebhookDisabledInPublic": true,
+  "communityRelayEnabled": true,
+  "takeoverButtonVisible": true,
+  "releasePopupAndArtwork": true,
+  "radioAvailable": true,
+  "warsawStations": 3,
+  "updaterSHA512Valid": true,
+  "errors": [],
+  "setupSHA256": "9bd781cd82e1c1a9510603ca6c3240d4ff824ccf34ddd1c82e73dbefc587dba4"
+}

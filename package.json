@@ -1,7 +1,7 @@
 {
   "name": "simrail-hub",
   "productName": "SimRail Hub",
-  "version": "0.8.5",
+  "version": "0.8.6",
   "description": "Komunitní launcher pro SimRail: The Railway Simulator",
   "author": "SimRail Hub",
   "license": "MIT",
@@ -51,7 +51,7 @@
     "vitest": "^5.1.1",
     "zustand": "^5.1.0"
   },
-  "homepage": "https://simrail-hub-kubias.web.app",
+  "homepage": "https://github.com/kubiasofficial/simrail-hub",
   "build": {
     "appId": "cz.simrailhub.launcher",
     "productName": "SimRail Hub",

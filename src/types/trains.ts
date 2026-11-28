@@ -16,12 +16,14 @@ export interface Train {
   speedKmh: number | null;
   /** Index aktuálního záznamu jízdního řádu (VDDelayedTimetableIndex). */
   timetableIndex: number | null;
+  signalId?: string | null;
   signalSpeedKmh: number | null;
   distanceToSignalM: number | null;
   inBorderArea: boolean | null;
 }
 
 export interface TimetablePoint {
+  displayedNumber?:string|null;
   index: number;
   name: string;
   pointId: string | null;
@@ -47,7 +49,7 @@ export interface Timetable {
   points: TimetablePoint[];
 }
 
-export interface StationCoord { name: string; prefix: string | null; lat: number; lon: number; imageUrl?: string | null; dispatchers?: { steamId: string; avatarUrl?: string | null }[] }
+export interface StationCoord { dispatchStatus?: 'occupied'|'free'|'unknown'; name: string; prefix: string | null; lat: number; lon: number; imageUrl?: string | null; dispatchers?: { steamId: string; avatarUrl?: string | null }[] }
 
 export interface TrainsPayload {
   serverCode: string;

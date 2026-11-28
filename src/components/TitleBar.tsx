@@ -1,3 +1,4 @@
+import {SteamProfileButton} from './SteamProfileButton';
 import {LanguageMenu} from '@/components/LanguageMenu';
 import { useEffect, useState } from 'react';
 import { Minus, Square, Copy, X, TrainFront } from 'lucide-react';
@@ -26,7 +27,7 @@ export function TitleBar() {
         <span className="railway-wordmark">SimRail Hub<small>COMMUNITY EDITION</small></span><span className="railway-version">v{version||'—'} · {testChannel?'TEST':'BETA'}</span>{testChannel&&<span className="test-channel-badge">TESTOVACÍ VERZE</span>}
         {fixtures && <span className="ml-3 rounded bg-fuchsia-500/90 px-2 py-0.5 text-[11px] font-bold text-white">UKÁZKOVÁ DATA – ne živý provoz</span>}
       </div>
-      <div className="flex items-center"><LanguageMenu/>
+      <div className="flex items-center"><SteamProfileButton/><LanguageMenu/>
         <button className={btn} aria-label="Minimalizovat" onClick={() => void window.simrailHub?.minimize()}>
           <Minus size={15} />
         </button>

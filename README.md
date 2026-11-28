@@ -1,4 +1,4 @@
-# SimRail Hub 0.6.0
+# SimRail Hub 0.8.6 BETA
 
 Český komunitní launcher pro SimRail na Windows 10/11. Electron, React, TypeScript, Leaflet, SQLite a Piper. Neoficiální aplikace.
 
@@ -6,9 +6,15 @@
 
 [GitHub](https://github.com/kubiasofficial/simrail-hub) · [Vydání](https://github.com/kubiasofficial/simrail-hub/releases)
 
+## Novinky 0.8.6
+
+[Úplný přehled změn](docs/RELEASE-0.8.6.md): společné kompaktní mapové značky, plynulý pohyb a označení zastaralých dat, vypnutí clusteringu, zapamatovaná nastavení, nádražní tabule příjezdů/odjezdů a animovaný palubní přehled.
+
+Dobrovolné přihlášení přes oficiální Steam, profil v horní liště, serverem potvrzovaný čas řízení a soukromý výchozí profil s volitelným žebříčkem. Mapa i hlášení fungují bez účtu. TEST má samostatnou službu a databázi; testovací statistiky se nepřenášejí. MQTT, traťová rychlost ani radiový kanál nejsou součástí této verze.
+
 ## Spuštění
 
-V `release` je portable EXE bez instalace a instalátor Setup. Uživatelská data zůstávají v `%APPDATA%/SimRail Hub`. Aplikace není digitálně podepsaná.
+Na GitHub Releases je portable EXE bez instalace a instalátor Setup. Uživatelská data zůstávají v `%APPDATA%/SimRail Hub`. Aplikace není digitálně podepsaná.
 
 ## Automatické aktualizace
 
@@ -22,9 +28,9 @@ Minimalizace nepřeruší načítání vlaku ani přehrávání hlášení. Vybr
 
 ## Vlastní obecná hlášení
 
-Místní WAV nahrávky lze spustit z palubního počítače: uvítání, omluva za zpoždění, čekání na odjezd, pobyt na trati, zavazadla, volné uličky, vystupování/dveře, konečná a nevystupujte. Důvod zastavení ani pokyny k dveřím se neodvozují z rychlosti vlaku. Všechny tyto pokyny se spouštějí ručně. Stávající automatické události zpoždění a konečné mohou využít odpovídající místní nahrávku; chybějící obecná nahrávka ponechá syntetický hlas.
+Vestavěné WAV používají automatická hlášení stanic, uvítání, zavazadel, ohleduplnosti a pomoci s odstupy a prioritou staničních událostí. Omluva se přehrává až od 5 minut potvrzeného zpoždění, opakovaně nejdříve po 15 minutách. Nabídka v palubním počítači umožňuje i ruční spuštění. Hlášení čekání vyžaduje doložené podmínky; rychlost sama nedokazuje stav dveří ani důvod zastavení.
 
-Obecné nahrávky lze použít v osobních vlacích nezávisle na čísle. Nahrané názvy stanic se používají u všech osobních linek podle zastávek PH bez omezení číslem vlaku. Nákladní vlaky nehlásí cestujícím. Od verze 0.8.3 obsahuje veřejné vydání 61 schválených WAV hlášení včetně 44 názvů stanic, sdílených mezi všemi osobními linkami. Vlastní soubory uživatele se do cloudu neposílají.
+Obecné nahrávky lze použít v osobních vlacích nezávisle na čísle. Nahrané názvy stanic se používají u všech osobních linek podle zastávek PH bez omezení číslem vlaku. Nákladní vlaky nehlásí cestujícím. Od verze 0.8.5 obsahuje veřejné vydání 174 schválených WAV hlášení včetně 156 názvů stanic, sdílených mezi všemi osobními linkami. Vlastní soubory uživatele se do cloudu neposílají.
 
 ## Novinky 0.6.0
 

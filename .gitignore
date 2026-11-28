@@ -40,3 +40,8 @@ community-relay/.dev.vars*
 
 # Prepared voice clips for confirmed upcoming DLC; excluded from application resources.
 !assets/upcoming-recordings/lublin-region/*.wav
+
+# TEST Steam service local bindings and secrets
+account-relay/.wrangler/
+account-relay/.dev.vars*
+account-relay/wrangler.local.*

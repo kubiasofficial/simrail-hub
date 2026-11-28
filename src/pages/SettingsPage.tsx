@@ -97,7 +97,9 @@ export function SettingsPage() {
 
       <Section title="Mapa">
         <Row label="Podklad"><select className={field} value={s.map.basemap} onChange={(e) => void update({ map: { basemap: e.target.value as 'osm' | 'osm-dark' | 'light' } })}><option value="osm">OpenStreetMap</option><option value="light">Světlý přehledný</option><option value="osm-dark">Tmavý (OpenStreetMap)</option></select></Row>
-        <Row label="Železniční vrstva (OpenRailwayMap)"><input type="checkbox" checked={s.map.railwayOverlay} onChange={(e) => void update({ map: { railwayOverlay: e.target.checked } })} /></Row>
+        <Row label="Železniční síť a detailní koleje"><input type="checkbox" checked={s.map.railwayOverlay} onChange={(e) => void update({ map: { railwayOverlay: e.target.checked } })} /></Row>
+        <Row label="Velikost mapových značek"><select aria-label="Velikost mapových značek" value={s.map.markerSize} onChange={e=>void update({map:{markerSize:e.target.value as 'small'|'medium'|'large'}})}><option value="small">Malé</option><option value="medium">Střední</option><option value="large">Velké</option></select></Row>
+        <Row label="Seskupovat vlaky při oddálení" hint="Lze úplně vypnout. Platí pro velkou i palubní mapu."><input aria-label="Seskupování vlaků" type="checkbox" checked={s.map.clustering} onChange={e=>void update({map:{clustering:e.target.checked}})}/></Row>
         <Row label="Sledovat vybraný vlak"><input type="checkbox" checked={s.map.followSelected} onChange={(e) => void update({ map: { followSelected: e.target.checked } })} /></Row>
       </Section>
 

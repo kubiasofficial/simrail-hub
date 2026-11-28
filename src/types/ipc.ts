@@ -63,6 +63,14 @@ export interface UpdateInfoDto { status: 'unconfigured' | 'current' | 'available
 
 /** Typované „volací“ kanály (kromě specializovaných metod výše). Preload pustí jen kanály z CALL_CHANNELS. */
 export interface IpcMap {
+  'account:refresh':{args:[];result:Res<import('./steamAccount').SteamAccountStatus>};
+  'account:status':{args:[];result:Res<import('./steamAccount').SteamAccountStatus>};
+  'account:connect':{args:[];result:Res<import('./steamAccount').SteamAccountStatus>};
+  'account:logout':{args:[];result:Res<import('./steamAccount').SteamAccountStatus>};
+  'account:visibility':{args:[boolean];result:Res<import('./steamAccount').SteamAccountStatus>};
+  'account:ranking':{args:[import('./steamAccount').RankingPeriod];result:Res<import('./steamAccount').SteamRanking>};
+  'account:end-active':{args:[];result:Res<import('./steamAccount').SteamAccountStatus>};
+
   'driving:connect':{args:[];result:Res<import('./driving').DrivingStatus>};
   'driving:status':{args:[];result:Res<import('./driving').DrivingStatus>};
   'driving:start':{args:[import('./driving').DriveStartRequest];result:Res<import('./driving').DrivingStatus>};
@@ -82,6 +90,7 @@ export interface IpcMap {
   'recordings:render':{args:[import('../services/localAudio').RecordingRequest,boolean];result:Res<Uint8Array|null>};
   'settings:get': { args: []; result: Settings };
   'settings:update': { args: [SettingsPatch]; result: Settings };
+  'stations:display': {args:[string,string];result:Res<import('./stationBoard').StationBoardSnapshot>};
   'stations:board': { args: [string, string]; result: Res<{ number:string; arrival:string|null; departure:string|null; destination:string|null }[]> };
   'stations:list': { args: [string]; result: Res<import('./trains').StationCoord[]> };
   'mobile:start': { args: [string, string]; result: Res<{ urls: string[]; expiresAt: number }> };
@@ -116,9 +125,10 @@ export interface IpcMap {
 }
 export type CallChannel = keyof IpcMap;
 export const CALL_CHANNELS: readonly CallChannel[] = [
+  'account:refresh','account:status','account:connect','account:logout','account:visibility','account:ranking','account:end-active',
   'driving:connect','driving:status','driving:start','driving:end','driving:resume','driving:retry','driving:shift-start','driving:shift-progress','driving:shift-end',
   'radio:now-playing','shift:plan','dlc:list','update:status','update:auto-check','update:install','audio:gong','audio:radio','recordings:status','recordings:choose','recordings:render',
-  'stations:board', 'stations:list', 'mobile:start', 'mobile:stop', 'settings:get', 'settings:update', 'trains:list', 'trains:detail', 'trains:route','dashboard:stop', 'tts:status', 'tts:install-piper', 'tts:install-voice', 'tts:synthesize',
+  'stations:display', 'stations:board', 'stations:list', 'mobile:start', 'mobile:stop', 'settings:get', 'settings:update', 'trains:list', 'trains:detail', 'trains:route','dashboard:stop', 'tts:status', 'tts:install-piper', 'tts:install-voice', 'tts:synthesize',
   'tts:clear-cache', 'dict:list', 'dict:set', 'dict:delete', 'mods:list', 'mods:import', 'mods:set-enabled', 'mods:uninstall', 'mods:backup',
   'mods:backups', 'mods:restore', 'mods:active', 'dashboard:open', 'diag:info', 'diag:export-logs', 'update:check'
 ];

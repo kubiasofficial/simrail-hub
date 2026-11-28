@@ -11,7 +11,8 @@ export function nextStopTimes(m:OnboardModel):{arrival:JourneyTime;departure:Jou
   const sod=parseSod(raw);if(sod===null)return {plan:null,display:null,estimated:false,dayOffset:0};
   const plan=fmtSod(sod),estimated=hasObservedDelay(m);
   // A passenger departure is never predicted before its scheduled departure.
-  const delay=estimated?(departure?Math.max(0,m.delayMin!):m.delayMin!)*60:0;
+  const measured=Number.isFinite(m.delaySec)?m.delaySec!:m.delayMin!*60;
+  const delay=estimated?(departure?Math.max(0,measured):measured):0;
   return {plan,display:fmtSod(sod+delay),estimated,dayOffset:Math.floor((sod+delay)/86400)};
  };
  return {arrival:time(next?.arrival??null),departure:time(next?.departure??null,true)};
@@ -27,4 +28,16 @@ export function journeyMotion(m:OnboardModel):{label:string;caption:string;key:s
  if(m.phase==='moving')return {key:'moving',label:'NA TRATI',caption:'Mezi stanicemi'};
  if(m.phase==='standing-unknown')return {key:'stopped',label:'STOJÍ',caption:'Poloha ve stanici zatím nepotvrzena'};
  return {key:'unknown',label:'POLOHA NEPOTVRZENA',caption:'Čekám na rychlost a polohu'};
+}
+
+/** Observed seconds are a frozen measurement, never a locally ticking prediction. */
+export function journeyDelayClock(m:OnboardModel):ReturnType<typeof journeyDelay> {
+ const base=journeyDelay(m);if(!base.observed)return base;
+ const seconds=Number.isFinite(m.delaySec)?m.delaySec!:m.delayMin!*60;
+ const absolute=Math.abs(Math.round(seconds)),mm=String(Math.floor(absolute/60)).padStart(2,'0'),ss=String(absolute%60).padStart(2,'0');
+ return {...base,severity:seconds<0?'early':seconds===0?'ontime':seconds>900?'critical':'late',label:(seconds<0?'−':seconds>0?'+':'')+mm+':'+ss,caption:seconds<0?'Jízda s předstihem':seconds===0?'Jízda načas':seconds>900?'Výrazné zpoždění':'Mírné zpoždění'};
+}
+export function currentStopModel(m:OnboardModel):OnboardModel {
+ const row=m.rows.find(r=>r.standing&&r.name===m.current);
+ return {...m,current:null,next:row?.name??null,rows:row?[{...row,standing:false,status:'target'}]:[]};
 }

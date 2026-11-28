@@ -1,3 +1,5 @@
+import {accountEndpoint} from '../services/accountEndpoint';
+import {SteamAccountService} from '../services/SteamAccountService';
 import {RadioMetadataService} from '../services/RadioMetadataService';
 import {takeoverOrigin} from '../services/takeoverOrigin';
 import {CommunityRelay} from '../services/CommunityRelay';
@@ -63,6 +65,24 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
   const modList = async () => mods.list();
   const bundledRecordings=app.isPackaged?join(process.resourcesPath,'recordings'):join(app.getAppPath(),'assets','recordings');
   const recordings=async()=>new LocalRecordings((await settings.get()).recordingsPath??bundledRecordings,bundledRecordings);
+  // Stable accounts have a separate backend; TEST config never changes public or Discord endpoints.
+  let accountPromise:Promise<SteamAccountService>|null=null;
+  const account=()=>accountPromise??=(async()=>{
+    let configured:unknown=null;
+    if(testChannel&&!ctx.fixtures){try{configured=JSON.parse(await readFile(join(app.getPath('desktop'),'simrail-hub','.local-config','steam-test.json'),'utf8')).endpoint;}catch{/* explicit TEST activation only */}}
+    const endpoint=accountEndpoint(runtimeIdentity.channel,!!ctx.fixtures,configured);
+    return new SteamAccountService(ctx.db,{encrypt:text=>{if(!safeStorage.isEncryptionAvailable())throw Error('Šifrování Windows není dostupné.');return safeStorage.encryptString(text).toString('base64');},decrypt:text=>safeStorage.decryptString(Buffer.from(text,'base64'))},net.fetch.bind(net) as typeof fetch,url=>shell.openExternal(url),endpoint);
+  })();
+  on('account:refresh',()=>safe('steam-account',async()=> (await account()).status(true)));
+  on('account:status',()=>safe('steam-account',async()=> (await account()).status()));
+  on('account:connect',()=>safe('steam-account',async()=> (await account()).connect()));
+  on('account:logout',()=>safe('steam-account',async()=> (await account()).logout()));
+  on('account:visibility',value=>safe('steam-account',async()=>{if(typeof value!=='boolean')throw Error('Neplatná viditelnost profilu.');return (await account()).visibility(value);}));
+  on('account:ranking',period=>safe('steam-account',async()=>{if(!['week','month','all'].includes(String(period)))throw Error('Neplatné období.');return (await account()).ranking(period as import('../types/steamAccount').RankingPeriod);}));
+  on('account:end-active',()=>safe('steam-account',async()=> (await account()).endActive()));
+  let accountPulseBusy=false;
+  const accountTimer=setInterval(()=>{if(!accountPromise||accountPulseBusy)return;accountPulseBusy=true;void accountPromise.then(a=>a.pulse()).catch(()=>{/* account recording must not affect the train or announcements */}).finally(()=>{accountPulseBusy=false;});},60000);
+  app.once('before-quit',()=>{if(accountTimer)clearInterval(accountTimer);});
   let community:CommunityRelay|null=null;
   let journalPromise:Promise<DrivingJournal>|null=null;
   const journal=()=>journalPromise??=(async()=>{
@@ -82,13 +102,14 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
     const result=await tracking.getDetail(server,number);if(!result.ok||!result.data.train)throw Error('Vlak nyní není dostupný. Ověř jeho číslo a server.');
     const detail=result.data,t=detail.train!;if(q.runId!==null&&(typeof q.runId!=='string'||q.runId!==t.runId))throw Error('Spoj se mezitím změnil. Vyber vlak znovu.');
     const origin=takeoverOrigin(detail);
-    return (await journal()).startDrive({nickname,server,number,runId:t.runId,from:detail.timetable?.startStation??t.startStation??'Neuvedeno',to:detail.timetable?.endStation??t.endStation??'Neuvedeno',...origin});
+    const status=(await journal()).startDrive({nickname,server,number,runId:t.runId,from:detail.timetable?.startStation??t.startStation??'Neuvedeno',to:detail.timetable?.endStation??t.endStation??'Neuvedeno',...origin});
+    if(status.drive){const id=status.drive.id;void account().then(a=>a.start(id,server,number)).catch(()=>{/* optional statistics cannot fail a confirmed takeover */});}return status;
   }));
   on('driving:end',raw=>safe('driving',async()=>{
     const q=object(raw),id=cleanText(q.id,100),location=cleanText(q.location,150),note=q.note===''?'':cleanText(q.note,500),service=await journal(),active=service.status().drive;let verified=false;
     if(active){const d=await tracking.getDetail(active.server,active.number);if(d.ok&&d.data.train){const model=computeOnboard({train:d.data.train,timetable:d.data.timetable,stations:d.data.stations,nowSod:d.data.serverSod,tracker:new DelayTracker(),connection:Date.now()-d.data.fetchedAt<15000?'live':'stale'});verified=model.connection==='live'&&model.current===location;}}
     const delay=typeof q.delayMin==='number'&&Number.isFinite(q.delayMin)&&Math.abs(q.delayMin)<=720&&typeof q.delayAt==='number'&&Math.abs(Date.now()-q.delayAt)<=15000?q.delayMin:null;
-    return service.endDrive(id,location,verified,note,delay);
+    const status=service.endDrive(id,location,verified,note,delay);await account().then(a=>a.end(id)).catch(()=>{/* journal delivery is independent */});return status;
   }));
   on('driving:shift-start',raw=>safe('driving',async()=>{
     const q=object(raw),nickname=cleanText(q.nickname,80),p=object(q.plan),request=object(p.request),server=serverCode(p.server);await journal();community?.ensureReady();
@@ -119,6 +140,7 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
     if (typeof patch !== 'object' || patch === null) throw new Error('Neplatná nastavení.');
     return settings.update(patch as never);
   });
+  on('stations:display',(code,name)=>safe('station-display',()=>tracking.getStationDisplay(serverCode(code),str(name,200,'stanice'))));
   on('stations:board', (code, name) => safe('stations', () => tracking.getStationBoard(serverCode(code),str(name,200,'stanice'))));
   on('stations:list', (code) => safe('stations', async () => {const notes:string[]=[];const data=await tracking.getStations(serverCode(code),notes);if(notes.length)throw Error(notes.join(' '));return data;}));
   on('mobile:start', (code, train) => safe('mobile', () => mobile.start(serverCode(code), trainNumber(train))));

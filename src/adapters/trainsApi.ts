@@ -11,6 +11,7 @@ function byPrefix(obj: Rec, prefix: string): number | null {
   for (const [k, v] of Object.entries(obj)) if (k.toLowerCase().startsWith(prefix)) { const n = num(v); if (n !== null) return n; }
   return null;
 }
+const label=(v:unknown):string|null=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0?String(v):str(v);
 const validCoord = (lat: number | null, lon: number | null): lat is number =>
   lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0);
 
@@ -39,6 +40,7 @@ export function parseTrains(json: unknown, serverCode: string): { trains: Train[
       lat, lon,
       speedKmh: num(pick(d, 'Velocity', 'velocity')),
       timetableIndex: num(pick(d, 'VDDelayedTimetableIndex', 'vdDelayedTimetableIndex')),
+      signalId: str(pick(d, 'SignalInFront', 'signalInFront')),
       signalSpeedKmh: num(pick(d, 'SignalInFrontSpeed', 'signalInFrontSpeed')),
       distanceToSignalM: num(pick(d, 'DistanceToSignalInFront', 'distanceToSignalInFront')),
       inBorderArea: typeof pick(d, 'InBorderStationArea', 'inBorderStationArea') === 'boolean' ? (pick(d, 'InBorderStationArea', 'inBorderStationArea') as boolean) : null
@@ -54,9 +56,9 @@ export function parseStations(json: unknown): StationCoord[] {
     const lat = byPrefix(r, 'lat');
     const lon = byPrefix(r, 'lon');
     if (name && validCoord(lat, lon) && lon !== null) {
-      const raw = pick(r, 'DispatchedBy');
+      const raw = pick(r, 'DispatchedBy', 'dispatchedBy');
       const dispatchers = Array.isArray(raw) ? raw.filter(isRec).map(d => ({ steamId: str(pick(d, 'SteamId')) ?? '' })).filter(d => /^\d{17}$/.test(d.steamId)) : [];
-      out.push({ name, prefix: str(pick(r, 'Prefix')), lat, lon, imageUrl: str(pick(r, 'MainImageURL')), dispatchers });
+      out.push({ name, prefix: str(pick(r, 'Prefix')), lat, lon, imageUrl: str(pick(r, 'MainImageURL')), dispatchStatus:Array.isArray(raw)?raw.length?'occupied':'free':'unknown', dispatchers });
     }
   }
   return out;
@@ -76,6 +78,7 @@ export function parseTimetables(json: unknown): Timetable[] {
       const stopType = str(pick(p, 'stopType', 'StopType'));
       points.push({
         index: i,
+        displayedNumber:label(pick(p,'displayedTrainNumber','DisplayedTrainNumber')),
         name,
         pointId: str(pick(p, 'pointId', 'PointId')),
         arrival: str(pick(p, 'arrivalTime', 'ArrivalTime')),
@@ -85,8 +88,8 @@ export function parseTimetables(json: unknown): Timetable[] {
         line: num(pick(p, 'line', 'Line')),
         maxSpeed: num(pick(p, 'maxSpeed', 'MaxSpeed')),
         km: num(pick(p, 'kilometrage', 'Kilometrage', 'mileage')),
-        platform: str(pick(p, 'platform', 'Platform')),
-        track: str(pick(p, 'track', 'Track'))
+        platform: label(pick(p, 'platform', 'Platform')),
+        track: label(pick(p, 'track', 'Track'))
       });
     });
     out.push({ vehicleType:str(pick(r,'locoType','LocoType'))??'', category:str(pick(raw.find(isRec)??{},'trainType','TrainType'))??'', continuesAs:str(pick(r,'continuesAs'))??'', runId: str(pick(r, 'runId', 'RunId')), trainNumber: number, startStation: str(pick(r, 'startStation', 'StartStation')), endStation: str(pick(r, 'endStation', 'EndStation')), points });

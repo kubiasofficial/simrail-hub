@@ -1,3 +1,4 @@
+import type {TrainFilter} from '../services/trainFilters';
 import {DEFAULT_RADIO,type RadioPreferences} from '../services/radioPreferences';
 import type {AppLocale} from './locale';
 export type AnnouncementLang = 'cs' | 'pl' | 'cs-pl';
@@ -17,7 +18,7 @@ export interface Settings {
   theme: 'blue' | 'graphite';
   dataRefreshSeconds: number;
   selectedServer: string | null;
-  map: { basemap: 'osm' | 'osm-dark' | 'light'; railwayOverlay: boolean; followSelected: boolean; sneakPeek:boolean };
+  map: { basemap: 'osm' | 'osm-dark' | 'light'; railwayOverlay: boolean; followSelected: boolean; sneakPeek:boolean; markerSize: 'small'|'medium'|'large'; clustering:boolean; showTrains:boolean; showStations:boolean; filters:TrainFilter };
   announcements: {
     auto: boolean;
     welcome:boolean; luggage:boolean; waiting:boolean; journeyInfo:boolean; exit:boolean; seasonal:boolean;
@@ -50,7 +51,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'blue',
   dataRefreshSeconds: 30,
   selectedServer: null,
-  map: { basemap: 'osm-dark', railwayOverlay: true, followSelected: false, sneakPeek:false },
+  map: { basemap: 'osm-dark', railwayOverlay: true, followSelected: false, sneakPeek:false, markerSize:'medium', clustering:true, showTrains:true, showStations:true, filters:{category:'all',driver:'all',origin:'',destination:'',favoritesOnly:false} },
   announcements: { auto: false, welcome:true, luggage:true, waiting:true, journeyInfo:true, exit:true, seasonal:true, gapSeconds:30, gong:true, gongEnd:true, gongVolume:0.8, recorded:true, language: 'cs', engine: 'piper', voiceId: 'cs_CZ-jirka-medium', volume: 0.8, rate: 1 },
   dispatcher:{enabled:false,audio:false,rangeKm:5,verbosity:'normal',volume:0.8,radioVolume:0.65},
   updates: { repo: 'kubiasofficial/simrail-hub' },

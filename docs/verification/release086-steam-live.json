@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-28T19:50:36.695Z",
+  "endpoint": "https://simrail-hub-accounts.suslik-kuba.workers.dev",
+  "checks": {
+    "health": true,
+    "privateProfileProtected": true,
+    "officialSteamLoginURL": true,
+    "privatePolling": true,
+    "forgedPollRejected": true,
+    "forgedCallbackRejected": true,
+    "unverifiedTripRejected": true
+  },
+  "realSteamLogin": false,
+  "paidPlanChanged": false,
+  "completed": true
+}

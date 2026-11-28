@@ -1,3 +1,5 @@
+import {stationBoardRows} from './stationBoard';
+import type {StationBoardSnapshot} from '../types/stationBoard';
 import {buildShift} from './shiftPlanner';
 import {withStationFallbacks} from './stationFallbacks';
 import { isPassengerStop } from './passengerStops';
@@ -65,6 +67,16 @@ export class TrainTrackingService {
     const clock = (s:string|null) => { const match = /(?:^|[ T])(\d{2}):(\d{2})(?::(\d{2}))?/.exec(s ?? ''); return match ? +match[1]*3600 + +match[2]*60 + +(match[3]??0) : 0; };
     return schedules.flatMap(t => t.points.filter(p => norm(p.name) === norm(name) && isPassengerStop(p)).map(p => ({ number:t.trainNumber,arrival:p.arrival,departure:p.departure,destination:t.endStation })))
       .sort((a,b) => ((clock(a.departure??a.arrival)-now+86400)%86400)-((clock(b.departure??b.arrival)-now+86400)%86400)).slice(0,12);
+  }
+  async getStationDisplay(code:string,name:string):Promise<StationBoardSnapshot>{
+    const notes:string[]=[];
+    const schedules=await this.getTimetables(code,notes);
+    if(!schedules)throw Error(notes.join(' ')||'Jízdní řády nejsou dostupné.');
+    const stale=notes.length>0,timetableAt=this.timetables.get(code)?.at??this.now();
+    let serverSod:number|null=null,clockAt:number|null=null;
+    try{serverSod=serverTimeToSod(await fetchJson(this.fetchFn,timeUrl(code)));if(serverSod!==null)clockAt=this.now();else notes.push('Čas serveru není dostupný.');}
+    catch{notes.push('Čas serveru není dostupný.');}
+    return {serverCode:code,station:name,serverSod,clockAt,timetableAt,fetchedAt:this.now(),stale,notes,...stationBoardRows(schedules,name,serverSod)};
   }
   private async getTimetables(code:string,notes:string[]):Promise<Timetable[]|null>{
     let pending=this.timetablePending.get(code);

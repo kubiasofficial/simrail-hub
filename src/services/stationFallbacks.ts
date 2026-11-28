@@ -9,5 +9,5 @@ export const STATION_FALLBACKS: (StationCoord & {osmNode:number})[] = [
 const key=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 export function withStationFallbacks(stations:StationCoord[]):StationCoord[]{
  const names=new Set(stations.map(s=>key(s.name)));
- return [...stations,...STATION_FALLBACKS.filter(s=>!names.has(key(s.name))).map(({osmNode:_,...s})=>({...s,dispatchers:[]}))];
+ return [...stations,...STATION_FALLBACKS.filter(s=>!names.has(key(s.name))).map(({osmNode:_,...s})=>({...s,dispatchStatus:'unknown' as const,dispatchers:[]}))];
 }

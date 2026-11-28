@@ -1,0 +1,20 @@
+{
+  "at": "2026-11-28T13:11:28.405Z",
+  "realSteamLogin": false,
+  "checks": {
+    "activationRecognized": true,
+    "realBackendLoginStarted": true,
+    "externalSteamURL": true,
+    "pendingWithoutLeakingCredential": true,
+    "cancelWorks": true
+  },
+  "errors": [],
+  "info": {
+    "version": "0.8.5",
+    "platform": "win32",
+    "electron": "45.4.1",
+    "channel": "test",
+    "buildId": "2026-11-28T12:48:14.203Z"
+  },
+  "completed": true
+}

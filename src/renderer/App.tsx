@@ -1,3 +1,5 @@
+import {mountSteamAccount} from '@/stores/steamAccount';
+import {SteamWelcome} from '@/components/SteamProfileButton';
 import {DrivingHost} from '@/components/DrivingControls';
 import {MusicRadioHost} from '@/components/MusicRadio';
 import {ShiftStatus} from '@/components/ShiftStatus';
@@ -23,6 +25,7 @@ import { useSettings } from '@/stores/settings';
 const isStandaloneDashboard = () => location.hash.startsWith('#dashboard');
 
 export function App() {
+  useEffect(mountSteamAccount,[]);
   const page = useNavigation((s) => s.page);
   const animations = useSettings(s=>s.settings.animations);
   useEffect(()=>{document.documentElement.dataset.animations=animations?'on':'off';},[animations]);
@@ -32,11 +35,11 @@ export function App() {
   useEffect(()=>{if(isStandaloneDashboard())return;void useAutomaticUpdates.getState().refresh();const id=setInterval(()=>void useAutomaticUpdates.getState().refresh(),2000);return()=>clearInterval(id);},[]);
 
   if (isStandaloneDashboard()) {
-    return <div className="railway-standalone h-full overflow-y-auto"><Localization/><DashboardPage standalone /></div>;
+    return <div className="railway-standalone h-full overflow-y-auto"><Localization/><SteamWelcome/><DashboardPage standalone /></div>;
   }
   return (
     <div className="railway-shell flex h-full flex-col">
-      <Localization/><TitleBar /><ReleaseHighlights/><MusicRadioHost/>
+      <Localization/><TitleBar /><SteamWelcome/><ReleaseHighlights/><MusicRadioHost/>
       <UpdatePanel compact/><ShiftStatus/><DrivingHost/>
       <div className="flex min-h-0 flex-1">
         <Sidebar />

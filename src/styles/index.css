@@ -10,6 +10,8 @@
 @import "./releaseDialog.css";
 @import "./railwayShell.css";
 @import "./radioDriving.css";
+@import "./mapJourney085.css";
+@import "./stationBoard.css";
 @source "../";
 
 @theme {

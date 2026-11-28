@@ -1,0 +1,83 @@
+/* TEST 0.8.5: lightweight, shared Leaflet marker system. */
+.map-entity .rail-train.compact-train {--marker-scale:1;width:28px;height:28px;transform:scale(var(--marker-scale));transform-origin:center;opacity:1}
+.map-entity .rail-train.compact-train[data-size=small],.dispatcher-building[data-size=small]{--marker-scale:.82}
+.map-entity .rail-train.compact-train[data-size=large],.dispatcher-building[data-size=large]{--marker-scale:1.2}
+.map-entity .variant-a.compact-train .train-body {width:26px;height:30px;display:grid;place-items:center;border-radius:7px;background:var(--category-color);border:1px solid #e5eef6cc;box-shadow:0 2px 4px #0006}
+.map-entity .variant-a.compact-train .train-body svg {width:19px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.map-entity .variant-a.compact-train.chosen .train-body{outline:2px solid #9edafa;outline-offset:3px;box-shadow:0 2px 4px #0006}
+.map-entity .variant-a.compact-train .train-number{position:absolute;left:13px;top:-24px;transform:translateX(-50%);font:600 10px/15px system-ui,sans-serif;letter-spacing:.01em;color:#fff;background:var(--category-color);border:1px solid #dae8f655;border-radius:4px;padding:1px 5px;min-width:32px;text-align:center;box-shadow:0 1px 3px #0005;white-space:nowrap}
+.map-entity .compact-train .train-direction {position:absolute;inset:0;transform-origin:13px 15px;pointer-events:none}
+.map-entity .compact-train .train-direction[hidden]{display:none}
+.map-entity .variant-a.compact-train .ahead-arrow{position:absolute;top:-10px;left:8px;width:0;height:0;border:5px solid transparent;border-top:0;border-bottom:7px solid #e4f1f7;filter:drop-shadow(0 1px 1px #000)}
+.map-entity .variant-a.compact-train:has(.train-number) .ahead-arrow{top:-34px}
+.map-entity .compact-train.ai .train-body:after{content:'AI';position:absolute;bottom:-5px;right:-5px;background:#25343f;color:#ecf0f3;border:1px solid #9eacb8;border-radius:3px;font:600 6px/10px system-ui;padding:0 2px;width:auto;height:auto}
+.map-entity .compact-train.driver-unknown .train-body{border-style:dashed}
+.map-entity .compact-train.player .train-body:after{width:6px;height:6px;bottom:-2px;right:-2px}
+.map-entity .compact-train .steam-avatar{position:absolute;left:23px;top:13px;width:16px;height:16px;border-radius:3px;border:1px solid #b3c9d4}
+.map-entity .map-station-symbol.dispatcher-building{--marker-scale:1;width:26px;height:28px;margin:0;display:grid;place-items:center;border:0;border-radius:0;background:transparent;color:#ded9c6;box-shadow:none;transform:translate(var(--station-dx,0px),var(--station-dy,0px)) scale(var(--marker-scale));filter:drop-shadow(0 1px 2px #0009)}
+.map-entity .dispatcher-building>svg{width:26px;height:28px;fill:#26343b;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.map-entity .dispatcher-building.occupied{color:#e9c477;background:transparent;border:0;box-shadow:none}
+.map-entity .dispatcher-building.occupied:after{width:6px;height:6px;right:0;top:0;border:1px solid #d9f6e9;background:#6db695}
+.map-entity .dispatcher-building.unknown>svg{stroke-dasharray:2 1;color:#9ca9b2}
+.map-entity .dispatcher-building.selected,.map-entity .dispatcher-building.route-stop{color:#b8d9e6;box-shadow:none;outline:none}
+.map-entity .dispatcher-building .map-station-name{top:27px;background:#1c272ef2;color:#e8e6da;border-color:#a8a89166;font-size:10px;line-height:15px;padding:1px 4px;border-radius:3px;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.map-entity .dispatcher-building .steam-avatar{top:-3px;left:23px;border-radius:3px;border:1px solid #d5c08c;width:15px;height:15px}
+.map-entity .is-muted{opacity:.55!important}.map-entity .data-stale{filter:grayscale(.8);opacity:.65!important}
+.railway-detail-gray{filter:grayscale(1)}
+.onboard-stale-note{color:#e8c485;padding:8px 16px;background:#9b722412}
+.legend-square{clip-path:polygon(0 35%,50% 0,100% 35%,90% 35%,90% 100%,10% 100%,10% 35%);background:#d8d3bf!important}
+/* The train card owns all movement metrics, leaving the journey board quiet. */
+.train-telemetry-card{margin-top:auto;padding:18px 16px;display:grid;grid-template-columns:1fr 1fr;gap:16px 12px;border-top:1px solid #91afbf25}
+.train-telemetry-card span,.train-telemetry-card small{display:block;font-size:10px;color:#91adba;line-height:1.5}
+.train-telemetry-card strong{display:block;font-size:18px;font-weight:600;color:#e1f0f7;font-variant-numeric:tabular-nums}
+.train-telemetry-card .train-live-speed>strong{font-size:34px;line-height:1.3;white-space:nowrap}
+.train-telemetry-card .train-live-speed strong>small{display:inline;margin-left:4px;font-weight:400}
+.train-telemetry-card .train-next-distance{align-self:center}
+.train-next-signal{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding-top:12px;border-top:1px solid #91afbf20}
+.train-next-signal>svg{flex:0 0 28px;height:65px;fill:#10202a;stroke:#7d939e;stroke-width:1.5}
+.train-next-signal>svg circle{fill:#293b46;stroke:#51636d}
+.train-next-signal[data-signal=stop] .signal-lamp{fill:#e16368;stroke:#ec9c9e}
+.train-next-signal>div strong{font-size:12px;line-height:1.6}
+.train-telemetry-card[data-stale=true]{opacity:.65}.train-telemetry-card>p{grid-column:1/-1;font-size:10px;color:#e6c183;margin:0}
+.animated-digits{display:inline-flex!important;font-size:inherit!important;line-height:inherit!important;color:inherit!important;vertical-align:baseline;font-variant-numeric:tabular-nums;white-space:pre}
+.animated-digits .digit-slot{display:inline-block;font:inherit;color:inherit;line-height:inherit}
+.animated-digits .digit-slot>span{display:inline-block;font:inherit;color:inherit;line-height:inherit;animation:digit-settle .22s ease-out}
+@keyframes digit-settle{from{opacity:.35;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+.onboard-dashboard .journey-panel-v4 .journey-display-stage{position:relative;min-height:228px;display:grid;align-items:center}
+.onboard-dashboard .journey-panel-v4 .journey-stations{transition:opacity .3s,transform .3s;grid-area:1/1;visibility:visible}
+.journey-panel-v4 .journey-station-focus{grid-area:1/1;padding:24px;display:grid;gap:18px;opacity:0;transform:translateY(8px);visibility:hidden;pointer-events:none;transition:opacity .3s,transform .3s,visibility .3s;min-width:0}
+.journey-panel-v4 .journey-station-focus>span{font-size:11px;letter-spacing:.14em;color:#9ed7bb}
+.journey-panel-v4 .journey-station-focus>strong{font-size:clamp(28px,3vw,44px);letter-spacing:-.8px;color:#e4f2e9;line-height:1.2;text-wrap:balance}
+.journey-panel-v4 .journey-station-focus .journey-stop-times{border:0;padding:0}
+.onboard-dashboard .journey-panel-v4[data-motion=station]{border-color:#78ad95;box-shadow:inset 0 0 28px #80bfa70c,0 8px 25px #0001}
+.onboard-dashboard .journey-panel-v4[data-motion=station] .journey-stations{opacity:0;transform:translateY(-6px);visibility:hidden}
+.journey-panel-v4[data-motion=station] .journey-station-focus{opacity:1;transform:none;visibility:visible}
+.onboard-dashboard .journey-panel-v4 .journey-metrics{justify-content:flex-end;min-height:94px}
+.journey-panel-v4[data-severity=early]{--journey-delay:#65d5ad}.journey-panel-v4[data-severity=ontime]{--journey-delay:#a7cfe7}.journey-panel-v4[data-severity=critical]{--journey-delay:#ff9398}
+.onboard-dashboard .journey-panel-v4 .delay-indicator{border:1px solid color-mix(in srgb,var(--journey-delay) 55%,transparent);background:color-mix(in srgb,var(--journey-delay) 5%,transparent);box-shadow:inset 0 0 16px color-mix(in srgb,var(--journey-delay) 4%,transparent);max-width:100%;min-width:215px;transition:border-color .4s,background .4s,box-shadow .4s}
+.onboard-dashboard .journey-panel-v4 .delay-indicator>strong{animation:none}
+.onboard-dashboard .journey-panel-v4[data-severity=critical][data-animate=true] .delay-indicator{animation:delay-soft-pulse 4s ease-in-out infinite}
+@keyframes delay-soft-pulse{50%{box-shadow:inset 0 0 20px #ed777712,0 0 0 2px #ed77770b}}
+.journey-moving-arrows{display:inline-flex;margin-left:18px;gap:5px;vertical-align:baseline}
+.journey-moving-arrows i{font-style:normal;font-weight:400;color:#a8cedf;animation:movement-chevron 2.4s ease-in-out infinite;font-size:20px;line-height:12px;opacity:.35}
+.journey-moving-arrows i:nth-child(2){animation-delay:.2s}.journey-moving-arrows i:nth-child(3){animation-delay:.4s}
+@keyframes movement-chevron{50%{opacity:.8;transform:translateX(2px)}}
+.journey-panel-v4[data-motion=unknown]{border-color:#6c7076}.journey-panel-v4[data-motion=unknown] .journey-updated{color:#e0be85}
+[data-window-active=false] .journey-panel-v4 *,[data-animations=off] .journey-panel-v4 *,[data-animations=off] .animated-digits *,[data-window-active=false] .animated-digits *,[data-active=false].animated-digits *,.journey-panel-v4[data-animate=false] *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.journey-panel-v4 *,.animated-digits *,.map-entity *{animation:none!important;transition:none!important}}
+@media(max-width:1000px){.train-telemetry-card{padding:12px;gap:10px}.train-telemetry-card .train-live-speed>strong{font-size:28px}.onboard-dashboard .journey-panel-v4 .journey-display-stage{min-height:250px}}
+
+.map-entity .dispatcher-building[data-size=small]{--marker-scale:.82}.map-entity .dispatcher-building[data-size=large]{--marker-scale:1.2}
+
+.journey-panel-v4[data-severity=unknown]{--journey-delay:#acb6bf}
+/* Keep the signal beside, rather than below, the train's movement metrics. */
+.train-telemetry-card{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 12px}
+.train-telemetry-card .train-live-speed{grid-column:1;grid-row:1}
+.train-telemetry-card .train-next-distance{grid-column:1;grid-row:2;align-self:start}
+.train-telemetry-card .train-next-signal{grid-column:2;grid-row:1/span 2;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;border-top:0;border-left:1px solid #91afbf20;padding:0 0 0 10px;text-align:center;min-width:0}
+.train-telemetry-card .train-next-signal>svg{flex:0 0 auto;width:28px;height:65px}
+.train-telemetry-card .train-next-signal strong{font-size:11px;overflow-wrap:anywhere}
+.journey-panel-v4 .journey-station-focus{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.journey-panel-v4 .journey-station-focus>span{grid-column:1/-1}
+.journey-panel-v4 .journey-station-focus>.journey-stop-times{grid-column:2;grid-row:2}
+@container journey-display (max-width:520px){.journey-panel-v4 .journey-station-focus{grid-template-columns:minmax(0,1fr)}.journey-panel-v4 .journey-station-focus>.journey-stop-times{grid-column:1;grid-row:3}}

@@ -1,3 +1,5 @@
+import {SteamDrivingNotice} from '@/components/SteamDrivingNotice';
+import {TrainTelemetry} from '@/components/TrainTelemetry';
 import type {ServiceAnnouncementId} from '@/services/serviceAnnouncements';
 import {takeoverOrigin} from '@/services/takeoverOrigin';
 import {DrivingButton} from '@/components/DrivingControls';
@@ -52,6 +54,7 @@ function Station({ label, value, tone }: { label: string; value: string | null; 
 
 export function DashboardPage({ standalone = false, active = true }: { standalone?: boolean; active?:boolean }) {
   const sel = useSelection();
+  const activeDrive=useDriving(s=>s.data?.drive);
   const { snapshot, refresh } = useServers();
   const settings = useSettings((s) => s.settings);
   const updateSettings = useSettings((s) => s.update);
@@ -192,11 +195,12 @@ export function DashboardPage({ standalone = false, active = true }: { standalon
         <>
           {isDemo && <div className="rounded-xl bg-amber-500/90 px-4 py-1.5 text-center text-sm font-bold text-ink-950">DEMO – simulovaná data, nejde o skutečný vlak</div>}
 
-          <section className="journey-overview journey-summary"><div className="train-compact"><VehicleCard vehicles={feed.detail?.train?.vehicles??[]} number={m.trainNumber}/><p>{m.start??'—'} → {m.end??'—'}</p><Conn c={m.connection}/></div>
+          {!isDemo&&<SteamDrivingNotice driveId={activeDrive?.server===server&&activeDrive?.number===sel.train&&(!activeDrive.runId||activeDrive.runId===detail?.train?.runId)?activeDrive.id:undefined} live={m.connection==='live'} driverId={detail?.train?.steamId} standalone={standalone}/>}
+          <section className="journey-overview journey-summary"><div className="train-compact"><VehicleCard vehicles={feed.detail?.train?.vehicles??[]} number={m.trainNumber}/><p>{m.start??'—'} → {m.end??'—'}</p><Conn c={m.connection}/><TrainTelemetry model={m} train={feed.detail?.train??null} active={active&&visual}/></div>
           <JourneyPanel model={m} train={feed.detail?.train??null} updatedAt={feed.updatedAt} active={active&&visual}/></section>
           <div className="onboard-workspace">
             <div className="onboard-main"><div className="onboard-map-actions"><span>Mapa a provoz na jednom místě</span><button className="secondary-action" onClick={()=>setShowSchedule(true)} aria-haspopup="dialog">Otevřít jízdní řád</button></div>
-            <OnboardMap standalone={standalone} train={detail!.train!} trains={trains} stations={detail?.stations??[]} route={onboardRoute.route} error={onboardRoute.error} alert={dispatch.server===server?dispatch.alert:null} active={active&&visual}/>
+            <OnboardMap standalone={standalone} fetchedAt={isDemo?detail!.fetchedAt:Math.min(trainsAt||detail!.fetchedAt,detail!.fetchedAt)} fresh={(m.connection==='live'||m.connection==='demo')&&!listError} train={detail!.train!} trains={trains} stations={detail?.stations??[]} route={onboardRoute.route} error={onboardRoute.error} alert={dispatch.server===server?dispatch.alert:null} active={active&&visual}/>
             <details className="onboard-telemetry"><summary>Technické údaje jízdy</summary>              <div className="panel rounded-2xl p-4 text-sm">
                 <div className="mb-2 font-medium text-white">Poloha a jízda</div>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">

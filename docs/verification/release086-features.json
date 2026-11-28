@@ -1,0 +1,68 @@
+{
+  "at": "2026-11-28T19:53:26.601Z",
+  "matchedFiles": 162,
+  "recordings": 174,
+  "manifestFiles": 174,
+  "metadata": {
+    "version": "0.8.6",
+    "channel": "stable",
+    "buildId": "2026-11-28T19:49:45.177Z"
+  },
+  "errors": [],
+  "info": {
+    "version": "0.8.6",
+    "platform": "win32",
+    "electron": "45.4.1",
+    "channel": "stable",
+    "buildId": "2026-11-28T19:49:45.177Z"
+  },
+  "isolated": true,
+  "accountFeaturePresent": true,
+  "accountEnabled": true,
+  "accountConnected": false,
+  "updater": {
+    "status": "idle",
+    "message": "Aktualizace se stahují automaticky na pozadí."
+  },
+  "recordedAudioRender": true,
+  "liveApi": {
+    "ok": true,
+    "trains": 174,
+    "fetchedAt": 1795895607867
+  },
+  "liveTimetable": {
+    "ok": true,
+    "number": "1309",
+    "rows": 34,
+    "stations": 72
+  },
+  "stationBoard": {
+    "station": "Skierniewice",
+    "arrivals": 8,
+    "departures": 8,
+    "serverSod": 75204,
+    "stale": false,
+    "sample": [
+      {
+        "number": "11105",
+        "time": "20:58",
+        "platform": "II",
+        "track": "1"
+      },
+      {
+        "number": "61146",
+        "time": "20:59",
+        "platform": "I",
+        "track": "2"
+      },
+      {
+        "number": "11517",
+        "time": "21:05",
+        "platform": "III",
+        "track": "104"
+      }
+    ]
+  },
+  "liveScreenshot": true,
+  "completed": true
+}

@@ -16,6 +16,7 @@ export function normalizeSettings(raw: unknown): Settings {
   const d = DEFAULT_SETTINGS;
   const map = rec(r.map);
   const an = rec(r.announcements);
+  const filters=rec(map.filters);
   const up = rec(r.updates);
   const dispatch=rec(r.dispatcher);
   const ob = rec(r.onboarding);
@@ -36,7 +37,10 @@ export function normalizeSettings(raw: unknown): Settings {
       basemap: oneOf(map.basemap, ['osm', 'osm-dark', 'light'] as const, d.map.basemap),
       railwayOverlay: bool(map.railwayOverlay, d.map.railwayOverlay),
       followSelected: bool(map.followSelected, d.map.followSelected),
-      sneakPeek:bool(map.sneakPeek,false)
+      sneakPeek:bool(map.sneakPeek,false),
+      markerSize:oneOf(map.markerSize,['small','medium','large'] as const,'medium'),
+      clustering:bool(map.clustering,true), showTrains:bool(map.showTrains,true), showStations:bool(map.showStations,true),
+      filters:{category:oneOf(filters.category,['all','EC','EIC','EIP','IC','TLK','R','freight','unknown'],'all'),driver:oneOf(filters.driver,['all','user','bot'],'all'),origin:typeof filters.origin==='string'?filters.origin.slice(0,120):'',destination:typeof filters.destination==='string'?filters.destination.slice(0,120):'',favoritesOnly:bool(filters.favoritesOnly,false)}
     },
     announcements: {
       auto: bool(an.auto, d.announcements.auto),
