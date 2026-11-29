@@ -1,11 +1,11 @@
 export const CURRENT_RELEASE={
- version:'0.8.6',date:'28. 11. 2026',banner:'./assets/releases/0.8.6.png',
- title:'Tvoje jízda. Tvůj profil.',subtitle:'Přehlednější mapa. Steam profil. Živá nádražní tabule.',
- url:'https://github.com/kubiasofficial/simrail-hub/releases/tag/v0.8.6',
+ version:'0.8.7',date:'29. 11. 2026',banner:'./assets/releases/0.8.7.png',
+ title:'Tvoje nová přístrojová deska.',subtitle:'Velký displej. Ovládání po ruce.',
+ url:'https://github.com/kubiasofficial/simrail-hub/releases/tag/v0.8.7',
  features:[
-  {id:'display',title:'Palubní počítač v pohybu',tag:'NOVÉ',text:'Plynulé přechody mezi jízdou a pobytem ve stanici, časy příjezdu a odjezdu i barevné potvrzené zpoždění. Zastaralá data jsou jasně označená.'},
-  {id:'dispatcher',title:'Přihlášení přes Steam',tag:'NOVÉ',text:'Nick a avatar, evidence serverem potvrzeného řízení a dobrovolný komunitní žebříček. Přihlášení probíhá na oficiálním Steamu; mapa i hlášení zůstávají dostupné bez účtu.'},
-  {id:'preview',title:'Čitelnější mapy a nádražní tabule',text:'Kompaktní značky vlaků, nové ikony výpraven, nastavitelný clustering a velikost značek. Kliknutím na stanici otevřeš přehled příjezdů a odjezdů.'}
+  {id:'display',title:'Nový palubní displej',tag:'NOVÉ',text:'Tmavý displej s rámečkem, velkým názvem stanice, časy, rychlostí, zpožděním a dostupnými údaji následujícího návěstidla. Světlý motiv přepneš v nabídce Další.'},
+  {id:'preview',title:'Více místa pro tvoji jízdu',text:'Zatahovací levé menu a velká tlačítka pod displejem. Hlášení, mapa, jízdní řád i nastavení se otevřou na vyžádání; menu a motiv si aplikace pamatuje.'},
+  {id:'dispatcher',title:'Mapa a rádio do vlastního okna',tag:'NOVÉ',text:'Malá šipka u tlačítka otevře samostatné okno. Rádio ovládá stejný přehrávač bez dvojitého zvuku. Hlasitost hlášení a gongu nastavíš přímo v panelu Hlášení.'}
  ],
- soundNote:'Vlastní nahrávky, rádio, dispečer i mobilní displej zůstávají zachované. TEST má oddělené účty i data; ve veřejném launcheru se přihlas samostatně. Snímek ze hry: SimRail Wiki.'
+ soundNote:'Nahrávky, dispečer, Steam profil, QR mobilní displej i evidence jízd zůstávají zachované. Ve stanici se název zvýrazní až po datovém potvrzení pobytu. Snímek EN76-006: SimRail Wiki.'
 } as const;

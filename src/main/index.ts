@@ -108,18 +108,18 @@ function registerIpc(): void {
     return { version: app.getVersion(), platform: process.platform, electron: process.versions.electron, channel:runtimeIdentity.channel, buildId:runtimeIdentity.buildId };
   });
   ipcMain.handle('panel:open',(e,kind:unknown,server:unknown,train:unknown)=>{
-   if(!trustedFrame(e)||runtimeIdentity.channel!=='test')throw Error('Samostatné panely jsou dostupné v TEST launcheru.');
+   if(!trustedFrame(e))throw Error('Nepovolený odesílatel IPC.');
    if(kind!=='map'&&kind!=='radio'||server!==null&&(typeof server!=='string'||!/^\w[\w-]{0,39}$/.test(server))||train!==null&&(typeof train!=='string'||!/^\d{1,12}$/.test(train)))return {ok:false,error:'Neplatné zadání okna.'};
    openDetachedPanel(kind,server as string|null,train as string|null);return {ok:true,data:null};
   });
   ipcMain.handle('radio:remote',(e,command:unknown)=>{
-   if(!trustedFrame(e)||runtimeIdentity.channel!=='test')throw Error('Nepovolené ovládání rádia.');
+   if(!trustedFrame(e))throw Error('Nepovolené ovládání rádia.');
    if(!mainWindow||mainWindow.isDestroyed())return {ok:false,error:'Hlavní přehrávač není dostupný.'};
    if(command!==null){if(!validRadioCommand(command))return {ok:false,error:'Neplatný příkaz rádia.'};mainWindow.webContents.send(IPC.radioCommand,command);}
    return {ok:true,data:sharedRadio};
   });
   ipcMain.handle('radio:publish',(e,raw:unknown)=>{
-   if(!senderIsMain(e)||runtimeIdentity.channel!=='test')return {ok:false,error:'Stav může poslat jen hlavní přehrávač.'};
+   if(!senderIsMain(e))return {ok:false,error:'Stav může poslat jen hlavní přehrávač.'};
    const state=radioSnapshot(raw);if(!state)return {ok:false,error:'Neplatný stav přehrávače.'};sharedRadio=state;
    for(const panel of detachedPanels.values())if(!panel.isDestroyed())panel.webContents.send(IPC.radioState,state);
    return {ok:true,data:null};

@@ -1,10 +1,14 @@
-# SimRail Hub 0.8.6 BETA
+# SimRail Hub 0.8.7 BETA
 
 Český komunitní launcher pro SimRail na Windows 10/11. Electron, React, TypeScript, Leaflet, SQLite a Piper. Neoficiální aplikace.
 
 ## Veřejný projekt
 
 [GitHub](https://github.com/kubiasofficial/simrail-hub) · [Vydání](https://github.com/kubiasofficial/simrail-hub/releases)
+
+## Novinky 0.8.7
+
+[Úplný přehled změn](docs/RELEASE-0.8.7.md): nový palubní displej s rámečkem, tmavý/světlý motiv, zatahovací menu, ovládání hlášení a gongu po ruce a samostatná okna mapy i rádia. Rádio má jeden společný přehrávač; zavření jeho ovládacího okna zvuk nepřeruší.
 
 ## Novinky 0.8.6
 
