@@ -1,0 +1,47 @@
+{
+  "at": "2026-11-29T07:38:53.343Z",
+  "version": "0.8.7",
+  "commit": "53adf649b173a2b7a0e1a405f562c2187922fdc3",
+  "url": "https://github.com/kubiasofficial/simrail-hub/releases/tag/v0.8.7",
+  "id": 462152397,
+  "latest": true,
+  "assets": [
+    {
+      "name": "SimRail-Hub-Portable-0.8.7.exe",
+      "size": 172920029,
+      "sha256": "ff487031a407134df83f8a7e7f8db81d5804c5721fe259e587d31956c46f3803"
+    },
+    {
+      "name": "SimRail-Hub-Setup-0.8.7.exe",
+      "size": 198848489,
+      "sha256": "764c0ac5074460590df8504a26db1e7c02322e1325d973e466d0757758dfbedd"
+    },
+    {
+      "name": "SimRail-Hub-Setup-0.8.7.exe.blockmap",
+      "size": 206812,
+      "sha256": "b492e3c18101ef7fa839f514f9ecf7fbd60d9cd71da926993b123e8467b5f315"
+    },
+    {
+      "name": "latest.yml",
+      "size": 351,
+      "sha256": "71533ee71f61d2fb08e2d6114052a970b9be48c5c345172470c232c49d83eed5"
+    },
+    {
+      "name": "SimRail-Hub-0.8.7-banner.png",
+      "size": 1573524,
+      "sha256": "69d3d1f6d018e2dd0aa74d26668a02d074417106936c14b7770ec7eb839c6f56"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 466,
+      "sha256": "4e3df695ef0fb2813da781ca518e97b069583a23d2c5175263764b7cd55b401b"
+    }
+  ],
+  "updaterManifestVerified": true,
+  "updateFrom086Verified": true,
+  "installationTriggered": false,
+  "testLauncherOverwritten": false,
+  "discordAnnouncementSent": false,
+  "backendChanged": false,
+  "paidServicesEnabled": false
+}
