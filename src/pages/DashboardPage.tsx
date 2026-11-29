@@ -1,8 +1,10 @@
+import {InstrumentDisplay,InstrumentVehicle} from '@/components/InstrumentDisplay';
+import {useMusicRadio} from '@/stores/musicRadio';
 import {AppDialog} from '@/components/AppDialog';
 import {MusicRadioMini} from '@/components/MusicRadioMini';
 import {trainCategory} from '@/services/trainCategory';
 import {fmtSod} from '@/services/onboard';
-import '../styles/onboardWorkspace.css';
+import '../styles/instrumentDisplay.css';
 import {SteamDrivingNotice} from '@/components/SteamDrivingNotice';
 import {TrainTelemetry} from '@/components/TrainTelemetry';
 import type {ServiceAnnouncementId} from '@/services/serviceAnnouncements';
@@ -23,7 +25,7 @@ import {TrainPicker} from '@/components/TrainPicker';
 import {JourneyPanel} from '@/components/JourneyPanel';
 import {useVisualActivity} from '@/hooks/useVisualActivity';
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { ArrowDown, Ellipsis, ExternalLink, Megaphone, Pause, Play, RotateCcw, SkipForward, Square, TrainFront, TriangleAlert, Wifi, WifiOff } from 'lucide-react';
+import { ArrowDown, Ellipsis, ExternalLink, Map as MapIcon, Radio, Volume2, X, List, Megaphone, Pause, Play, RotateCcw, SkipForward, Square, TrainFront, TriangleAlert, Wifi, WifiOff } from 'lucide-react';
 import {ServiceAnnouncementPanel} from '@/components/ServiceAnnouncementPanel';
 import { MobilePairing } from '@/components/MobilePairing';
 import { VehicleCard } from '@/components/VehicleCard';
@@ -57,9 +59,10 @@ function Station({ label, value, tone }: { label: string; value: string | null; 
   );
 }
 
-export function DashboardPage({ standalone = false, active = true }: { standalone?: boolean; active?:boolean }) {
+export function DashboardPage({ standalone = false, active = true, presentation='dashboard' }: { standalone?: boolean; active?:boolean;presentation?:'dashboard'|'map' }) {
   const sel = useSelection();
-  const [workspace,setWorkspace]=useState(false),[showPicker,setShowPicker]=useState(false),[showTools,setShowTools]=useState(false);
+  const [workspace,setWorkspace]=useState(false),[showPicker,setShowPicker]=useState(false),[showTools,setShowTools]=useState(false),[instrumentPanel,setInstrumentPanel]=useState<'announcements'|'map'|'dispatcher'|'technical'|null>(null);
+  const radio=useMusicRadio();
   useEffect(()=>{let alive=true;void window.simrailHub!.getAppInfo().then(info=>{if(alive)setWorkspace(info.channel==='test');}).catch(()=>undefined);return()=>{alive=false;};},[]);
   const activeDrive=useDriving(s=>s.data?.drive);
   const { snapshot, refresh } = useServers();
@@ -95,7 +98,7 @@ export function DashboardPage({ standalone = false, active = true }: { standalon
   const server = sel.server ?? pickDefaultServer(servers, settings.selectedServer);
 
   useEffect(() => {
-    if (sel.mode !== 'live' || !server || standalone) return;
+    if (sel.mode !== 'live' || !server || standalone&&presentation!=='map') return;
     let alive = true;
     const run = async () => {
       try { const r = await window.simrailHub!.call('trains:list', server); if (!alive) return; if (r.ok) { setTrains(r.data.trains);setTrainsAt(r.data.fetchedAt); setListError(null); } else setListError(r.error); }
@@ -103,7 +106,7 @@ export function DashboardPage({ standalone = false, active = true }: { standalon
     };
     void run(); const id = setInterval(run, 10_000);
     return () => { alive = false; clearInterval(id); };
-  }, [sel.mode, server, standalone]);
+  }, [sel.mode, server, standalone,presentation]);
 
   const src: FeedSource = { mode: sel.mode, server, train: sel.train };
   const feed = useTrainFeed(src);
@@ -174,8 +177,32 @@ export function DashboardPage({ standalone = false, active = true }: { standalon
   const serverClock=displayedSod===null?'—':fmtSod(displayedSod)+':'+String(((displayedSod%60)+60)%60).padStart(2,'0');
   const field = 'rounded-lg border border-line bg-ink-800 px-3 py-1.5 text-sm text-slate-200 outline-none focus:border-sky-brand';
 
+  const openPanel=async(kind:'map'|'radio')=>{try{const r=await window.simrailHub!.call('panel:open',kind,isDemo?'demo':server,sel.train);if(!r.ok)setListError(r.error);}catch(e){setListError((e as Error).message);}};
+  const announcementPanel=m?(<div className={'onboard-announcements '+(workspace?'instrument-announcements ':'')+'panel rounded-2xl p-4 text-sm'}>
+                <div className="mb-3 flex items-center gap-2 font-medium text-white"><Megaphone size={15} className="text-sky-soft" /> Hlášení</div>
+                {workspace&&!standalone&&<div className="instrument-volume-controls"><label>Hlasitost hlášení <output>{Math.round(settings.announcements.volume*100)} %</output><input aria-label="Hlasitost hlášení v palubním počítači" type="range" min="0" max="1" step="0.01" value={settings.announcements.volume} onChange={e=>void updateSettings({announcements:{volume:Number(e.target.value)}})}/></label><label>Gong <output>{Math.round(settings.announcements.gongVolume*100)} %</output><input aria-label="Hlasitost gongu v palubním počítači" type="range" min="0" max="1" step="0.01" value={settings.announcements.gongVolume} onChange={e=>void updateSettings({announcements:{gongVolume:Number(e.target.value)}})}/></label><label className="instrument-gong-enable"><input type="checkbox" checked={settings.announcements.gong} onChange={e=>void updateSettings({announcements:{gong:e.target.checked}})}/>Gong před hlášením</label></div>}
+                {freight ? <p className="text-sm text-slate-400">Nákladní vlak · hlášení pro cestující jsou vypnutá.</p> : <>
+                <label className="mb-3 flex items-center gap-2 text-xs text-slate-300">
+                  <input type="checkbox" checked={auto} onChange={(e) => void updateSettings({ announcements: { auto: e.target.checked } })} /> Automatická hlášení
+                </label>
+                {auto&&ann.nextAllowedAt>now&&!ann.playing&&<p className="announcement-cooldown">Další automatické hlášení nejdříve za {Math.ceil((ann.nextAllowedAt-now)/1000)} s</p>}
+                {auto && disabled.map((d, i) => <div key={i} className="mb-2 flex gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-100"><TriangleAlert size={13} className="mt-0.5 shrink-0" />{d}</div>)}
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  {([['next-station', 'Příští stanice'], ['approaching', 'Blížíme se'], ['arrived', 'Příjezd'], ['terminal', 'Konečná'], ['delay', 'Zpoždění']] as [AnnKind, string][]).map(([k, label]) => (
+                    <button key={k} onClick={() => manual(k)} disabled={ ((k === 'next-station' || k === 'approaching') && !m.next) || (k === 'arrived' && !(m.current ?? m.next))}
+                      className="rounded-lg border border-line px-2 py-1.5 text-slate-200 hover:bg-white/5 disabled:opacity-40">{label}</button>
+                  ))}
+                  <button onClick={() => ann.stop()} className="flex items-center justify-center gap-1 rounded-lg border border-line px-2 py-1.5 text-slate-300 hover:bg-white/5"><Square size={11} /> Zastavit</button>
+                </div>
+                <details className="manual-announcements"><summary>Vlastní hlášení · ruční ovládání</summary><ServiceAnnouncementPanel freight={freight}/></details>
+                <div className="mt-3 text-[11px] text-sky-soft" role="status">{ann.lastSource==='recorded'?'Zdroj: vlastní nahrávka':ann.lastSource==='tts'?'Zdroj: syntetický hlas':''}</div>
+                {(!workspace||ann.pending>0||ann.lastText)&&<div className="mt-3 min-h-8 text-[11px] text-slate-400">{ann.pending > 0 && <span>Ve frontě: {ann.pending} · </span>}{ann.lastText ? `Naposledy: „${ann.lastText}“` : 'Zatím nic nebylo přehráno.'}</div>}
+                {ann.lastError && <div role="alert" className="friendly-error"><strong>Hlášení se nepodařilo přehrát.</strong><p>Zkontrolujte hlas v Nastavení nebo vyzkoušejte systémový hlas.</p><button className="secondary-action" onClick={() => void navigator.clipboard.writeText(ann.lastError ?? '')}>Kopírovat chybu</button><details><summary>Technické podrobnosti</summary>{ann.lastError}</details></div>}
+                </>}
+              </div>):null;
+  if(presentation==='map')return <div className="detached-map-content"><header><MapIcon size={23}/><div><h1>Okolí vlaku {m?.trainNumber??sel.train??'—'}</h1><span>{m?.start??'—'} → {m?.end??'—'}</span></div>{m&&<Conn c={m.connection}/>}</header>{m&&detail?.train?<OnboardMap standalone fetchedAt={Math.min(trainsAt||detail.fetchedAt,detail.fetchedAt)} fresh={(m.connection==='live'||m.connection==='demo')&&!listError} train={detail.train} trains={trains} stations={detail.stations} route={onboardRoute.route} error={onboardRoute.error} alert={dispatch.server===server?dispatch.alert:null} active={active&&visual}/>:<p role="status">{feed.error??'Čekám na polohu vlaku…'}</p>}</div>;
   return (
-    <div className={`onboard-dashboard ${workspace?'workspace-preview':''} mx-auto flex max-w-6xl flex-col gap-4 ${standalone ? 'p-5' : ''}`}>
+    <div className={`onboard-dashboard ${workspace?'instrument-preview':''} mx-auto flex max-w-6xl flex-col gap-4 ${standalone ? 'p-5' : ''}`}>
       {/* zdroj dat */}
       {!standalone&&!workspace && <div className="dashboard-toolbar">
         <div className="dashboard-source"><h2>Palubní počítač</h2><div className="source-switch">
@@ -189,9 +216,9 @@ export function DashboardPage({ standalone = false, active = true }: { standalon
         {!isDemo&&<MobilePairing server={server} train={sel.train}/>}<MusicRadioButton/><DrivingButton server={server} number={sel.train} runId={detail?.train?.runId??null} location={detail?takeoverOrigin(detail).origin:null} enabled={!isDemo&&m?.connection==='live'}/>
         <button className="secondary-action standalone-button" onClick={()=>void window.simrailHub!.call('dashboard:open',isDemo?'demo':server,isDemo?null:sel.train)} disabled={!isDemo&&!sel.train}><ExternalLink size={14}/>Samostatné okno</button>
         </div></div>}
-      {!standalone&&workspace&&<header className="workspace-toolbar"><div className="workspace-title"><h2>Palubní počítač</h2>{!isDemo&&<select className={field} aria-label="Server" value={server??''} onChange={e=>{ann.stop();sel.set({server:e.target.value,train:null});}}>{!servers.length&&<option value="">Servery nejsou dostupné</option>}{servers.map(s=><option key={s.code} value={s.code}>{s.name}</option>)}</select>}{isDemo&&<span className="workspace-demo-label">DEMO</span>}<div className="workspace-clock"><time>{serverClock}</time><span>Čas serveru{m?.connection==='stale'||m?.connection==='lost'?' · zastaralý':''}</span></div></div><div className="workspace-actionbar"><button className="workspace-selected-train" onClick={()=>setShowPicker(true)} disabled={isDemo} aria-haspopup="dialog"><TrainFront size={22}/><strong>{m?trainCategory(detail?.train??{name:null}).label+' '+m.trainNumber:sel.train??'Vybrat vlak'}</strong><span>Změnit vlak</span></button><DrivingButton server={server} number={sel.train} runId={detail?.train?.runId??null} location={detail?takeoverOrigin(detail).origin:null} enabled={!isDemo&&m?.connection==='live'}/>{!isDemo&&<MobilePairing server={server} train={sel.train}/>}<MusicRadioButton/><button className="workspace-more" aria-label="Další možnosti palubního počítače" aria-haspopup="dialog" onClick={()=>setShowTools(true)}><Ellipsis size={22}/></button></div></header>}
-      {workspace&&showPicker&&<AppDialog title="Vybrat vlak" className="workspace-picker-dialog" close={()=>setShowPicker(false)}><TrainPicker server={server} trains={trains} selected={sel.train} onSelect={train=>{ann.stop();sel.set({train});setShowPicker(false);}}/><p>Vyber vlak podle čísla. Filtry a oblíbené najdeš v nabídce výše.</p></AppDialog>}
-      {workspace&&showTools&&<AppDialog title="Možnosti palubního počítače" className="workspace-tools-dialog" close={()=>setShowTools(false)}><button className="secondary-action" onClick={()=>{setShowTools(false);stopWatching();}} disabled={!isDemo&&!sel.train}><Square size={15}/>Přestat sledovat</button><button className="secondary-action" onClick={()=>{setShowTools(false);void window.simrailHub!.call('dashboard:open',isDemo?'demo':server,isDemo?null:sel.train);}} disabled={!isDemo&&!sel.train}><ExternalLink size={15}/>Samostatné okno</button><div className="source-switch"><button onClick={()=>{setShowTools(false);sel.set({mode:'live'});}} aria-pressed={!isDemo}>Živá data</button><button onClick={()=>{setShowTools(false);sel.set({mode:'demo'});demo.restart();demo.setRunning(true);}} aria-pressed={isDemo}>DEMO</button></div><p>Tyto volby nemění řízení ve hře. Při ukončení aktivní evidence nejdřív potvrdíš konec řízení.</p></AppDialog>}
+      {workspace&&!m&&<div className="instrument-empty-toolbar"><h1>Palubní počítač</h1><button className="secondary-action" onClick={()=>setShowPicker(true)}>Vybrat vlak</button><button className="secondary-action" onClick={()=>setShowTools(true)}>Další možnosti</button></div>}
+      {workspace&&showPicker&&<AppDialog title="Vybrat vlak" className="workspace-picker-dialog" close={()=>setShowPicker(false)}><label className="instrument-server-label">Server<select aria-label="Server" value={server??''} onChange={e=>{ann.stop();sel.set({server:e.target.value,train:null});}}>{servers.map(s=><option key={s.code} value={s.code}>{s.name}</option>)}</select></label><TrainPicker server={server} trains={trains} selected={sel.train} onSelect={train=>{ann.stop();sel.set({mode:'live',train});setShowPicker(false);}}/><p>Vyber vlak podle čísla. Filtry a oblíbené najdeš v nabídce výše.</p></AppDialog>}
+      {workspace&&showTools&&<AppDialog title="Možnosti palubního počítače" className="workspace-tools-dialog" close={()=>setShowTools(false)}><button className="secondary-action" onClick={()=>{setShowTools(false);stopWatching();}} disabled={!isDemo&&!sel.train}><Square size={15}/>Přestat sledovat</button><button className="secondary-action" onClick={()=>{setShowTools(false);void window.simrailHub!.call('dashboard:open',isDemo?'demo':server,isDemo?null:sel.train);}} disabled={!isDemo&&!sel.train}><ExternalLink size={15}/>Samostatné okno</button>{!isDemo&&<MobilePairing server={server} train={sel.train}/>}<button className="secondary-action" onClick={()=>{setInstrumentPanel('dispatcher');setShowTools(false);}}>Dispečer</button><button className="secondary-action" onClick={()=>{setInstrumentPanel('technical');setShowTools(false);}}>Technické údaje jízdy</button><label className="instrument-theme-label">Motiv displeje<select aria-label="Motiv palubního displeje" value={settings.onboardDisplay} onChange={e=>void updateSettings({onboardDisplay:e.target.value as 'dark'|'light'})}><option value="dark">Tmavý displej</option><option value="light">Světlý displej</option></select></label>{isDemo&&<div className="instrument-demo-controls"><button onClick={()=>demo.setRunning(!demo.running)}>{demo.running?'Pauza':'Spustit'}</button><button onClick={()=>demo.restart()}>Restart</button><button onClick={()=>demo.jumpToNextStop()}>Před zastávku</button><button onClick={()=>demo.addDelay(5)}>+5 min zpoždění</button><label>Rychlost DEMO<select value={demo.speed} onChange={e=>demo.setSpeed(Number(e.target.value))}>{[1,5,10,30,60].map(n=><option key={n} value={n}>{n}×</option>)}</select></label></div>}<div className="source-switch"><button onClick={()=>{setShowTools(false);sel.set({mode:'live'});}} aria-pressed={!isDemo}>Živá data</button><button onClick={()=>{setShowTools(false);sel.set({mode:'demo'});demo.restart();demo.setRunning(true);}} aria-pressed={isDemo}>DEMO</button></div><p>Tyto volby nemění řízení ve hře. Při ukončení aktivní evidence nejdřív potvrdíš konec řízení.</p></AppDialog>}
 
 
       {listError && !isDemo && <div role="alert" className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100">{listError}</div>}
@@ -208,8 +235,8 @@ export function DashboardPage({ standalone = false, active = true }: { standalon
         <>
           {isDemo && <div className="rounded-xl bg-amber-500/90 px-4 py-1.5 text-center text-sm font-bold text-ink-950">DEMO – simulovaná data, nejde o skutečný vlak</div>}
 
-          {!isDemo&&<SteamDrivingNotice driveId={activeDrive?.server===server&&activeDrive?.number===sel.train&&(!activeDrive.runId||activeDrive.runId===detail?.train?.runId)?activeDrive.id:undefined} live={m.connection==='live'} driverId={detail?.train?.steamId} standalone={standalone}/>}
-          <section className="journey-overview journey-summary"><div className="train-compact"><VehicleCard vehicles={feed.detail?.train?.vehicles??[]} number={m.trainNumber}/><p>{m.start??'—'} → {m.end??'—'}</p><Conn c={m.connection}/>{!workspace&&<TrainTelemetry model={m} train={feed.detail?.train??null} active={active&&visual}/>}</div>
+          {!workspace&&!isDemo&&<SteamDrivingNotice driveId={activeDrive?.server===server&&activeDrive?.number===sel.train&&(!activeDrive.runId||activeDrive.runId===detail?.train?.runId)?activeDrive.id:undefined} live={m.connection==='live'} driverId={detail?.train?.steamId} standalone={standalone}/>}
+          {!workspace&&<>          <section className="journey-overview journey-summary"><div className="train-compact"><VehicleCard vehicles={feed.detail?.train?.vehicles??[]} number={m.trainNumber}/><p>{m.start??'—'} → {m.end??'—'}</p><Conn c={m.connection}/>{!workspace&&<TrainTelemetry model={m} train={feed.detail?.train??null} active={active&&visual}/>}</div>
           <JourneyPanel layout={workspace?'workspace':'classic'} model={m} train={feed.detail?.train??null} updatedAt={feed.updatedAt} active={active&&visual}/></section>
           <div className="onboard-workspace">
             <div className="onboard-main"><div className="onboard-map-actions"><span>Mapa a provoz na jednom místě</span><button className="secondary-action" onClick={()=>setShowSchedule(true)} aria-haspopup="dialog">Otevřít jízdní řád</button></div>
@@ -226,7 +253,42 @@ export function DashboardPage({ standalone = false, active = true }: { standalon
               </div>
 
 </details>
-            {showSchedule&&<ScheduleDialog onClose={closeSchedule}>            {/* seznam stanic */}
+
+            </div>
+
+            {/* pravý sloupec */}
+            <div className="onboard-side flex flex-col gap-4"><DispatcherPanel standalone={standalone} compact={workspace}/>
+              {announcementPanel}
+
+              {workspace&&!standalone&&<MusicRadioMini/>}
+              {isDemo && (
+                <div className="panel rounded-2xl border-amber-500/30 p-4 text-xs">
+                  <div className="mb-3 font-medium text-amber-200">Ovládání DEMO</div>
+                  <div className="flex flex-wrap gap-2">
+                    <button onClick={() => demo.setRunning(!demo.running)} className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-slate-200 hover:bg-white/5">{demo.running ? <Pause size={12} /> : <Play size={12} />}{demo.running ? 'Pauza' : 'Spustit'}</button>
+                    <button onClick={() => demo.restart()} className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-slate-200 hover:bg-white/5"><RotateCcw size={12} /> Restart</button>
+                    <button onClick={() => demo.jumpToNextStop()} className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-slate-200 hover:bg-white/5"><SkipForward size={12} /> Před zastávku</button>
+                    <button onClick={() => demo.addDelay(5)} className="rounded-lg border border-line px-2.5 py-1.5 text-slate-200 hover:bg-white/5">+5 min zpoždění</button>
+                    <button onClick={() => demo.addDelay(12)} className="rounded-lg border border-line px-2.5 py-1.5 text-slate-200 hover:bg-white/5">+12 min</button>
+                  </div>
+                  <div className="mt-3 flex items-center gap-2 text-slate-400">Rychlost:
+                    <select className={field} value={demo.speed} onChange={(e) => demo.setSpeed(Number(e.target.value))}>{[1, 5, 10, 30, 60].map((s) => <option key={s} value={s}>{s}×</option>)}</select>
+                    Zpoždění při startu:
+                    <select className={field} value={demo.initialDelayMin} onChange={(e) => demo.restart(Number(e.target.value))}>{[0, 3, 8, 20].map((s) => <option key={s} value={s}>{s} min</option>)}</select>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+</>}
+          {workspace&&<><div className="instrument-layout"><InstrumentVehicle train={detail?.train??null} number={m.trainNumber} select={()=>setShowPicker(true)} disabled={isDemo}/><InstrumentDisplay model={m} train={detail?.train??null} clock={serverClock} server={isDemo?'demo':server} theme={settings.onboardDisplay} active={active&&visual&&settings.animations}/></div>
+          <nav className="instrument-actions" aria-label="Ovládání palubního počítače"><button aria-pressed={instrumentPanel==='announcements'} onClick={()=>setInstrumentPanel(p=>p==='announcements'?null:'announcements')}><Megaphone size={29}/><span>Hlášení</span></button><div className="instrument-action-group"><button aria-pressed={instrumentPanel==='map'} onClick={()=>setInstrumentPanel(p=>p==='map'?null:'map')}><MapIcon size={29}/><span>Mapa</span></button><button className="instrument-detach" aria-label="Mapa do samostatného okna" title="Mapa do samostatného okna" disabled={isDemo||!sel.train} onClick={()=>void openPanel('map')}><ExternalLink size={16}/></button></div><div className="instrument-action-group"><button onClick={()=>standalone?void openPanel('radio'):radio.show()} aria-haspopup="dialog"><Radio size={29}/><span>Rádio</span></button><button className="instrument-detach" aria-label="Rádio do samostatného okna" title="Rádio do samostatného okna" onClick={()=>void openPanel('radio')}><ExternalLink size={16}/></button></div>{standalone?<button disabled title="Řízení ovládáš v hlavním okně"><TrainFront size={29}/><span>Převzít vlak</span></button>:<DrivingButton server={server} number={sel.train} runId={detail?.train?.runId??null} location={detail?takeoverOrigin(detail).origin:null} enabled={!isDemo&&m.connection==='live'}/>}<button onClick={()=>setShowSchedule(true)} aria-haspopup="dialog"><List size={29}/><span>Jízdní řád</span></button><button className="instrument-more" onClick={()=>setShowTools(true)} aria-label="Další možnosti palubního počítače" aria-haspopup="dialog"><Ellipsis size={28}/><span>Další</span></button></nav>
+          <div className="instrument-announcement-strip"><Volume2 size={20}/><span>{freight?'Nákladní vlak · hlášení cestujícím vypnutá':auto?'Automatická hlášení zapnutá':'Automatická hlášení vypnutá'}{auto&&disabled.length>0&&<small> · Zkontroluj upozornění v panelu Hlášení</small>}</span><span>Hlasitost {Math.round(settings.announcements.volume*100)} %</span><button onClick={()=>setInstrumentPanel('announcements')}>Nastavit</button></div>
+          {instrumentPanel&&<section className="instrument-drawer" aria-label={{announcements:'Ovládání hlášení',map:'Mapa sledovaného vlaku',dispatcher:'Ovládání dispečera',technical:'Technické údaje'}[instrumentPanel]}><header><h2>{{announcements:'Hlášení',map:'Mapa',dispatcher:'Dispečer',technical:'Technické údaje jízdy'}[instrumentPanel]}</h2><button aria-label="Zavřít ovládací panel" onClick={()=>setInstrumentPanel(null)}><X size={20}/></button></header>{instrumentPanel==='announcements'?(standalone?<p>Automatická hlášení a jejich hlasitost ovládáš v hlavním okně launcheru.</p>:announcementPanel):instrumentPanel==='map'?<OnboardMap standalone={standalone} fetchedAt={isDemo?detail!.fetchedAt:Math.min(trainsAt||detail!.fetchedAt,detail!.fetchedAt)} fresh={(m.connection==='live'||m.connection==='demo')&&!listError} train={detail!.train!} trains={trains} stations={detail?.stations??[]} route={onboardRoute.route} error={onboardRoute.error} alert={dispatch.server===server?dispatch.alert:null} active={active&&visual}/>:instrumentPanel==='dispatcher'?<DispatcherPanel standalone={standalone}/>:<><TrainTelemetry model={m} train={detail?.train??null} active={active&&visual}/><p>Souřadnice: {m.lat.toFixed(5)}, {m.lon.toFixed(5)}</p>{feed.notes.map((n,i)=><p key={i}>{n}</p>)}</>}</section>}
+          {!isDemo&&<SteamDrivingNotice compact driveId={activeDrive?.server===server&&activeDrive?.number===sel.train&&(!activeDrive.runId||activeDrive.runId===detail?.train?.runId)?activeDrive.id:undefined} live={m.connection==='live'} driverId={detail?.train?.steamId} standalone={standalone}/>}
+          <footer className="instrument-status"><Conn c={m.connection}/><span>{feed.updatedAt?'Poslední data '+new Date(feed.updatedAt).toLocaleTimeString('cs-CZ'):'Čekám na data'}</span><span>TEST · palubní displej</span></footer></>}
+
+          {showSchedule&&<ScheduleDialog onClose={closeSchedule}>            {/* seznam stanic */}
             <div className="panel rounded-2xl p-4">
               {m.rows.length === 0 ? (
                 <div className="py-8 text-center text-sm text-slate-400">Jízdní řád vlaku není k dispozici ({NA}).{feed.notes.map((n, i) => <div key={i} className="mt-1 text-xs text-slate-500">{n}</div>)}</div>
@@ -257,53 +319,7 @@ export function DashboardPage({ standalone = false, active = true }: { standalon
             </div>
 
 </ScheduleDialog>}
-            </div>
 
-            {/* pravý sloupec */}
-            <div className="onboard-side flex flex-col gap-4"><DispatcherPanel standalone={standalone} compact={workspace}/>
-              <div className="onboard-announcements panel rounded-2xl p-4 text-sm">
-                <div className="mb-3 flex items-center gap-2 font-medium text-white"><Megaphone size={15} className="text-sky-soft" /> Hlášení</div>
-                {freight ? <p className="text-sm text-slate-400">Nákladní vlak · hlášení pro cestující jsou vypnutá.</p> : <>
-                <label className="mb-3 flex items-center gap-2 text-xs text-slate-300">
-                  <input type="checkbox" checked={auto} onChange={(e) => void updateSettings({ announcements: { auto: e.target.checked } })} /> Automatická hlášení
-                </label>
-                {auto&&ann.nextAllowedAt>now&&!ann.playing&&<p className="announcement-cooldown">Další automatické hlášení nejdříve za {Math.ceil((ann.nextAllowedAt-now)/1000)} s</p>}
-                {auto && disabled.map((d, i) => <div key={i} className="mb-2 flex gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-100"><TriangleAlert size={13} className="mt-0.5 shrink-0" />{d}</div>)}
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  {([['next-station', 'Příští stanice'], ['approaching', 'Blížíme se'], ['arrived', 'Příjezd'], ['terminal', 'Konečná'], ['delay', 'Zpoždění']] as [AnnKind, string][]).map(([k, label]) => (
-                    <button key={k} onClick={() => manual(k)} disabled={ ((k === 'next-station' || k === 'approaching') && !m.next) || (k === 'arrived' && !(m.current ?? m.next))}
-                      className="rounded-lg border border-line px-2 py-1.5 text-slate-200 hover:bg-white/5 disabled:opacity-40">{label}</button>
-                  ))}
-                  <button onClick={() => ann.stop()} className="flex items-center justify-center gap-1 rounded-lg border border-line px-2 py-1.5 text-slate-300 hover:bg-white/5"><Square size={11} /> Zastavit</button>
-                </div>
-                <details className="manual-announcements"><summary>Vlastní hlášení · ruční ovládání</summary><ServiceAnnouncementPanel freight={freight}/></details>
-                <div className="mt-3 text-[11px] text-sky-soft" role="status">{ann.lastSource==='recorded'?'Zdroj: vlastní nahrávka':ann.lastSource==='tts'?'Zdroj: syntetický hlas':''}</div>
-                {(!workspace||ann.pending>0||ann.lastText)&&<div className="mt-3 min-h-8 text-[11px] text-slate-400">{ann.pending > 0 && <span>Ve frontě: {ann.pending} · </span>}{ann.lastText ? `Naposledy: „${ann.lastText}“` : 'Zatím nic nebylo přehráno.'}</div>}
-                {ann.lastError && <div role="alert" className="friendly-error"><strong>Hlášení se nepodařilo přehrát.</strong><p>Zkontrolujte hlas v Nastavení nebo vyzkoušejte systémový hlas.</p><button className="secondary-action" onClick={() => void navigator.clipboard.writeText(ann.lastError ?? '')}>Kopírovat chybu</button><details><summary>Technické podrobnosti</summary>{ann.lastError}</details></div>}
-                </>}
-              </div>
-
-              {workspace&&!standalone&&<MusicRadioMini/>}
-              {isDemo && (
-                <div className="panel rounded-2xl border-amber-500/30 p-4 text-xs">
-                  <div className="mb-3 font-medium text-amber-200">Ovládání DEMO</div>
-                  <div className="flex flex-wrap gap-2">
-                    <button onClick={() => demo.setRunning(!demo.running)} className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-slate-200 hover:bg-white/5">{demo.running ? <Pause size={12} /> : <Play size={12} />}{demo.running ? 'Pauza' : 'Spustit'}</button>
-                    <button onClick={() => demo.restart()} className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-slate-200 hover:bg-white/5"><RotateCcw size={12} /> Restart</button>
-                    <button onClick={() => demo.jumpToNextStop()} className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-slate-200 hover:bg-white/5"><SkipForward size={12} /> Před zastávku</button>
-                    <button onClick={() => demo.addDelay(5)} className="rounded-lg border border-line px-2.5 py-1.5 text-slate-200 hover:bg-white/5">+5 min zpoždění</button>
-                    <button onClick={() => demo.addDelay(12)} className="rounded-lg border border-line px-2.5 py-1.5 text-slate-200 hover:bg-white/5">+12 min</button>
-                  </div>
-                  <div className="mt-3 flex items-center gap-2 text-slate-400">Rychlost:
-                    <select className={field} value={demo.speed} onChange={(e) => demo.setSpeed(Number(e.target.value))}>{[1, 5, 10, 30, 60].map((s) => <option key={s} value={s}>{s}×</option>)}</select>
-                    Zpoždění při startu:
-                    <select className={field} value={demo.initialDelayMin} onChange={(e) => demo.restart(Number(e.target.value))}>{[0, 3, 8, 20].map((s) => <option key={s} value={s}>{s} min</option>)}</select>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-          {workspace&&<footer className="workspace-status"><Conn c={m.connection}/><span>{feed.updatedAt?'Poslední data '+new Date(feed.updatedAt).toLocaleTimeString('cs-CZ'):'Čekám na data'}</span><span>TEST · návrh palubního počítače</span></footer>}
         </>
       )}
     </div>

@@ -1,3 +1,4 @@
+import {useSteamAccount} from '@/stores/steamAccount';
 import {useEffect,useRef,useState} from 'react';
 import {Radio,Play,Pause,SkipBack,SkipForward,VolumeX,Volume2,Settings2,Plus,Trash2} from 'lucide-react';
 import {AppDialog} from './AppDialog';
@@ -27,6 +28,7 @@ function RadioDialog({track}:{track:RadioNowPlaying|null}){const state=useMusicR
  <footer className="radio-footer"><span>Zavřením panelu se přehrávání nezastaví.</span><button onClick={state.stop}>Vypnout rádio</button><a href="https://www.kiss.cz/online/" target="_blank" rel="noreferrer">Oficiální přehrávač Kiss ↗</a></footer></AppDialog>;
 }
 export function MusicRadioHost(){
+ const test=useSteamAccount(s=>s.test),preferences=useSettings(s=>s.settings.radio),radioStatus=useMusicRadio(s=>s.status),radioError=useMusicRadio(s=>s.error);
  const ref=useRef<HTMLAudioElement>(null),open=useMusicRadio(s=>s.open),wanted=useMusicRadio(s=>s.wanted),station=useSettings(s=>s.settings.radio.selectedId);
  const [metadata,setMetadata]=useState<{station:string;track:RadioNowPlaying|null}|null>(null);
  useEffect(()=>attachMusicRadio(ref.current!),[]);
@@ -37,6 +39,8 @@ export function MusicRadioHost(){
   void poll();return()=>{alive=false;if(timer)clearTimeout(timer);};
  },[wanted,station]);
  const track=wanted&&metadata?.station===station?metadata.track:null;
+ useEffect(()=>{if(!test)return;return window.simrailHub!.onRadioCommand(command=>{const radio=useMusicRadio.getState(),settings=useSettings.getState();switch(command.kind){case 'toggle':radio.toggle();break;case 'stop':radio.stop();break;case 'step':radio.step(command.value);break;case 'station':void radio.select(command.value);break;case 'volume':void settings.update({radio:{volume:command.value}});break;case 'muted':void settings.update({radio:{muted:command.value}});break;case 'duck':void settings.update({radio:{duck:command.value}});break;}});},[test]);
+ useEffect(()=>{if(test)void window.simrailHub!.call('radio:publish',{wanted,status:radioStatus,error:radioError,track}).catch(()=>undefined);},[test,wanted,radioStatus,radioError,track,preferences]);
  return <><audio ref={ref} data-radio-audio="true" preload="none" aria-hidden="true"/>{open&&<RadioDialog track={track}/>}</>;
 }
 export function MusicRadioButton(){const show=useMusicRadio(s=>s.show),status=useMusicRadio(s=>s.status);return <button className="secondary-action music-radio-button" onClick={show} aria-haspopup="dialog"><Radio size={16}/><span>Rádio</span>{status==='playing'&&<i aria-label="Rádio hraje"/>}</button>;}

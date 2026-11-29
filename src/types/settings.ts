@@ -13,6 +13,8 @@ export interface Settings {
   appLanguage: AppLocale;
   appCountry:string;
   animations:boolean;
+  sidebarCollapsed:boolean;
+  onboardDisplay:'dark'|'light';
   ownedDlc:number[];
   radio:RadioPreferences;
   theme: 'blue' | 'graphite';
@@ -46,6 +48,8 @@ export const DEFAULT_SETTINGS: Settings = {
   launchViaSteam: true,
   appLanguage: 'cs',appCountry:'cz',
   animations:true,
+  sidebarCollapsed:true,
+  onboardDisplay:'dark',
   ownedDlc:[],
   radio:structuredClone(DEFAULT_RADIO),
   theme: 'blue',

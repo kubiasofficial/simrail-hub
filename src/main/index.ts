@@ -1,3 +1,4 @@
+import {validRadioCommand,radioSnapshot,EMPTY_RADIO_STATE,type RadioRemoteState} from '../types/radioRemote';
 import {runtimeIdentity} from './runtimeIdentity';
 import {pathToFileURL} from 'node:url';
 import {appDocument,externalHttps} from '../services/windowSecurity';
@@ -21,6 +22,8 @@ const isDev = !app.isPackaged && process.argv.includes('--dev');
 const DEV_URL = 'http://localhost:5173';
 let mainWindow: BrowserWindow | null = null;
 let dashboardWindow:BrowserWindow|null=null;
+const detachedPanels=new Map<'map'|'radio',BrowserWindow>();
+let sharedRadio:RadioRemoteState=EMPTY_RADIO_STATE;
 const ENTRY=pathToFileURL(join(__dirname,'../../dist/index.html')).href;
 function trustedFrame(e:Electron.IpcMainInvokeEvent){return appWindows.has(e.sender.id)&&e.senderFrame===e.sender.mainFrame&&appDocument(e.senderFrame.url,ENTRY,isDev?DEV_URL:undefined);}
 const appWindows = new Set<number>();
@@ -64,6 +67,16 @@ function openDashboardWindow(server: string | null, train: string | null, activa
   else void win.loadFile(join(__dirname, '../../dist/index.html'), { hash });
 }
 
+function openDetachedPanel(kind:'map'|'radio',server:string|null,train:string|null):void {
+ const existing=detachedPanels.get(kind),previous=existing&&!existing.isDestroyed()?existing:null;
+ if(previous&&kind==='radio'){if(previous.isMinimized())previous.restore();previous.show();previous.focus();return;}
+ const win=previous??new BrowserWindow({width:kind==='map'?1050:760,height:kind==='map'?720:620,minWidth:kind==='map'?640:540,minHeight:420,frame:true,show:false,backgroundColor:'#0b1620',title:runtimeIdentity.name+(kind==='map'?' – Mapa':' – Rádio'),autoHideMenuBar:true,webPreferences:WEB_PREFS});
+ detachedPanels.set(kind,win);if(!previous){secureWindow(win);win.once('closed',()=>detachedPanels.delete(kind));win.once('ready-to-show',()=>{if(!process.argv.includes('--verify-hidden'))win.show();});}
+ const q=new URLSearchParams({...(server?{server}:{}),...(train?{train}:{})}).toString(),hash=kind+'-panel'+(q?'?'+q:'');
+ if(isDev)void win.loadURL(DEV_URL+'/#'+hash);else void win.loadFile(join(__dirname,'../../dist/index.html'),{hash});
+ if(previous){if(win.isMinimized())win.restore();win.show();win.focus();}
+}
+
 function createWindow(): void {
   const sz = /^--size=(\d+)x(\d+)$/.exec(process.argv.find((a) => a.startsWith('--size=')) ?? '');
   mainWindow = new BrowserWindow({
@@ -81,7 +94,7 @@ function createWindow(): void {
   secureWindow(mainWindow);
 
   mainWindow.once('ready-to-show', () => { if (!process.argv.includes('--verify-hidden')) mainWindow?.show(); });
-  mainWindow.on('closed', () => { mainWindow = null; });
+  mainWindow.on('closed', () => { mainWindow = null;for(const panel of detachedPanels.values())if(!panel.isDestroyed())panel.close(); });
 
   // Testovací přepínač --hash=page=map otevře rovnou zvolenou stránku (používá se při ověřování vzhledu).
   const startHash = process.argv.find((a) => a.startsWith('--hash='))?.slice(7) ?? '';
@@ -93,6 +106,23 @@ function registerIpc(): void {
   ipcMain.handle(IPC.appInfo, (e): AppInfo => {
     if (!trustedFrame(e)) throw new Error('Nepovolený odesílatel IPC');
     return { version: app.getVersion(), platform: process.platform, electron: process.versions.electron, channel:runtimeIdentity.channel, buildId:runtimeIdentity.buildId };
+  });
+  ipcMain.handle('panel:open',(e,kind:unknown,server:unknown,train:unknown)=>{
+   if(!trustedFrame(e)||runtimeIdentity.channel!=='test')throw Error('Samostatné panely jsou dostupné v TEST launcheru.');
+   if(kind!=='map'&&kind!=='radio'||server!==null&&(typeof server!=='string'||!/^\w[\w-]{0,39}$/.test(server))||train!==null&&(typeof train!=='string'||!/^\d{1,12}$/.test(train)))return {ok:false,error:'Neplatné zadání okna.'};
+   openDetachedPanel(kind,server as string|null,train as string|null);return {ok:true,data:null};
+  });
+  ipcMain.handle('radio:remote',(e,command:unknown)=>{
+   if(!trustedFrame(e)||runtimeIdentity.channel!=='test')throw Error('Nepovolené ovládání rádia.');
+   if(!mainWindow||mainWindow.isDestroyed())return {ok:false,error:'Hlavní přehrávač není dostupný.'};
+   if(command!==null){if(!validRadioCommand(command))return {ok:false,error:'Neplatný příkaz rádia.'};mainWindow.webContents.send(IPC.radioCommand,command);}
+   return {ok:true,data:sharedRadio};
+  });
+  ipcMain.handle('radio:publish',(e,raw:unknown)=>{
+   if(!senderIsMain(e)||runtimeIdentity.channel!=='test')return {ok:false,error:'Stav může poslat jen hlavní přehrávač.'};
+   const state=radioSnapshot(raw);if(!state)return {ok:false,error:'Neplatný stav přehrávače.'};sharedRadio=state;
+   for(const panel of detachedPanels.values())if(!panel.isDestroyed())panel.webContents.send(IPC.radioState,state);
+   return {ok:true,data:null};
   });
   ipcMain.handle(IPC.winMinimize, (e) => { if (senderIsMain(e)) mainWindow?.minimize(); });
   ipcMain.handle(IPC.winToggleMaximize, (e): WindowState => {

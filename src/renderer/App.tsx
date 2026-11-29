@@ -1,3 +1,5 @@
+import {DetachedRadioPage} from '@/pages/DetachedRadioPage';
+import '../styles/instrumentDisplay.css';
 import {mountSteamAccount} from '@/stores/steamAccount';
 import {SteamWelcome} from '@/components/SteamProfileButton';
 import {DrivingHost} from '@/components/DrivingControls';
@@ -24,7 +26,13 @@ import { useSettings } from '@/stores/settings';
 
 const isStandaloneDashboard = () => location.hash.startsWith('#dashboard');
 
-export function App() {
+export function App(){
+ if(location.hash.startsWith('#radio-panel'))return <DetachedRadioPage/>;
+ if(location.hash.startsWith('#map-panel'))return <DetachedMapPage/>;
+ return <MainApp/>;
+}
+function DetachedMapPage(){const load=useSettings(s=>s.load);useEffect(()=>{void load();},[load]);return <div className="detached-map-page"><Localization/><DashboardPage standalone presentation="map"/></div>;}
+function MainApp() {
   useEffect(mountSteamAccount,[]);
   const page = useNavigation((s) => s.page);
   const animations = useSettings(s=>s.settings.animations);

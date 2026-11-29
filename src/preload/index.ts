@@ -3,6 +3,8 @@ import { IPC, CALL_CHANNELS, TTS_PROGRESS, type SimRailHubApi, type WindowState,
 
 const api: SimRailHubApi = {
   getAppInfo: () => ipcRenderer.invoke(IPC.appInfo),
+  onRadioCommand:cb=>{const h=(_e:Electron.IpcRendererEvent,command:import('../types/radioRemote').RadioCommand)=>cb(command);ipcRenderer.on(IPC.radioCommand,h);return()=>ipcRenderer.removeListener(IPC.radioCommand,h);},
+  onRadioState:cb=>{const h=(_e:Electron.IpcRendererEvent,state:import('../types/radioRemote').RadioRemoteState)=>cb(state);ipcRenderer.on(IPC.radioState,h);return()=>ipcRenderer.removeListener(IPC.radioState,h);},
   minimize: () => ipcRenderer.invoke(IPC.winMinimize),
   toggleMaximize: () => ipcRenderer.invoke(IPC.winToggleMaximize),
   close: () => ipcRenderer.invoke(IPC.winClose),

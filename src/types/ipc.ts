@@ -20,6 +20,8 @@ export interface WindowState {
 /** Povolené IPC kanály – jediný zdroj pravdy pro main i preload. */
 export const IPC = {
   appInfo: 'app:info',
+  radioCommand: 'radio:command-event',
+  radioState: 'radio:state-event',
   winMinimize: 'window:minimize',
   winToggleMaximize: 'window:toggle-maximize',
   winClose: 'window:close',
@@ -34,6 +36,8 @@ export const IPC = {
 
 export interface SimRailHubApi {
   getAppInfo(): Promise<AppInfo>;
+  onRadioCommand(cb:(command:import('./radioRemote').RadioCommand)=>void):()=>void;
+  onRadioState(cb:(state:import('./radioRemote').RadioRemoteState)=>void):()=>void;
   minimize(): Promise<void>;
   toggleMaximize(): Promise<WindowState>;
   close(): Promise<void>;
@@ -63,6 +67,9 @@ export interface UpdateInfoDto { status: 'unconfigured' | 'current' | 'available
 
 /** Typované „volací“ kanály (kromě specializovaných metod výše). Preload pustí jen kanály z CALL_CHANNELS. */
 export interface IpcMap {
+  'panel:open':{args:['map'|'radio',string|null,string|null];result:Res<null>};
+  'radio:remote':{args:[import('./radioRemote').RadioCommand|null];result:Res<import('./radioRemote').RadioRemoteState>};
+  'radio:publish':{args:[import('./radioRemote').RadioRemoteState];result:Res<null>};
   'account:refresh':{args:[];result:Res<import('./steamAccount').SteamAccountStatus>};
   'account:status':{args:[];result:Res<import('./steamAccount').SteamAccountStatus>};
   'account:connect':{args:[];result:Res<import('./steamAccount').SteamAccountStatus>};
@@ -127,7 +134,7 @@ export type CallChannel = keyof IpcMap;
 export const CALL_CHANNELS: readonly CallChannel[] = [
   'account:refresh','account:status','account:connect','account:logout','account:visibility','account:ranking','account:end-active',
   'driving:connect','driving:status','driving:start','driving:end','driving:resume','driving:retry','driving:shift-start','driving:shift-progress','driving:shift-end',
-  'radio:now-playing','shift:plan','dlc:list','update:status','update:auto-check','update:install','audio:gong','audio:radio','recordings:status','recordings:choose','recordings:render',
+  'panel:open','radio:remote','radio:publish','radio:now-playing','shift:plan','dlc:list','update:status','update:auto-check','update:install','audio:gong','audio:radio','recordings:status','recordings:choose','recordings:render',
   'stations:display', 'stations:board', 'stations:list', 'mobile:start', 'mobile:stop', 'settings:get', 'settings:update', 'trains:list', 'trains:detail', 'trains:route','dashboard:stop', 'tts:status', 'tts:install-piper', 'tts:install-voice', 'tts:synthesize',
   'tts:clear-cache', 'dict:list', 'dict:set', 'dict:delete', 'mods:list', 'mods:import', 'mods:set-enabled', 'mods:uninstall', 'mods:backup',
   'mods:backups', 'mods:restore', 'mods:active', 'dashboard:open', 'diag:info', 'diag:export-logs', 'update:check'
