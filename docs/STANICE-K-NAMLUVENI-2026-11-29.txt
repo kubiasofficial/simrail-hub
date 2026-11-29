@@ -1,0 +1,13 @@
+Další ověřené názvy k namluvení – 29. 11. 2026
+
+Namluv jen název, každý zvlášť. Nahrávka se po přidání použije na všech osobních spojích, které v zastávce mají PH.
+
+Dąbrowa Górnicza Wschodnia → dabrowa_gornicza_wschodnia.wav
+Bukowno → bukowno.wav
+Sławków → slawkow.wav
+Sosnowiec Kazimierz → sosnowiec_kazimierz.wav
+Zgierz Północ → zgierz_polnoc.wav
+Łódź Marysin → lodz_marysin.wav
+
+Prvních pět názvů se shoduje s aktuálním seznamem stanic CZ1 a chybí v registru 156 zapojených nahrávek. Łódź Marysin je navíc uvedený v oficiálním popisu DLC Łódź Junction: https://store.steampowered.com/app/4009000/
+Další kandidáti z jízdních řádů vyžadují potvrzení dostupnosti řiditelného úseku; nejsou zde vydáváni za potvrzené.

@@ -1,0 +1,330 @@
+{
+  "version": "0.8.7",
+  "channel": "test",
+  "buildId": "2026-11-29T11:43:10.837Z",
+  "published": false,
+  "sourceBranch": "test/map-display-087",
+  "unitTests": {
+    "files": 51,
+    "passed": 344,
+    "timeoutMs": 15000
+  },
+  "desktopChecks": 52,
+  "mobileChecks": 35,
+  "overviewChecks": 10,
+  "markerRegressionChecks": 23,
+  "performance": {
+    "before": {
+      "at": "2026-11-29T11:09:37.859Z",
+      "trains": 200,
+      "stations": 100,
+      "zoom": 9,
+      "viewport": [
+        1200,
+        800
+      ],
+      "samples": 60,
+      "firstMs": 52.19999998807907,
+      "updateMedianMs": 4,
+      "updateP95Ms": 6.5,
+      "labels": 6,
+      "operations": {
+        "created": 300,
+        "moved": 12000,
+        "icons": 300,
+        "removed": 0,
+        "frames": 0,
+        "active": 300
+      },
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    "after": {
+      "at": "2026-11-29T11:44:06.198Z",
+      "trains": 200,
+      "stations": 100,
+      "zoom": 9,
+      "viewport": [
+        1200,
+        800
+      ],
+      "samples": 60,
+      "firstMs": 56.10000002384186,
+      "updateMedianMs": 2.700000047683716,
+      "updateP95Ms": 4.5,
+      "labels": 200,
+      "operations": {
+        "created": 300,
+        "moved": 12000,
+        "icons": 300,
+        "removed": 0,
+        "frames": 0,
+        "active": 300
+      },
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    "scope": "JS MapMarkers.sync only; 200 trains + 100 stations; 60 updates at zoom 9. Not a game FPS, CPU or RAM benchmark.",
+    "intermediate": {
+      "at": "2026-11-29T11:24:12.058Z",
+      "trains": 200,
+      "stations": 100,
+      "zoom": 9,
+      "viewport": [
+        1200,
+        800
+      ],
+      "samples": 60,
+      "firstMs": 91.19999998807907,
+      "updateMedianMs": 4.099999964237213,
+      "updateP95Ms": 7.5,
+      "labels": 200,
+      "operations": {
+        "created": 300,
+        "moved": 12000,
+        "icons": 300,
+        "removed": 0,
+        "frames": 0,
+        "active": 300
+      },
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    }
+  },
+  "reports": {
+    "desktop": {
+      "at": "2026-11-29T11:28:45.600Z",
+      "sampleData": true,
+      "errors": [],
+      "checks": {
+        "testInstrument": true,
+        "darkDisplayDefault": true,
+        "roundTrainPhoto": true,
+        "noDefaultMap": true,
+        "unknownSignalHonest": true,
+        "movingArrows": true,
+        "collapsedSidebar": true,
+        "defaultNoHorizontalOverflow": true,
+        "defaultFitsHeight": true,
+        "sidebarExpansionPersisted": true,
+        "trainValidationRetained": true,
+        "favoritesRetained": true,
+        "filtersRetained": true,
+        "announcementAndGongVolumePersisted": true,
+        "serviceAnnouncementsRetained": true,
+        "mapOpensOnDemand": true,
+        "mapClosesAndUnmounts": true,
+        "detachedMapHasLiveLeaflet": true,
+        "mapWindowReused": true,
+        "oneAudioOwner": true,
+        "radioWindowReused": true,
+        "remoteControlsMainPlaybackAndMetadata": true,
+        "remoteVolumePersisted": true,
+        "mainRadioReflectsRemoteVolume": true,
+        "remoteDuckingUsesMainSettings": true,
+        "secondaryCannotForgePlayerState": true,
+        "invalidRemoteCommandRejected": true,
+        "closingRadioWindowDoesNotStopMain": true,
+        "scheduleRetained": true,
+        "lightDisplaySelectable": true,
+        "technicalDetailsRetained": true,
+        "dispatcherRetained": true,
+        "mobilePairingRetained": true,
+        "stationFocusConfirmed": true,
+        "confirmedRedSignal": true,
+        "stationStopsArrows": true,
+        "departureRestoresNextStation": true,
+        "reducedMotionHonored": true,
+        "minimizedPollingContinues": true,
+        "staleDataStopsMotion": true,
+        "noHorizontalOverflow1600": true,
+        "noHorizontalOverflow1280": true,
+        "noHorizontalOverflow1024": true,
+        "displayAndSidebarSurviveReload": true,
+        "stableUsesApprovedInstrument": true,
+        "mapDisplayFrame": true,
+        "overviewLabelsWithoutZoom": true,
+        "trainListAccessible": true,
+        "mapPrefsPersisted": true,
+        "mapNoOverflow1280": true,
+        "mapNoOverflow1024": true,
+        "noRendererErrors": true
+      },
+      "completed": true,
+      "controlledAudio": true,
+      "discordMessagesSent": 0
+    },
+    "mobile": {
+      "at": "2026-11-29T11:36:46.556Z",
+      "sampleData": true,
+      "physicalPhoneTest": false,
+      "checks": {
+        "pairTokenRemovedFromUrl": true,
+        "newRevision": true,
+        "phoneClockSkewSafe": true,
+        "instrumentBezelVisible": true,
+        "all200TrainsWithoutZoom": true,
+        "sharedEnginePresent": true,
+        "stationBuildings": true,
+        "clusteringDefaultOff": true,
+        "phoneClusteringWorks": true,
+        "phoneClustersHaveSharedStyle": true,
+        "phoneClusteringOffRestores200": true,
+        "playerFilter": true,
+        "categoryFilter": true,
+        "allResetsFilters": true,
+        "markerSizePersists": true,
+        "markerDomRetained": true,
+        "fleetFailureLabelled": true,
+        "fleetFailureStopsAnimation": true,
+        "fleetRecovers": true,
+        "hiddenPhoneStopsMapRequests": true,
+        "unlockReconnect": true,
+        "confirmedStationFocus": true,
+        "confirmedStopSignal": true,
+        "lightDisplay": true,
+        "noOverflow320Jízdní řád": true,
+        "noOverflow320Mapa": true,
+        "noOverflow320Přehled": true,
+        "noOverflow844Jízdní řád": true,
+        "noOverflow844Mapa": true,
+        "noOverflow844Přehled": true,
+        "themeSurvivesNewQrPort": true,
+        "mapPrefsSurviveNewQrPort": true,
+        "reducedMotion": true,
+        "expiredStopsRequests": true,
+        "noBrowserErrors": true
+      },
+      "errors": [],
+      "completed": true
+    },
+    "overview": {
+      "at": "2026-11-29T11:31:22.270Z",
+      "sampleData": true,
+      "checks": {
+        "all200Numbers": true,
+        "all100Stations": true,
+        "allMarkersNoClusters": true,
+        "listAll200": true,
+        "listSelectsExactTrain": true,
+        "apiRefreshRetainsMarker": true,
+        "refreshKeepsAllLabels": true,
+        "optionalClusteringWorks": true,
+        "clusteringOffRestores200": true,
+        "noRendererErrors": true
+      },
+      "errors": [],
+      "completed": true
+    },
+    "package": {
+      "at": "2026-11-29T11:43:53.402Z",
+      "matchedFiles": 167,
+      "recordings": 174,
+      "manifestFiles": 174,
+      "metadata": {
+        "version": "0.8.7",
+        "channel": "test",
+        "buildId": "2026-11-29T11:43:10.837Z"
+      },
+      "errors": [],
+      "info": {
+        "version": "0.8.7",
+        "platform": "win32",
+        "electron": "45.4.1",
+        "channel": "test",
+        "buildId": "2026-11-29T11:43:10.837Z"
+      },
+      "isolated": true,
+      "accountFeaturePresent": true,
+      "accountEnabled": true,
+      "accountConnected": false,
+      "updater": {
+        "status": "manual",
+        "message": "Testovací verze má vlastní data. Nové testovací sestavení připravujeme samostatně; veřejné aktualizace sem neinstalujeme."
+      },
+      "recordedAudioRender": true,
+      "liveApi": {
+        "ok": true,
+        "trains": 147,
+        "fetchedAt": 1795952634539
+      },
+      "liveTimetable": {
+        "ok": true,
+        "number": "1407",
+        "rows": 34,
+        "stations": 72
+      },
+      "newInstrumentInActualPackage": true,
+      "stationBoard": {
+        "station": "Skierniewice",
+        "arrivals": 8,
+        "departures": 8,
+        "serverSod": 45838,
+        "stale": false,
+        "sample": [
+          {
+            "number": "19815",
+            "time": "12:42",
+            "platform": "II",
+            "track": "1"
+          },
+          {
+            "number": "19105",
+            "time": "12:57",
+            "platform": "II",
+            "track": "1"
+          },
+          {
+            "number": "61138",
+            "time": "13:00",
+            "platform": "I",
+            "track": "2"
+          }
+        ]
+      },
+      "liveScreenshot": true,
+      "packagedDetachedRadio": true,
+      "stableRemotePlayback": true,
+      "stableRemoteVolume": true,
+      "secondaryPublishRejected": true,
+      "stableDetachedMap": true,
+      "packagedMobile": {
+        "revision": "2026-11-29.map-display-1",
+        "trains": 150,
+        "stations": 72,
+        "sharedMarkers": true,
+        "pairingProtected": true
+      },
+      "completed": true
+    },
+    "portable": {
+      "at": "2026-11-29T11:46:10.271Z",
+      "errors": [],
+      "info": {
+        "version": "0.8.7",
+        "platform": "win32",
+        "electron": "45.4.1",
+        "channel": "test",
+        "buildId": "2026-11-29T11:43:10.837Z"
+      },
+      "instrumentControlsVisible": true,
+      "profileIsolated": true,
+      "windowState": {
+        "maximized": false,
+        "minimized": true
+      },
+      "minimizedBridgeResponds": true,
+      "sha256": "f3bf1397d19230b20f1c90ca5214fdb95204e86a64ce30696083048b010c5b71",
+      "bytes": 172945282,
+      "completed": true
+    }
+  },
+  "exeSHA256": "f3bf1397d19230b20f1c90ca5214fdb95204e86a64ce30696083048b010c5b71",
+  "exeBytes": 172945282,
+  "limitations": [
+    "No physical phone or iOS device tested; Chrome mobile viewport 320/390/844 and clock skew/unlock/re-pair tested.",
+    "Callouts limited to 88 px; extremely dense groups use a nearby-train chooser and complete train list.",
+    "Phone station click shows its name; desktop station boards remain available.",
+    "Initial marker creation costs more due to 200 numbers instead of 6. No claim of lower RAM or higher game FPS.",
+    "LAN QR needs PC launcher running, same network and firewall access.",
+    "Original coordinate gaps (e.g. Milanówek) are not repaired in this map task."
+  ],
+  "deliveredTo": "C:\\Users\\PC\\Desktop\\simrail-hub\\SimRail Hub TEST.exe"
+}
