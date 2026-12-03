@@ -42,6 +42,7 @@ export function normalizeSettings(raw: unknown): Settings {
       followSelected: bool(map.followSelected, d.map.followSelected),
       sneakPeek:bool(map.sneakPeek,false),
       markerSize:oneOf(map.markerSize,['small','medium','large'] as const,'medium'),
+      pcOverlapGrouping:bool(map.pcOverlapGrouping,true),
       clustering:map.overviewVersion===1?bool(map.clustering,false):false, showTrains:bool(map.showTrains,true), showStations:bool(map.showStations,true),
       filters:{category:oneOf(filters.category,['all','EC','EIC','EIP','IC','TLK','R','freight','unknown'],'all'),driver:oneOf(filters.driver,['all','user','bot'],'all'),origin:typeof filters.origin==='string'?filters.origin.slice(0,120):'',destination:typeof filters.destination==='string'?filters.destination.slice(0,120):'',favoritesOnly:bool(filters.favoritesOnly,false)}
     },

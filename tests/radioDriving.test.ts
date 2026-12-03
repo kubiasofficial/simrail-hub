@@ -1,6 +1,6 @@
 import {afterEach,it,expect,vi} from 'vitest';
 import {DrivingJournal,sendDiscord,discordPayload,validDiscordWebhook} from '../src/services/DrivingJournal';
-import {normalizeRadio,effectiveRadioVolume,KISS} from '../src/services/radioPreferences';
+import {normalizeRadio,effectiveRadioVolume,KISS,BEAT} from '../src/services/radioPreferences';
 import {applyPatch,normalizeSettings} from '../src/services/settingsSchema';
 import {AnnouncementQueue} from '../src/services/announcementQueue';
 const sessions:DrivingJournal[]=[];afterEach(()=>{for(const s of sessions)s.dispose();sessions.length=0;vi.useRealTimers();});
@@ -9,8 +9,8 @@ const drive={nickname:'Test @everyone **nick**',server:'cz1',number:'16133',runI
 const create=(storage=db(),send=vi.fn(async()=>({kind:'sent' as const,messageId:'12345'})))=>{const j=new DrivingJournal(storage,true,send);sessions.push(j);return {j,send,storage};};
 it('keeps Kiss first, validates streams, limits presets and migrates volume/duck preferences',()=>{
  const p=normalizeRadio({volume:9,duck:'mute',selectedId:'second',stations:[{id:'kiss',name:'Fake',url:'https://evil.invalid'},...Array.from({length:20},(_,i)=>({id:'s'+i,name:'Station '+i,url:'https://example.com/'+i})),{id:'second',name:'Second',url:'javascript:alert(1)'}]});
- expect(p.stations[0]).toEqual(KISS);expect(p.stations).toHaveLength(12);expect(p.selectedId).toBe('kiss');expect(p.volume).toBe(1);expect(p.duck).toBe('mute');
- expect(normalizeRadio({stations:[{id:'x',name:'bad',url:'https://user:pass@example.com/a'}]}).stations).toHaveLength(1);
+ expect(p.stations[0]).toEqual(KISS);expect(p.stations[1]).toEqual(BEAT);expect(p.stations).toHaveLength(13);expect(p.selectedId).toBe('kiss');expect(p.volume).toBe(1);expect(p.duck).toBe('mute');
+ expect(normalizeRadio({stations:[{id:'x',name:'bad',url:'https://user:pass@example.com/a'}]}).stations).toHaveLength(2);
  expect(applyPatch(normalizeSettings({}),{radio:{volume:.3}}).radio.stations[0]).toEqual(KISS);
 });
 it('ducks from saved user volume and restores it without compounding or losing mute',()=>{const p={volume:.8,muted:false,duck:'lower' as const};expect(effectiveRadioVolume(p,true)).toBeCloseTo(.12);expect(effectiveRadioVolume(p,false)).toBe(.8);expect(effectiveRadioVolume({...p,muted:true},false)).toBe(0);expect(effectiveRadioVolume({...p,duck:'mute'},true)).toBe(0);expect(effectiveRadioVolume({...p,duck:'off'},true)).toBe(.8);});

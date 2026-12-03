@@ -6,6 +6,7 @@ import {mountSteamAccount} from '@/stores/steamAccount';
 import {SteamWelcome} from '@/components/SteamProfileButton';
 import {DrivingHost} from '@/components/DrivingControls';
 import {MusicRadioHost} from '@/components/MusicRadio';
+import {TrainCategoryGuidePage} from '@/pages/TrainCategoryGuidePage';
 import {DlcPage} from '@/pages/DlcPage';
 import {ReleaseHighlights} from '@/components/ReleaseHighlights';
 import {HistoryPage} from '@/pages/HistoryPage';
@@ -59,6 +60,7 @@ function MainApp() {
           {page === 'dlc' && <DlcPage />}
           {page === 'history' && <HistoryPage />}
           {page === 'mods' && <ModsPage />}
+          {page === 'categories' && <TrainCategoryGuidePage />}
           {page === 'settings' && <SettingsPage />}
         </main>
       </div>
