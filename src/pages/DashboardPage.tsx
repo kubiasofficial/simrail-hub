@@ -12,7 +12,6 @@ import {takeoverOrigin} from '@/services/takeoverOrigin';
 import {DrivingButton} from '@/components/DrivingControls';
 import {useDriving} from '@/stores/driving';
 import {MusicRadioButton} from '@/components/MusicRadio';
-import {useShift} from '@/stores/shift';
 import {AutomaticServices} from '@/services/automaticServices';
 import {useOnboardRoute} from '@/hooks/useOnboardRoute';
 import {useDispatcher} from '@/hooks/useDispatcher';
@@ -155,7 +154,6 @@ export function DashboardPage({ standalone = false, active = true, presentation=
     for(const event of events)ann.automaticService(run+':service:'+event.key,event.ids,event.valid,event.complete);
   },[standalone,detail,m,auto,freight,isDemo,server,settings.announcements,ann.automaticService,availableServices]);
 
-  useEffect(()=>{if(!standalone&&!isDemo&&m&&detail?.train)useShift.getState().observe(detail.train,m);},[standalone,isDemo,m,detail]);
 
   const manual = useCallback((kind: AnnKind) => {
     if (!m || freight) return;

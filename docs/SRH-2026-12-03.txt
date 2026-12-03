@@ -1,0 +1,65 @@
+SimRail Hub – TEST úpravy SRH-001 až SRH-005, 3. 12. 2026
+
+Větev: test/srh-001-005-20261203
+Verze aplikace zůstává 0.8.7. Veřejná verze, aktualizační kanál a produkční data se nemění. Nic nebylo publikováno ani nasazeno.
+Spuštění: C:\Users\PC\Desktop\simrail-hub\SimRail Hub TEST.exe
+Pracujeme pouze s odděleným TEST produktem a profilem. Původní nahrávky a historická uživatelská data jsou zachované.
+
+SRH-001 – Automatická hlášení: částečně vyřešeno; poloha Milanówku zůstává otevřená.
+Živá data CZ1 dne 3. 12.: vlak 19801 obsahuje Milanówek, pointId 2638, trať 447, km 26.005, CommercialStop/PH. První kontrola našla 73 jízdních řádů s Milanówkem. V odpovídajícím stations-open Milanówek není; neodfiltroval jej parser. Druhá nezávislá kontrola v 15:27 UTC také našla 0 položek Milanówku, 69 výpraven a 159 vlaků. Záložní katalog polohu nemá. Milanówek Grudów se za něj nezaměňuje.
+Doplněno bezpečné párování: společné explicitní pointId + kompatibilní trať, jinak přesný jednoznačný název. Obecné id dokumentu se nesmí použít jako pointId. Konfliktní a dvojznačné shody se odmítají. Chybějící PH se jednou pro daný běh/identitu/důvod zaznamená jako server, vlak, název, pointId, trať a důvod; bez údajů hráče.
+Ověřeno na vzorcích: opakované aktualizace neopakují událost, PT/průjezdy nehlásí, podobné názvy a nesprávná identita se odmítají. Existující milanowek.wav se skutečně přehrál v Electronu.
+OTEVŘENO: automatický příjezd do Milanówku nelze spolehlivě opravit bez ověřené herní polohy. Souřadnice z jiného místa ani odhad nebyly doplněny. Toto není označeno jako opravený živý příjezd.
+
+SRH-004 – Dispečer: konzervativní režim.
+Blízkost či stání vlaků se zobrazuje neutrálně, bez hlasového poplachu a výstražného pulzování. Současný živý feed obsahuje GPS, Velocity, VDDelayedTimetableIndex, SignalInFront, SignalInFrontSpeed a DistanceToSignalInFront, nikoli skutečné obsazení konkrétní koleje. Plánovaná kolej v jízdním řádu není náhradou.
+Hlasové riziko vyžaduje čerstvý explicitně ověřený důkaz stejné skutečné koleje a přibližování nejméně ve třech různých aktualizacích. Současný veřejný zdroj takový důkaz neposkytuje, proto z jeho běžných situací hlasový poplach nevzniká. Hlasová zkouška zůstává. Potvrzené riziko se v testu neopakuje bez významného zhoršení.
+Příjezdy cestujících mají ve frontě přednost před běžným dispečerem; rozehrané staniční hlášení se nepřerušuje.
+Testy: pobyt/čekání na červené, souběžná či neznámá kolej, stará/neúplná data, syntetický ověřený konflikt se zmenšující se vzdáleností. Hlasový konflikt nebyl vydáván za ověřený na živém serveru.
+
+SRH-002 – Mapa.
+Sdílené kulaté SVG lokomotivy, čísla nad značkou, BOT pouze z Type=bot, čtvercové výpravny se skutečným stavem obsazení, tyrkysový prstenec výběru a dostupná traťová geometrie. Šipka před ikonou pouze podle doloženého pohybu. Zachován Leaflet a zdroje, clustering, filtry, velikosti značek, ostatní funkce i ukládání předvoleb.
+Mobil: mapa přes dostupnou plochu, server připojený přes QR, hledání, stáří poloh, přímé přepínače Vlaky/Výpravny a Můj vlak. Výběr otevře spodní kartu a nezapne sledování. Karta obsahuje rychlost, příští zastávku a vzdálenost jen pokud jsou dostupné. Lze ji zavřít a sledování nezávisle vypnout; karta nezakrývá vybraný vlak. Zabezpečený detail používá spárovaný server a omezenou sdílenou cache. Dostupná příští zastávka má samostatný prioritní štítek. Přihlašovací token není vystaven JS úložišti.
+Pohyb: stejné DOM značky, žádné rychlejší API pro animaci; vyhlazení pouze na jednoznačném krátkém přímém segmentu známých kolejí. Neznámé, zakřivené nebo nejednoznačné úseky přejdou přímo na potvrzenou polohu. Výpadek zmrazí pohyb a označí stará data. Mimo obraz a při skrytí se animace neprovádí. Drahé zděděné stínové filtry byly odstraněny. Nový canvas pro značky nebyl zaváděn; stávající statická síť již canvas používá.
+Omezení: podklad OSM je rastrový; názvy zapečené v dlaždicích nelze jednotlivě skrývat. Vlastní názvy výpraven se řídí zoomem. Telefon zůstává na serveru z QR. Ověření telefonu proběhlo v Chromiu s mobilním viewportem, nikoli na fyzickém telefonu.
+
+VÝKON
+200 vlaků + 100 stanic, Electron, okno 1600×1050, stejný varšavský výřez, zoom 12. V obou bězích vypnuté síťové dlaždice, stejná místní kolejová síť, stejné 3 posuny/zoomy/výběry vlaku. CPU je součet app.getAppMetrics(), RAM součet working set procesů aplikace. 30 s sledování + 10 s minimalizace.
+                                   PŘED              PO
+CPU průměr                         1.46 %            0.86 %
+RAM průměr                         728.7 MiB          756.7 MiB
+Výběr vlaku – medián                265.3 ms           218.5 ms
+Interval rAF průměr                 44.9 ms            33.0 ms
+Interval rAF P95                    116.7 ms           100.0 ms
+Dotazy při 10 s minimalizaci        3                 3
+RAM se nesnížila: vzrostla o 28.0 MiB. CPU i odezva se zlepšily. Jeden porovnatelný pár běhů není dlouhodobý statistický benchmark. rAF měří JS callbacky, nikoli fyzické FPS monitoru. Latence výběru zahrnuje automatizované ovládání. První mezivýsledek se zhoršeným vykreslováním je zachován v pracovních podkladech; následná úprava filtrů byla znovu změřena.
+
+SRH-003 – Nahrávky.
+Přidány: Dąbrowa Górnicza Wschodnia, Bukowno, Sławków, Sosnowiec Kazimierz, Zgierz Północ, Łódź Marysin. Společný registr funguje pro všechny osobní spoje s odpovídající PH, bez omezení na číselnou řadu. Nyní 162 názvů a 180 WAV. Původních 174 WAV má totožné SHA256 a všech 6 M4A originálů je zachováno.
+Všech 180 WAV prošlo kontrolou formátu, hashů a signálu: žádný neplatný, prázdný ani oříznutý vzorek. Hlasitost řeči původně kolísala o cca 12 dB (aktivní RMS, nikoli LUFS). Při přehrávání se nyní měří aktivní řeč a opatrně dorovnává na -21 dB RMS, zesílení maximálně 2.5×, vrchol nejvýše 0.8. Ticho se nezesiluje. Gong, vysílačka a uživatelské ovladače mají samostatnou hlasitost.
+Reálné přehrání v Electronu, bez náhrady Audio.play: gong 1.25 s → vlastní Milanówek 5.74 s → gong 1.25 s; každý dohrál jednou, bez překryvu. Rádio hrálo skutečný lokální PCM zdroj přes HTTPS obsluhu izolovaného testu; hlasitost 0.11 → 0.0165 → přesně 0.11, čas audia pokračoval. Tím nebyla ověřena kvalita vysílání Kiss ani fyzický poslech reproduktoru.
+Přemluvení: nebyl nalezen technicky poškozený zvuk vyžadující nové namluvení. Milanówek není potřeba znovu nahrávat. Výslovnost nebyla automaticky prohlášena za poslechnutou. Podrobnosti jsou v NAHRAVKY.txt.
+
+SRH-005 – Směna BETA odstraněna.
+Odstraněné obrazovky, položka menu, formuláře/plánovač, IPC kanály a automatické rozesílání průběhu směn. DLC katalog zůstává, jeho checkboxy pro plánování směn byly odstraněny. Exkluzivní zdrojový kód má místní zálohu v .deployment/srh-20261203/removed-shift-source.
+Historická data i původní localStorage/DB zůstávají. Staré směnové události se neposílají ani ručně neopakují. Nová převzetí se nepřipojují k archivované směně. Starý #page=shift bezpečně otevře Domů. Zachovány mapy, palubní počítač, české hlášení, rádio, mobil, účet i samostatné převzetí a ukončení vlaku.
+
+OVĚŘENÍ
+346 jednotkových testů / 51 souborů; typecheck a build prošly.
+Desktop: 54 kontrol, mobil: 41, značky: 23, skutečné audio: 7.
+Screenshoty: Telefon/01-volna-mapa-360.png, Telefon/02-vybrany-vlak-360.png, Pocitac/velka-mapa.png, Pocitac/mapa-palubniho-pocitace.png a další.
+Živá data: reprodukce absentujícího Milanówku a dostupná pole API. Regrese UI, výkon a hlasové spouštěče používají jasně označené testovací vzorky. Nejde o potvrzení celé skutečně odjeté jízdy ve hře.
+
+OTEVŘENÉ BODY
+1. Ověřená herní poloha Milanówku pro automatický příjezd.
+2. Skutečné obsazení koleje pro spolehlivý hlasový konflikt dispečera není v dnešním veřejném API.
+3. Fyzický telefon, subjektivní poslech všech názvů a dlouhodobý běh nebyly provedeny.
+4. Zůstává stávající upozornění Vite na větší hlavní JS bundle; build je úspěšný.
+
+HOTOVÝ BALÍČEK
+166 souborů dist/dist-electron porovnáno s výsledným app.asar: shodné. 180 zabalených WAV ověřeno proti zdrojům. Živé API v balíčku vrátilo 158 vlaků; kontrolovaný jízdní řád měl 34 bodů a tabule Skierniewice 8 příjezdů + 8 odjezdů. Mobilní fleet v balíčku: 157 vlaků, 72 poloh včetně 3 záložních; párování chráněné, nová mobilní revize 2026-12-03.srh-map-1.
+Skutečné přenosné EXE spuštěno v odděleném profilu, verze 0.8.7 / TEST, buildId 2026-12-03T15:29:17.530Z. Minimalizované okno odpovídalo. Kontrola převzetí náhradní identity ve vedlejším okně ji odmítla. Obsahem balíčku nejsou M4A originály ani soukromé secret/pem/pfx soubory.
+Původní TEST EXE je zálohované v ../.zalohy/srh-20261203/SimRail Hub TEST-before.exe.
+Nové EXE: SimRail Hub TEST.exe, 173 962 799 B.
+SHA256: e97955164275c08f785acfd2ae25c48a2c314afb558d065923aa430e74123997
+Veřejná větev main ověřena vzdáleným git ls-remote: bef4e7adcecf5283784f106051ab98ababa63477, beze změny. Nebyl proveden push, release, deploy ani odeslání zprávy na Discord.

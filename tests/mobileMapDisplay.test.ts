@@ -13,3 +13,12 @@ it('shares a bounded cached fleet only with paired phones; preserves real age an
  now+=13*3600000;expect((await fetch(url.origin+'/api/map',{headers})).status).toBe(401);
  }finally{service.stop();}
 });
+
+it('authenticates and coalesces selected-train details on the paired server, rejecting malformed ids and foreign origins',async()=>{
+ const snap=new DemoSim(0).snapshot(0);let calls=0;const tracking={getDetail:async(code:string,number:string)=>{expect(code).toBe('cz1');calls++;await new Promise(r=>setTimeout(r,10));return {ok:true as const,data:{...snap,train:{...snap.train,number,serverCode:code},serverSod:snap.nowSod,fetchedAt:Date.now(),notes:[]}};}};
+ const service=new MobileServer(tracking as never,resolve('public'),(()=>({wifi:[{address:'192.168.1.2',family:'IPv4',internal:false}]})) as never);
+ try{const pair=await service.start('cz1','35104'),url=new URL(pair.urls[0]);url.hostname='127.0.0.1';const path=url.origin+'/api/map-selection?train=1935&serverCode=de1';expect((await fetch(path)).status).toBe(401);expect(calls).toBe(0);
+ const root=await fetch(url),cookie=root.headers.get('set-cookie')!.split(';')[0],headers={cookie};
+ const values=await Promise.all([fetch(path,{headers}).then(r=>r.json()),fetch(path,{headers}).then(r=>r.json())]);expect(calls).toBe(1);expect(values[0].number).toBe('1935');expect(values[0]).toHaveProperty('next');expect(values[0]).toHaveProperty('distanceM');expect((await fetch(url.origin+'/api/map-selection?train=../../bad',{headers})).status).toBe(400);expect((await fetch(path,{headers:{cookie,Origin:'https://other.invalid'}})).status).toBe(403);
+ }finally{service.stop();}
+});

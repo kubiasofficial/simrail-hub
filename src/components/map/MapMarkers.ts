@@ -1,13 +1,13 @@
 import {layoutMapLabels,type MapLabelPlacement} from '@/services/mapLabelLayout';
 import {trainCategory} from '@/services/trainCategory';
-import {canInterpolate,dispatcherStatus,isMapFeedFresh} from '@/services/mapPresentation';
+import {canAnimateOnRail,canInterpolate,dispatcherStatus,isMapFeedFresh} from '@/services/mapPresentation';
 import L from 'leaflet';
 import type {Train,StationCoord} from '@/types/trains';
 import {bearingDeg} from '@/services/geo';
 const trainSvg='<svg viewBox="0 0 24 28" aria-hidden="true"><path d="M7 2h10c3 0 4 3 4 6v12c0 2-2 3-4 3H7c-2 0-4-1-4-3V8c0-3 1-6 4-6Z"/><path d="M4 11h16M12 3v8M7 23l-2 3m12-3 2 3M7 26h10"/><circle cx="7.5" cy="17.5" r="1"/><circle cx="16.5" cy="17.5" r="1"/></svg>';
 const stationSvg='<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 24h22M5 23V11h18v12M3 11l11-8 11 8M11 23v-7h6v7M8 12h3m6 0h3"/><circle cx="14" cy="8.5" r="1.5"/></svg>';
 interface Entry {marker:L.Marker;root:HTMLElement;signature:string;click:()=>void;from?:L.LatLng;to?:L.LatLng;start?:number;duration?:number}
-export interface MapMarkerOptions {train:string|null;station:string|null;trains:boolean;stations:boolean;routeStops?:Set<string>;clustering?:boolean;markerSize?:'small'|'medium'|'large';fetchedAt?:number;fresh?:boolean;animate?:boolean}
+export interface MapMarkerOptions {railGeometry?:[number,number][][];train:string|null;station:string|null;trains:boolean;stations:boolean;routeStops?:Set<string>;clustering?:boolean;markerSize?:'small'|'medium'|'large';fetchedAt?:number;fresh?:boolean;animate?:boolean}
 interface Position {train:Train;at:number;bearing:number|null}
 export class MapMarkers {
  private layoutKey='';private placements=new Map<string,MapLabelPlacement>();private nearby=new Map<string,Train[]>();
@@ -44,7 +44,7 @@ export class MapMarkers {
   const identity=(t:Train)=>t.serverCode+':'+(t.runId??'')+':'+t.id+':'+t.number;
   // Observe every confirmed snapshot, including clustered/off-screen trains. Rendering never changes source data.
   const bearings=new Map<string,number|null>(),interpolate=new Map<string,boolean>();
-  for(const t of trains){const key=identity(t),old=this.positions.get(key);let bearing=old?.bearing??null;const changed=!old||stamp>old.at;if(changed){const valid=!!old&&canInterpolate(old.train,t,stamp-old.at);interpolate.set(key,valid);if(valid)bearing=bearingDeg(old!.train.lat,old!.train.lon,t.lat,t.lon);else if(!old||t.speedKmh===null||t.speedKmh<=1||stamp-old.at>15000||Math.abs(t.lat-old.train.lat)>.01||Math.abs(t.lon-old.train.lon)>.01)bearing=null;this.positions.set(key,{train:{...t},at:stamp,bearing});}bearings.set(key,bearing);}
+  for(const t of trains){const key=identity(t),old=this.positions.get(key);let bearing=old?.bearing??null;const changed=!old||stamp>old.at;if(changed){const valid=!!old&&canInterpolate(old.train,t,stamp-old.at);interpolate.set(key,valid&&t.number===o.train&&canAnimateOnRail(old!.train,t,o.railGeometry??[]));if(valid)bearing=bearingDeg(old!.train.lat,old!.train.lon,t.lat,t.lon);else if(!old||t.speedKmh===null||t.speedKmh<=1||stamp-old.at>15000||Math.abs(t.lat-old.train.lat)>.01||Math.abs(t.lon-old.train.lon)>.01)bearing=null;this.positions.set(key,{train:{...t},at:stamp,bearing});}bearings.set(key,bearing);}
   const layoutKey=[zoom,o.markerSize,o.train,o.clustering,...visible.map(t=>{const p=screenPoints.get(t.number)!;return t.number+':'+Math.round(p.x/8)+','+Math.round(p.y/8);})].join('|');
   if(layoutKey!==this.layoutKey){this.layoutKey=layoutKey;this.placements=o.clustering===false?layoutMapLabels(visible.map(t=>{const p=screenPoints.get(t.number)!;return {id:t.number,x:p.x,y:p.y,selected:t.number===o.train};}),o.markerSize):new Map();this.nearby.clear();for(const t of visible)if(this.placements.get(t.number)?.crowded){const p=screenPoints.get(t.number)!;this.nearby.set(t.number,visible.filter(a=>{const q=screenPoints.get(a.number)!;return Math.hypot(q.x-p.x,q.y-p.y)<100;}));}}
   const groups=new Map<string,Train[]>();if(o.trains)for(const t of visible){const p=this.map.project([t.lat,t.lon]),key=o.clustering!==false&&zoom<11&&o.train!==t.number?'cluster:'+Math.floor(p.x/42)+':'+Math.floor(p.y/42):'train:'+identity(t);const group=groups.get(key);if(group)group.push(t);else groups.set(key,[t]);}

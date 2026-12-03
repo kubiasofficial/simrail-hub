@@ -10,9 +10,19 @@ export type Connection = 'live' | 'stale' | 'lost' | 'demo';
 export const normName = (s: string) =>
   s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
-export function findStation(name: string, stations: StationCoord[]): StationCoord | null {
-  const n = normName(name);
-  return passengerStationLocation(name,stations.find((s) => normName(s.name) === n) ?? null);
+/** Exact, unique matches only. A matching name on another line is not evidence. */
+export function findStation(point:string|Pick<TimetablePoint,'name'|'pointId'|'line'>,stations:StationCoord[]):StationCoord|null {
+ const name=typeof point==='string'?point:point.name,n=normName(name);
+ const valid=stations.filter(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lon)&&Math.abs(s.lat)<=90&&Math.abs(s.lon)<=180&&(s.lat!==0||s.lon!==0));
+ const compatible=(s:StationCoord)=>typeof point==='string'||point.line==null||s.line==null||point.line===s.line;
+ if(typeof point!=='string'&&point.pointId){
+  const identified=valid.filter(s=>s.pointId===point.pointId&&compatible(s));
+  if(identified.length)return identified.length===1?identified[0]:null;
+ }
+ const matches=valid.filter(s=>normName(s.name)===n&&compatible(s)&&!(typeof point!=='string'&&point.pointId&&s.pointId&&point.pointId!==s.pointId));
+ // Refuse ambiguous data before consulting any curated position override.
+ if(matches.length>1||!matches.length&&valid.some(s=>normName(s.name)===n))return null;
+ return passengerStationLocation(name,matches[0]??null);
 }
 
 const DAY = 86400;
@@ -106,7 +116,7 @@ export function computeOnboard(i: { train: Train; timetable: Timetable | null; s
   // Cílový bod pro cestující = pouze potvrzený PH od aktuálního indexu.
   const nextStopIdx = idx === null ? null : points.findIndex((p, k) => k >= idx && isPassengerStop(p));
   const nextStop = nextStopIdx !== null && nextStopIdx >= 0 ? points[nextStopIdx] : null;
-  const st = nextStop ? findStation(nextStop.name, stations) : null;
+  const st = nextStop ? findStation(nextStop, stations) : null;
   const dist = st ? haversineM(train.lat, train.lon, st.lat, st.lon) : null;
 
   const speed = train.speedKmh;
@@ -118,7 +128,7 @@ export function computeOnboard(i: { train: Train; timetable: Timetable | null; s
       // The API can advance its timetable index while the train still occupies a PH platform.
       // Consider only the immediate previous PH and next PH, and require measured proximity.
       const previous=idx===null?null:[...points].reverse().find(p=>p.index<idx&&isPassengerStop(p))??null;
-      const candidates=[nextStop,previous].filter((p):p is TimetablePoint=>!!p).map(p=>{const coord=findStation(p.name,stations);return {point:p,distance:coord?haversineM(train.lat,train.lon,coord.lat,coord.lon):Infinity};}).filter(p=>p.distance<=AT_STATION_M).sort((a,b)=>a.distance-b.distance);
+      const candidates=[nextStop,previous].filter((p):p is TimetablePoint=>!!p).map(p=>{const coord=findStation(p,stations);return {point:p,distance:coord?haversineM(train.lat,train.lon,coord.lat,coord.lon):Infinity};}).filter(p=>p.distance<=AT_STATION_M).sort((a,b)=>a.distance-b.distance);
       const standing=candidates[0];standingIdx=standing?.point.index??null;
       if(standing)currentDistance=standing.distance;
       phase=standing?'standing':'standing-unknown';

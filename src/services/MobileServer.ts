@@ -17,15 +17,17 @@ export function privateAddress(raw:string):boolean{
  const ip=raw.replace(/^::ffff:/,'');if(!isIPv4(ip))return false;const [a,b]=ip.split('.').map(Number);
  return a===127||a===10||(a===192&&b===168)||(a===172&&b>=16&&b<=31);
 }
-export const MOBILE_REVISION='2026-11-29.map-display-1';
+export const MOBILE_REVISION='2026-12-03.srh-map-1';
 type MobileBase=TrainDetailPayload&{category:ReturnType<typeof trainCategory>|null;model:OnboardModel|null};
 export class MobileServer{
  private server:Server|null=null;private token='';private expiresAt=0;private code='';private train='';private tracker=new DelayTracker();
  private cached:{at:number;value:MobileBase}|null=null;private pending:Promise<ReturnType<MobileServer['present']>>|null=null;private generation=0;
  private mapCache:{at:number;value:unknown}|null=null;private mapPending:Promise<unknown>|null=null;
+ private selectionCache=new Map<string,{at:number;value:unknown}>();
+ private selectionPending=new Map<string,Promise<unknown>>();
  private urls:string[]=[];private network='';private starting:Promise<{urls:string[];expiresAt:number}>|null=null;
  constructor(private tracking:TrainTrackingService,private staticDir:string,private interfaces:typeof networkInterfaces=networkInterfaces,private now:()=>number=Date.now,private routeProvider?:(code:string,train:string)=>Promise<TrainRoute>,private identity:{version:string;channel:string;buildId:string|null}={version:'development',channel:'test',buildId:null}){}
- stop(){this.mapCache=null;this.mapPending=null;this.generation++;this.pending=null;this.server?.closeAllConnections();this.server?.close();this.server=null;this.token='';this.cached=null;this.urls=[];}
+ stop(){this.selectionCache.clear();this.selectionPending.clear();this.mapCache=null;this.mapPending=null;this.generation++;this.pending=null;this.server?.closeAllConnections();this.server?.close();this.server=null;this.token='';this.cached=null;this.urls=[];}
  private valid(value:string){const a=Buffer.from(value),b=Buffer.from(this.token);return a.length===b.length&&a.length>0&&timingSafeEqual(a,b)&&this.now()<this.expiresAt;}
  private present(value:MobileBase){
   const serverNowMs=this.now(),dataAgeMs=Math.max(0,serverNowMs-value.fetchedAt),connection=dataAgeMs>=30000?'lost':dataAgeMs>=15000?'stale':'live';
@@ -47,6 +49,19 @@ export class MobileServer{
   const task=(async()=>{const [feed,stations]=await Promise.all([this.tracking.getTrains(this.code),this.tracking.getStations(this.code)]);if(generation!==this.generation)throw Error('Párování změněno.');if(!feed.ok)throw Error(feed.error);
    const value={serverCode:this.code,fetchedAt:feed.data.fetchedAt,serverNowMs:this.now(),dataAgeMs:Math.max(0,this.now()-feed.data.fetchedAt),trains:feed.data.trains.map(t=>({...t,mapCategory:trainCategory(t).key})),stations};this.mapCache={at:this.now(),value};return value;
   })().finally(()=>{if(this.mapPending===task)this.mapPending=null;});this.mapPending=task;return task;
+ }
+ private async mapSelection(number:string){
+  const hit=this.selectionCache.get(number);if(hit&&this.now()-hit.at<4500)return {...hit.value as Record<string,unknown>,serverNowMs:this.now()};
+  const pending=this.selectionPending.get(number);if(pending)return pending;
+  const generation=this.generation;
+  const task=(async()=>{const result=number===this.train?{ok:true as const,data:await this.state()}:await this.tracking.getDetail(this.code,number);if(!result.ok)throw Error(result.error);
+   if(generation!==this.generation)throw Error('Párování změněno.');const d=result.data;if(!d.train||d.train.number!==number||d.train.serverCode!==this.code)throw Error('Vlak není v tomto serveru dostupný.');
+   const model=d.train?computeOnboard({train:d.train,timetable:d.timetable,stations:d.stations,nowSod:d.serverSod,tracker:new DelayTracker(),connection:this.now()-d.fetchedAt<15000?'live':'stale'}):null;
+   const route=this.routeProvider?await this.routeProvider(this.code,number).catch(()=>null):null;
+   if(generation!==this.generation)throw Error('Párování změněno.');
+   const value={number,runId:d.train?.runId??null,next:model?.next??null,distanceM:model?.distanceToNextStopM??null,fetchedAt:d.fetchedAt,serverNowMs:this.now(),route};
+   this.selectionCache.set(number,{at:this.now(),value});while(this.selectionCache.size>8)this.selectionCache.delete(this.selectionCache.keys().next().value!);return value;
+  })().finally(()=>{if(this.selectionPending.get(number)===task)this.selectionPending.delete(number);});this.selectionPending.set(number,task);return task;
  }
  async start(code:string,train:string):Promise<{urls:string[];expiresAt:number}>{
   if(this.starting){const generation=this.generation;await this.starting.catch(()=>undefined);if(generation!==this.generation)throw Error('Párování bylo zrušeno.');return this.start(code,train);}
@@ -80,6 +95,7 @@ export class MobileServer{
    const cookie=/(?:^|;\s*)hub=([a-f0-9]+)/.exec(req.headers.cookie??'')?.[1]??'';
    if(!this.valid(cookie)){deny(401,'Připojení vypršelo. Načtěte nový QR kód v launcheru.');return;}
    try{
+    if(url.pathname==='/api/map-selection'){const number=url.searchParams.get('train')??'';if(!/^\d{1,12}$/.test(number)){deny(400);return;}res.setHeader('Content-Type','application/json');res.end(JSON.stringify(await this.mapSelection(number)));return;}
     if(url.pathname==='/api/map'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(await this.mapState()));return;}
     if(url.pathname==='/api/route'){if(!this.routeProvider){deny(503);return;}const generation=this.generation,value=await this.routeProvider(this.code,this.train);if(generation!==this.generation){deny(401);return;}res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value));return;}
     if(url.pathname==='/api/state'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(await this.state()));return;}

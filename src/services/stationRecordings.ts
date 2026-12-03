@@ -155,5 +155,11 @@ export const STATION_RECORDINGS:Readonly<Record<string,string>> = {
   "Zgierz Rudunki": "zgierz_rudunki",
   "Złotniki Kutnowskie": "zlotniki_kutnowskie",
   "Zosinów": "zosinow",
-  "Żychlin": "zychlin"
+  "Żychlin": "zychlin",
+  "Dąbrowa Górnicza Wschodnia": "dabrowa_gornicza_wschodnia",
+  "Bukowno": "bukowno",
+  "Sławków": "slawkow",
+  "Sosnowiec Kazimierz": "sosnowiec_kazimierz",
+  "Zgierz Północ": "zgierz_polnoc",
+  "Łódź Marysin": "lodz_marysin",
 };

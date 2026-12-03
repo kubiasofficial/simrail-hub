@@ -111,20 +111,6 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
     const delay=typeof q.delayMin==='number'&&Number.isFinite(q.delayMin)&&Math.abs(q.delayMin)<=720&&typeof q.delayAt==='number'&&Math.abs(Date.now()-q.delayAt)<=15000?q.delayMin:null;
     const status=service.endDrive(id,location,verified,note,delay);await account().then(a=>a.end(id)).catch(()=>{/* journal delivery is independent */});return status;
   }));
-  on('driving:shift-start',raw=>safe('driving',async()=>{
-    const q=object(raw),nickname=cleanText(q.nickname,80),p=object(q.plan),request=object(p.request),server=serverCode(p.server);await journal();community?.ensureReady();
-    if(!Array.isArray(p.legs)||!p.legs.length||p.legs.length>12||typeof p.generatedAt!=='number'||!Number.isFinite(p.generatedAt)||!['passenger','freight'].includes(String(request.transport))||typeof p.end!=='number'||!Number.isFinite(p.end)||typeof request.breakMinutes!=='number'||request.breakMinutes<5||request.breakMinutes>120)throw Error('Neplatný plán směny.');
-    const legs=p.legs.map(raw=>{const l=object(raw);return {id:cleanText(l.id,150),number:trainNumber(l.number),from:cleanText(l.from,150),to:cleanText(l.to,150)};});
-    return (await journal()).startShift({nickname,server,transport:request.transport as 'passenger'|'freight',planKey:server+':'+p.generatedAt,plannedEnd:p.end,breakMinutes:request.breakMinutes,legs});
-  }));
-  on('driving:shift-progress',(id,legId,ready)=>safe('driving',async()=>(await journal()).progressShift(cleanText(id,100),cleanText(legId,150),ready===true)));
-  on('driving:shift-end',id=>safe('driving',async()=>(await journal()).endShift(cleanText(id,100))));
-  on('shift:plan',(code,raw)=>safe('shift',async()=>{
-    const c=serverCode(code);if(!raw||typeof raw!=='object')throw Error('Neplatné zadání směny.');
-    const q=raw as import('../types/shift').ShiftRequest;
-    if(!['passenger','freight'].includes(q.transport)||typeof q.origin!=='string'||q.origin.length>150||!Number.isInteger(q.endSod)||q.endSod<0||q.endSod>=86400||!Number.isInteger(q.breakMinutes)||q.breakMinutes<5||q.breakMinutes>120||!Array.isArray(q.ownedDlc)||q.ownedDlc.length>50||q.ownedDlc.some(x=>!Number.isSafeInteger(x)||x<1)||q.startDelayMinutes!==undefined&&(!Number.isInteger(q.startDelayMinutes)||q.startDelayMinutes<0||q.startDelayMinutes>120))throw Error('Neplatné zadání směny.');
-    return tracking.planShift(c,q);
-  }));
   on('dlc:list',region=>safe('dlc',()=>dlc.get(typeof region==='string'?region:'cz')));
   const radioMetadata=new RadioMetadataService(net.fetch.bind(net) as typeof fetch);
   on('radio:now-playing',id=>safe('radio',()=>radioMetadata.get(typeof id==='string'?id:'')));

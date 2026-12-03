@@ -13,7 +13,7 @@ export class AnnouncementQueue {
   if(item.channel!=='dispatcher'&&item.automatic&&item.station)this.items=this.items.filter(old=>old.channel==='dispatcher'||!old.automatic||old.station!==item.station||old.kind==='delay'||PRIORITY[old.kind]<=PRIORITY[item.kind]);
   this.items.push({...item,enqueuedAt:this.now()});this.sort();this.onChange?.(this.pending);this.wake?.();void this.drain();return true;
  }
- private sort(){this.items.sort((a,b)=>Number(!!a.automatic)-Number(!!b.automatic)||(a.channel==='dispatcher'?-1:PRIORITY[a.kind])-(b.channel==='dispatcher'?-1:PRIORITY[b.kind])||a.enqueuedAt-b.enqueuedAt);}
+ private sort(){this.items.sort((a,b)=>Number(!!a.automatic)-Number(!!b.automatic)||(a.channel==='dispatcher'?10:PRIORITY[a.kind])-(b.channel==='dispatcher'?10:PRIORITY[b.kind])||a.enqueuedAt-b.enqueuedAt);}
  clear(){this.generation++;this.items=[];this.nextAutomaticAt=0;this.options.onCooldown?.(0);this.onChange?.(0);this.wake?.();}
  resetHistory(){this.seen.clear();}
  private wait(ms:number){return new Promise<void>(resolve=>{const done=()=>{clearTimeout(timer);this.wake=null;resolve();};const timer=setTimeout(done,ms);this.wake=done;});}

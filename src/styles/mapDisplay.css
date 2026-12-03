@@ -4,3 +4,6 @@
 @media(prefers-reduced-motion:reduce){.map-display-shell *{scroll-behavior:auto!important}}
 
 .onboard-map-settings{display:flex;gap:20px;padding:10px;align-items:center;font-size:11px;color:#c6dbe6}.onboard-map-settings label{display:flex;gap:8px;align-items:center}.onboard-map>header{flex-wrap:wrap}
+
+/* Shared muted geography; all coordinates and source attribution stay intact. */
+.map-base-light{filter:saturate(.38) contrast(.82) brightness(1.07)}

@@ -3,3 +3,6 @@
 .onboard-dashboard .journey-panel-v2 .journey-panel-heading{margin-bottom:6px}.onboard-dashboard .journey-panel-v2 .journey-stations>div{padding:6px 0;min-height:32px}.onboard-dashboard .journey-panel-v2 .journey-stations>.current-station{padding:8px 0}.onboard-dashboard .journey-panel-v2 .journey-stations>.next-station{padding:10px 0}.onboard-dashboard .journey-panel-v2 .next-station small{margin-top:3px}.onboard-dashboard .journey-panel-v2 .journey-updated{margin-top:6px}.dispatch-volume button+button{margin-left:6px}
 
 .schedule-dialog{position:fixed;inset:0;margin:auto}
+
+/* Unproven proximity is informational, never a visual alarm. */
+.traffic-pulse.neutral{--traffic-color:#8da8b0}.traffic-pulse.neutral:before,.traffic-pulse.neutral:after{animation:none!important;border-color:#8da8b0!important;opacity:.35}.traffic-pulse.neutral .traffic-pulse-hit{background:#355760!important;border-color:#a6c1c7!important}.dispatcher-panel[data-neutral=true] .dispatch-status.has-traffic{color:#acc5cc}.dispatcher-panel[data-neutral=true] .dispatch-message{border-color:#718f98}

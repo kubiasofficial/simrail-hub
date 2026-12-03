@@ -45,3 +45,23 @@
 .map-entity .compact-train .train-body{position:relative;color:#e5eff4}.map-entity .compact-train.player .train-body:after{content:'';position:absolute;background:#88d1ac;border:1px solid #234c39;border-radius:50%;width:6px;height:6px;right:-2px;bottom:-2px}.map-entity .compact-train.ai .train-body:after{position:absolute}.map-entity .dispatcher-building.occupied:after{content:'';position:absolute;border-radius:50%}.map-entity .dispatcher-building.station-callout:before{content:'';position:absolute;left:13px;top:14px;width:calc(var(--leader-length) / var(--marker-scale));height:1px;background:#a8bbc575;transform:rotate(var(--leader-angle));transform-origin:0 50%;pointer-events:none;z-index:-1}.map-entity .compact-train[data-offset=true]:before{width:calc(var(--train-leader) / var(--marker-scale))}
 
 .map-entity .train-cluster{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#294f63;border:1px solid #a0c1d2;color:#e5f3fa;font:650 12px/1 system-ui,sans-serif;box-shadow:0 2px 4px #0005}
+
+/* SRH-002: circular locomotives and square dispatcher boxes, shared on phones. */
+.map-entity .variant-a.compact-train .train-body{width:26px;height:26px;border-radius:50%;background:#10232d;border:1.5px solid var(--category-color);box-shadow:0 1px 3px #0004}
+.map-entity .variant-a.compact-train .train-body svg{width:15px;height:20px}
+.map-entity .variant-a.compact-train.chosen .train-body{border-color:#b3f1df;background:#13675e;outline:3px solid #35b8a4;outline-offset:3px;box-shadow:none}
+.map-entity .variant-a.compact-train.chosen .train-number{background:#12675d;border-color:#42bda8;color:#f1fffa}
+.map-entity .variant-a.compact-train.ai .train-body:after{content:none}
+.map-entity .compact-train.ai .train-number:after{content:'BOT';display:inline-block;margin-left:4px;padding-left:4px;border-left:1px solid #b5c8cf70;font:650 7px/10px system-ui;color:#c5d6dd}
+.map-entity .map-station-symbol.dispatcher-building{border:1px solid #76979d;border-radius:3px;background:#d2e0d9;color:#456c70;width:21px;height:21px}
+.map-entity .dispatcher-building>svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6}
+.map-entity .dispatcher-building.occupied{background:#126b60;border:1px solid #72c4b1;color:#e5fff5}
+.map-entity .dispatcher-building.unknown{background:#c9d6d3;border-style:dashed;color:#637c80}
+.map-entity .dispatcher-building.unknown>svg{color:inherit;stroke-dasharray:none}
+.map-entity .dispatcher-building.selected,.map-entity .dispatcher-building.route-stop{color:#e1fff5;background:#12675d;border-color:#58baa6}
+.map-entity .dispatcher-building .map-station-name{top:23px}
+
+/* Avoid hundreds of inherited drop-shadow filter surfaces while panning. */
+.map-entity .rail-train.compact-train,.map-entity .map-station-symbol.dispatcher-building{filter:none;transition:none}
+.map-entity .variant-a.compact-train .train-body,.map-entity .variant-a.compact-train .train-number{box-shadow:none}
+.map-entity .data-stale{filter:none}

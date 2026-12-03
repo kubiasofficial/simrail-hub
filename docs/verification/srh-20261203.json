@@ -1,0 +1,244 @@
+{
+  "date": "2026-12-03",
+  "branch": "test/srh-001-005-20261203",
+  "version": "0.8.7",
+  "channel": "test",
+  "published": false,
+  "tests": {
+    "unit": 346,
+    "native": 54,
+    "mobile": 41,
+    "markers": 23,
+    "realAudio": 7
+  },
+  "performance": {
+    "at": "2026-12-03T15:24:19.929Z",
+    "scenario": "Full Electron TEST app, 200 trains + 100 stations, 1600x1050, Warsaw corridor zoom12, 30s visible + 10s minimized; remote map tiles blocked in BOTH builds, identical 3x pan/zoom/select sequence; API fixtures refresh every 5s",
+    "samples": {
+      "before": {
+        "viewport": [
+          1600,
+          1050
+        ],
+        "center": [
+          52.2,
+          20.6
+        ],
+        "seed": "Warsaw-corridor-200x100-v1",
+        "tileMode": "remote tiles blocked",
+        "selectionLatencyMs": [
+          262.0737999999983,
+          265.2618000000002,
+          280.9608999999982
+        ],
+        "frameMeanMs": 44.86226415094339,
+        "frameP95Ms": 116.70000000000437,
+        "visibleTrains": 200,
+        "visibleStations": 100,
+        "samples": [
+          {
+            "cpuPercent": 3.1533284384434785,
+            "workingSetMiB": 906.609375
+          },
+          {
+            "cpuPercent": 0.33188756023290633,
+            "workingSetMiB": 698.3359375
+          },
+          {
+            "cpuPercent": 0.24871836584688295,
+            "workingSetMiB": 734.41796875
+          },
+          {
+            "cpuPercent": 2.5143936259109396,
+            "workingSetMiB": 679.44921875
+          },
+          {
+            "cpuPercent": 0.2761440608732417,
+            "workingSetMiB": 717.828125
+          },
+          {
+            "cpuPercent": 2.2338741432013944,
+            "workingSetMiB": 635.671875
+          }
+        ],
+        "meanCpuPercent": 1.459724365751474,
+        "meanWorkingSetMiB": 728.71875,
+        "minimized": {
+          "polls": 3,
+          "cpuPercent": 7.295407029856961,
+          "workingSetMiB": 705.4765625
+        }
+      },
+      "after": {
+        "viewport": [
+          1600,
+          1050
+        ],
+        "center": [
+          52.2,
+          20.6
+        ],
+        "seed": "Warsaw-corridor-200x100-v1",
+        "tileMode": "remote tiles blocked",
+        "selectionLatencyMs": [
+          200.5164999999979,
+          218.52170000000478,
+          242.2968000000037
+        ],
+        "frameMeanMs": 32.98762886597941,
+        "frameP95Ms": 100,
+        "visibleTrains": 200,
+        "visibleStations": 100,
+        "samples": [
+          {
+            "cpuPercent": 1.6387973005954808,
+            "workingSetMiB": 806.1640625
+          },
+          {
+            "cpuPercent": 0.2219648879328152,
+            "workingSetMiB": 817.98828125
+          },
+          {
+            "cpuPercent": 0.2251306950254217,
+            "workingSetMiB": 650.125
+          },
+          {
+            "cpuPercent": 1.202132504220801,
+            "workingSetMiB": 784.14453125
+          },
+          {
+            "cpuPercent": 0.17822560218848016,
+            "workingSetMiB": 821.37890625
+          },
+          {
+            "cpuPercent": 1.6775929573436517,
+            "workingSetMiB": 660.54296875
+          }
+        ],
+        "meanCpuPercent": 0.8573073245511084,
+        "meanWorkingSetMiB": 756.7239583333334,
+        "minimized": {
+          "polls": 3,
+          "cpuPercent": 6.626868387294571,
+          "workingSetMiB": 686.1484375
+        }
+      }
+    }
+  },
+  "openItems": [
+    "Milanowek PH point 2638 line 447 is absent from CZ1 stations-open; no verified game position is in the source catalog. No guessed coordinates added.",
+    "Current public feed lacks actual track occupation; unconfirmed dispatcher situations remain neutral and silent.",
+    "Physical phone and subjective listening evaluation not performed; browser emulation and actual native media playback tested."
+  ],
+  "audio": {
+    "files": 180,
+    "original174Unchanged": true,
+    "newStations": 6,
+    "originalM4APreserved": true,
+    "runtimeSpeechLevelDb": -21
+  },
+  "package": {
+    "at": "2026-12-03T15:31:54.719Z",
+    "matchedFiles": 166,
+    "recordings": 180,
+    "manifestFiles": 180,
+    "metadata": {
+      "version": "0.8.7",
+      "channel": "test",
+      "buildId": "2026-12-03T15:29:17.530Z"
+    },
+    "errors": [],
+    "info": {
+      "version": "0.8.7",
+      "platform": "win32",
+      "electron": "45.4.1",
+      "channel": "test",
+      "buildId": "2026-12-03T15:29:17.530Z"
+    },
+    "isolated": true,
+    "accountFeaturePresent": true,
+    "accountEnabled": true,
+    "accountConnected": false,
+    "updater": {
+      "status": "manual",
+      "message": "Testovací verze má vlastní data. Nové testovací sestavení připravujeme samostatně; veřejné aktualizace sem neinstalujeme."
+    },
+    "recordedAudioRender": true,
+    "liveApi": {
+      "ok": true,
+      "trains": 158,
+      "fetchedAt": 1796311915802
+    },
+    "liveTimetable": {
+      "ok": true,
+      "number": "1411",
+      "rows": 34,
+      "stations": 72
+    },
+    "newInstrumentInActualPackage": true,
+    "stationBoard": {
+      "station": "Skierniewice",
+      "arrivals": 8,
+      "departures": 8,
+      "serverSod": 59517,
+      "stale": false,
+      "sample": [
+        {
+          "number": "11152",
+          "time": "16:34",
+          "platform": "I",
+          "track": "2"
+        },
+        {
+          "number": "11575",
+          "time": "16:35",
+          "platform": "III",
+          "track": "104"
+        },
+        {
+          "number": "91924",
+          "time": "16:41",
+          "platform": "I",
+          "track": "2"
+        }
+      ]
+    },
+    "liveScreenshot": true,
+    "packagedDetachedRadio": true,
+    "stableRemotePlayback": true,
+    "stableRemoteVolume": true,
+    "secondaryPublishRejected": true,
+    "stableDetachedMap": true,
+    "packagedMobile": {
+      "revision": "2026-12-03.srh-map-1",
+      "trains": 157,
+      "stations": 72,
+      "sharedMarkers": true,
+      "pairingProtected": true
+    },
+    "completed": true
+  },
+  "portable": {
+    "at": "2026-12-03T15:34:19.651Z",
+    "errors": [],
+    "info": {
+      "version": "0.8.7",
+      "platform": "win32",
+      "electron": "45.4.1",
+      "channel": "test",
+      "buildId": "2026-12-03T15:29:17.530Z"
+    },
+    "instrumentControlsVisible": true,
+    "profileIsolated": true,
+    "windowState": {
+      "maximized": false,
+      "minimized": true
+    },
+    "minimizedBridgeResponds": true,
+    "sha256": "e97955164275c08f785acfd2ae25c48a2c314afb558d065923aa430e74123997",
+    "bytes": 173962799,
+    "completed": true
+  },
+  "publicMain": "bef4e7adcecf5283784f106051ab98ababa63477",
+  "deliveredExe": "C:\\Users\\PC\\Desktop\\simrail-hub\\SimRail Hub TEST.exe"
+}

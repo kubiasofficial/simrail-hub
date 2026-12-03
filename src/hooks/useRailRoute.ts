@@ -1,7 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import L from 'leaflet';
 import {haversineM} from '@/services/geo';
-import {trainCategory} from '@/services/trainCategory';
 import type {Train} from '@/types/trains';
 import type {TrainRoute} from '@/types/route';
 export function useRailRoute(map:L.Map|null,server:string|null,train:Train|null,demo:boolean,active:boolean){
@@ -37,7 +36,7 @@ export function useRailRoute(map:L.Map|null,server:string|null,train:Train|null,
   paths.current=route.sections.map(()=>{
    const passed=L.polyline([],{pane:'rail-route',renderer,color:'#899da9',weight:3,opacity:.6,interactive:false,className:'rail-route-passed'}).addTo(group);
    const halo=L.polyline([],{pane:'rail-route',renderer,color:'#edf5f6',weight:7,opacity:.7,interactive:false}).addTo(group);
-   const future=L.polyline([],{pane:'rail-route',renderer,color:'#4cace3',weight:4,opacity:1,interactive:false,className:'rail-route-future'}).addTo(group);
+   const future=L.polyline([],{pane:'rail-route',renderer,color:'#168d7d',weight:4,opacity:1,interactive:false,className:'rail-route-future'}).addTo(group);
    return {passed,halo,future};
   });
   return()=>{paths.current=[];group.remove();renderer.remove();};
@@ -54,7 +53,7 @@ export function useRailRoute(map:L.Map|null,server:string|null,train:Train|null,
    }
    layer.passed.setLatLngs(split>0?coords.slice(0,split+1):[]);
    const remaining=split<coords.length-1?coords.slice(split):[];
-   layer.halo.setLatLngs(remaining);layer.future.setLatLngs(remaining).setStyle({color:'color-mix(in srgb, '+trainCategory(train).color+', white 25%)'});
+   layer.halo.setLatLngs(remaining);layer.future.setLatLngs(remaining).setStyle({color:'#168d7d'});
   });
  },[active,train,route,show]);
  const fit=()=>{
