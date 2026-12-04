@@ -1,0 +1,170 @@
+[
+  {
+    "code": "EIJ",
+    "meaning": "Vnitrostátní expres, elektrická jednotka",
+    "digits": 4,
+    "example": "1415",
+    "group": "passenger"
+  },
+  {
+    "code": "EIE",
+    "meaning": "Vnitrostátní expres, elektrická lokomotiva",
+    "digits": 4,
+    "example": "1819",
+    "group": "passenger"
+  },
+  {
+    "code": "ECE",
+    "meaning": "EuroCity, mezinárodní expres s elektrickou lokomotivou",
+    "digits": 5,
+    "example": "14029",
+    "group": "passenger"
+  },
+  {
+    "code": "MPE",
+    "meaning": "Meziregionální rychlík, elektrická lokomotiva",
+    "digits": 5,
+    "example": "16117",
+    "group": "passenger"
+  },
+  {
+    "code": "RPJ",
+    "meaning": "Regionální spěšný vlak, elektrická jednotka",
+    "digits": 5,
+    "example": "11105",
+    "group": "passenger"
+  },
+  {
+    "code": "RPP",
+    "meaning": "Regionální spěšný vlak, parní trakce",
+    "digits": 5,
+    "example": "31150",
+    "group": "passenger"
+  },
+  {
+    "code": "MOJ",
+    "meaning": "Meziregionální osobní vlak, elektrická jednotka",
+    "digits": 5,
+    "example": "12267",
+    "group": "passenger"
+  },
+  {
+    "code": "MOE",
+    "meaning": "Meziregionální osobní vlak, elektrická lokomotiva",
+    "digits": 5,
+    "example": "23969",
+    "group": "passenger"
+  },
+  {
+    "code": "ROJ",
+    "meaning": "Regionální osobní vlak, elektrická jednotka",
+    "digits": 5,
+    "example": "11532",
+    "group": "passenger"
+  },
+  {
+    "code": "ROE",
+    "meaning": "Regionální osobní vlak, elektrická lokomotiva",
+    "digits": 5,
+    "example": "11660",
+    "group": "passenger"
+  },
+  {
+    "code": "TCE",
+    "meaning": "Mezinárodní intermodální přeprava, elektrická lokomotiva",
+    "digits": 6,
+    "example": "130061",
+    "group": "freight"
+  },
+  {
+    "code": "TDE",
+    "meaning": "Vnitrostátní intermodální přeprava, elektrická lokomotiva",
+    "digits": 6,
+    "example": "142079",
+    "group": "freight"
+  },
+  {
+    "code": "TME",
+    "meaning": "Hromadná nákladní přeprava, elektrická lokomotiva",
+    "digits": 6,
+    "example": "144229",
+    "group": "freight"
+  },
+  {
+    "code": "TMS",
+    "meaning": "Hromadná nákladní přeprava, dieselová lokomotiva",
+    "digits": 6,
+    "example": "414040",
+    "group": "freight"
+  },
+  {
+    "code": "TNE",
+    "meaning": "Nehromadná nákladní přeprava, elektrická lokomotiva",
+    "digits": 6,
+    "example": "143127",
+    "group": "freight"
+  },
+  {
+    "code": "TKE",
+    "meaning": "Obsluha stanic a vleček, elektrická lokomotiva",
+    "digits": 6,
+    "example": "443114",
+    "group": "freight"
+  },
+  {
+    "code": "TKP",
+    "meaning": "Obsluha stanic a vleček, parní trakce",
+    "digits": 6,
+    "example": "443216",
+    "group": "freight"
+  },
+  {
+    "code": "PWE",
+    "meaning": "Prázdná osobní souprava, elektrická lokomotiva",
+    "digits": 6,
+    "example": "346610",
+    "group": "service"
+  },
+  {
+    "code": "PWJ",
+    "meaning": "Prázdná osobní souprava, elektrická jednotka",
+    "digits": 6,
+    "example": "446029",
+    "group": "service"
+  },
+  {
+    "code": "LPE",
+    "meaning": "Samostatná elektrická lokomotiva k osobnímu vlaku nebo od něj",
+    "digits": 6,
+    "example": "116006",
+    "group": "service"
+  },
+  {
+    "code": "LTE",
+    "meaning": "Samostatná elektrická lokomotiva k nákladnímu vlaku nebo od něj",
+    "digits": 6,
+    "example": "115019",
+    "group": "service"
+  },
+  {
+    "code": "ZNE",
+    "meaning": "Inspekční nebo diagnostická jízda, elektrická trakce",
+    "digits": 6,
+    "example": "629084",
+    "group": "service"
+  },
+  {
+    "code": "ZUE",
+    "meaning": "Jiná údržbová jízda, elektrická trakce",
+    "digits": 6,
+    "example": "649062",
+    "group": "service"
+  },
+  {
+    "code": "ZUS",
+    "meaning": "Jiná údržbová jízda, dieselová trakce",
+    "digits": 6,
+    "example": "649064",
+    "group": "service"
+  }
+]

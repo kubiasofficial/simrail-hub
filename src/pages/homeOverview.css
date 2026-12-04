@@ -1,0 +1,26 @@
+.home-overview{max-width:1500px;margin:auto;display:grid;gap:14px;color:#eaf1f5}
+.home-overview-hero{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(225px,25vw,325px);display:flex;align-items:center;border:1px solid #405c6d;border-radius:13px;background:#10202a}
+.home-overview-hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 61%;z-index:-2}
+.home-overview-hero:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#08131bea 12%,#08131bc9 35%,#08131b36 71%,#08131b10)}
+.home-overview-copy{padding:27px clamp(22px,3vw,48px) 36px}
+.home-overview-copy h1{font-size:clamp(27px,4vw,47px);line-height:1.08;letter-spacing:-.03em;font-weight:690;margin:0 0 11px}
+.home-overview-copy p{color:#c4d9e3;margin:0}
+.home-overview-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:22px}
+.home-overview .button{min-height:40px;padding-inline:14px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.home-overview .button:disabled{opacity:.55}
+.home-overview-copy .home-overview-error{margin-top:8px;color:#ffcaab;font-size:12px}
+.home-overview-photo-credit{position:absolute;right:12px;bottom:9px;background:#091622cb;color:#d4e5ed;padding:3px 6px;border-radius:3px;font-size:11px}
+.home-overview-row{display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap;padding:16px 21px;border:1px solid #314858;border-radius:9px;background:#13212d}
+.home-overview-row h2{color:#d5e6f0;font-size:14px;font-weight:650;margin:0}
+.home-overview-server{min-width:min(220px,100%);flex:1}
+.home-overview-server p{display:flex;align-items:center;gap:7px;margin:3px 0}
+.home-overview-server img{width:24px;border-radius:2px}
+.home-overview-server small{color:#b4c6cf}
+.home-overview-server small[data-online=true]{color:#87dcba}
+.home-overview-counts{display:flex;gap:12px 23px;margin:0;flex-wrap:wrap}
+.home-overview-counts dt{font-size:12px;color:#b9cdd9}
+.home-overview-counts dd{margin:0;font:650 17px/1.3 system-ui;font-variant-numeric:tabular-nums}
+.home-overview-news p{flex:1;min-width:min(220px,100%);margin:0;color:#b9cdd9}
+.home-overview-news h2 span{margin-left:7px;color:#a8c9da;font-weight:500;white-space:nowrap}
+.home-overview-news a{display:inline-flex;align-items:center;gap:6px;color:#a8dfef;white-space:nowrap}
+@media(max-width:850px){.home-overview-hero>img{object-position:64% 59%}.home-overview-row{padding:13px 15px;gap:10px 15px}}

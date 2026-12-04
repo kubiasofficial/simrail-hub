@@ -1,6 +1,7 @@
+import {StationPositionDiagnostics} from './stationPositionDiagnostics';
+import {unwrapList,pick} from '../adapters/simrailApi';
 import {stationBoardRows} from './stationBoard';
 import type {StationBoardSnapshot} from '../types/stationBoard';
-import {buildShift} from './shiftPlanner';
 import {withStationFallbacks} from './stationFallbacks';
 import { isPassengerStop } from './passengerStops';
 import { ApiError, fetchJson, stationsUrl, trainsUrl, type FetchLike } from '../adapters/simrailApi';
@@ -13,6 +14,8 @@ interface Cached<T> { at: number; value: T }
 
 /** Načítání poloh vlaků, stanic, jízdních řádů a času serveru s mezipamětí, aby se API nezahlcovalo. */
 export class TrainTrackingService {
+  private positionDiagnostics=new StationPositionDiagnostics();
+  private rawStationNames=new Map<string,string[]>();
   private trains = new Map<string, Cached<TrainsPayload>>();
   private stations = new Map<string, Cached<StationCoord[]>>();
   private timetables = new Map<string, Cached<Timetable[]>>();
@@ -53,7 +56,7 @@ export class TrainTrackingService {
     while(this.timetables.size>3)this.timetables.delete(this.timetables.keys().next().value!);
     const hit = this.fresh(this.stations.get(code), 30_000);
     if (hit) return hit;
-    try { const v = withStationFallbacks(parseStations(await fetchJson(this.fetchFn, stationsUrl(code)))); await Promise.all(v.flatMap(s => (s.dispatchers ?? []).map(async d => { d.avatarUrl = await this.profiles.avatar(d.steamId); }))); this.stations.set(code, { at: this.now(), value: v }); return v; }
+    try { const raw=await fetchJson(this.fetchFn,stationsUrl(code));this.rawStationNames.set(code,unwrapList(raw).map(s=>pick(s,'Name','name')).filter((n):n is string=>typeof n==='string'));while(this.rawStationNames.size>32)this.rawStationNames.delete(this.rawStationNames.keys().next().value!);const v = withStationFallbacks(parseStations(raw)); await Promise.all(v.flatMap(s => (s.dispatchers ?? []).map(async d => { d.avatarUrl = await this.profiles.avatar(d.steamId); }))); this.stations.set(code, { at: this.now(), value: v }); return v; }
     catch (e) { notes.push(`Souřadnice stanic nejsou dostupné: ${(e as Error).message}`); return withStationFallbacks(this.stations.get(code)?.value ?? []); }
   }
 
@@ -92,13 +95,6 @@ export class TrainTrackingService {
     catch (e) { notes.push(`Jízdní řády nejsou dostupné: ${(e as Error).message}`); return this.timetables.get(code)?.value ?? null; }
   }
 
-  async planShift(code:string,request:import('../types/shift').ShiftRequest){
-    const notes:string[]=[];
-    const [schedules,stations,trains,clock]=await Promise.all([this.getTimetables(code,notes),this.getStations(code,notes),this.getTrains(code),fetchJson(this.fetchFn,timeUrl(code))]);
-    const sod=serverTimeToSod(clock);
-    if(!schedules||!trains.ok||sod===null||notes.length)throw Error(notes.join(' ')||'Pro směnu chybí aktuální jízdní řád, stanice nebo čas serveru.');
-    return buildShift(code,request,schedules,stations,trains.data.trains,sod,this.now());
-  }
   async getDetail(code: string, trainNumber: string): Promise<TrainDetailResult> {
     const tr = await this.getTrains(code);
     if (!tr.ok) return tr;
@@ -108,6 +104,7 @@ export class TrainTrackingService {
     const [stations, tts] = await Promise.all([this.getStations(code, notes), this.getTimetables(code, notes)]);
     const timetable = (train?.runId ? tts?.find(t => t.runId === train.runId) : tts?.find(t => t.trainNumber === trainNumber)) ?? null;
     if (tts && !timetable) notes.push(`Pro vlak ${trainNumber} nebyl nalezen jízdní řád.`);
+    if(timetable)this.positionDiagnostics.check(code,trainNumber,train?.runId??null,timetable.points,stations,this.rawStationNames.get(code));
     let serverSod: number | null = null;
     try { serverSod = serverTimeToSod(await fetchJson(this.fetchFn, timeUrl(code))); if (serverSod === null) notes.push('Čas serveru se nepodařilo zpracovat – zpoždění nelze určit.'); }
     catch (e) { notes.push(`Čas serveru není dostupný: ${e instanceof ApiError ? e.message : (e as Error).message}`); }

@@ -1,12 +1,12 @@
 import '../styles/mapDisplay.css';
+import '../styles/sharedMapMarkers.css';
 import {DetachedRadioPage} from '@/pages/DetachedRadioPage';
 import '../styles/instrumentDisplay.css';
 import {mountSteamAccount} from '@/stores/steamAccount';
 import {SteamWelcome} from '@/components/SteamProfileButton';
 import {DrivingHost} from '@/components/DrivingControls';
 import {MusicRadioHost} from '@/components/MusicRadio';
-import {ShiftStatus} from '@/components/ShiftStatus';
-import {ShiftPage} from '@/pages/ShiftPage';
+import {TrainCategoryGuidePage} from '@/pages/TrainCategoryGuidePage';
 import {DlcPage} from '@/pages/DlcPage';
 import {ReleaseHighlights} from '@/components/ReleaseHighlights';
 import {HistoryPage} from '@/pages/HistoryPage';
@@ -49,7 +49,7 @@ function MainApp() {
   return (
     <div className="railway-shell flex h-full flex-col">
       <Localization/><TitleBar /><SteamWelcome/><ReleaseHighlights/><MusicRadioHost/>
-      <UpdatePanel compact/><ShiftStatus/><DrivingHost/>
+      <UpdatePanel compact/><DrivingHost/>
       <div className="flex min-h-0 flex-1">
         <Sidebar />
         <main data-page={page} className={`min-w-0 flex-1 ${page === 'map' ? 'overflow-hidden' : 'overflow-y-auto p-8'}`}>
@@ -57,10 +57,10 @@ function MainApp() {
           {page === 'servers' && <ServersPage />}
           {page === 'map' && <MapPage />}
           <div hidden={page !== 'dashboard'} className={page==='dashboard'?'page-enter':''}><DashboardPage active={page==='dashboard'}/></div>
-          {page === 'shift' && <ShiftPage />}
           {page === 'dlc' && <DlcPage />}
           {page === 'history' && <HistoryPage />}
           {page === 'mods' && <ModsPage />}
+          {page === 'categories' && <TrainCategoryGuidePage />}
           {page === 'settings' && <SettingsPage />}
         </main>
       </div>

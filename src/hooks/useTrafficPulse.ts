@@ -36,7 +36,7 @@ export function useTrafficPulse(map:L.Map|null,alert:TrafficAlert|null,active:bo
   const update=()=>{
    const current=latest.current;if(!current)return;
    const stale=current.state==='unverified'||!!current.observedAt&&Date.now()-current.observedAt>15000;
-   const root=m.getElement()?.querySelector('.traffic-pulse');root?.classList.toggle('severe',current.severity>=3);root?.classList.toggle('unverified',stale);
+   const root=m.getElement()?.querySelector('.traffic-pulse');root?.classList.toggle('severe',current.severity>=3);root?.classList.toggle('neutral',current.voiceEligible!==true);root?.classList.toggle('unverified',stale);
    const text=trafficTooltip(current),tip=m.getTooltip()?.getContent();if(tip instanceof HTMLElement)tip.textContent=text;
    m.getTooltip()?.update();
    m.getElement()?.querySelector('button')?.setAttribute('aria-label',text);

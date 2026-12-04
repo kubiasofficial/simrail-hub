@@ -6,8 +6,8 @@ import {LocalRecordings,recordingNames,decodeWav} from '../src/services/localAud
 import {AnnouncementTrigger} from '../src/services/announcements';
 it('resolves every station on arbitrary passenger train numbers, while keeping freight silent',async()=>{
  const manifest=JSON.parse(await readFile('assets/recordings/manifest.json','utf8')),files=new Set(manifest.files.map((e:{file:string})=>e.file));
- expect(Object.keys(STATION_RECORDINGS)).toHaveLength(156);
- expect(new Set(Object.values(STATION_RECORDINGS)).size).toBe(156);
+ expect(Object.keys(STATION_RECORDINGS)).toHaveLength(162);
+ expect(new Set(Object.values(STATION_RECORDINGS)).size).toBe(162);
  const phrase={'next-station':'pristi_stanice',approaching:'prijizdime_do_stanice',arrived:'stanice'} as const;
  for(const [station,file] of Object.entries(STATION_RECORDINGS)){
   expect(files.has(file+'.wav')).toBe(true);

@@ -58,7 +58,7 @@ export function parseStations(json: unknown): StationCoord[] {
     if (name && validCoord(lat, lon) && lon !== null) {
       const raw = pick(r, 'DispatchedBy', 'dispatchedBy');
       const dispatchers = Array.isArray(raw) ? raw.filter(isRec).map(d => ({ steamId: str(pick(d, 'SteamId')) ?? '' })).filter(d => /^\d{17}$/.test(d.steamId)) : [];
-      out.push({ name, prefix: str(pick(r, 'Prefix')), lat, lon, imageUrl: str(pick(r, 'MainImageURL')), dispatchStatus:Array.isArray(raw)?raw.length?'occupied':'free':'unknown', dispatchers });
+      out.push({ name, pointId:str(pick(r,'PointId','pointId')),line:num(pick(r,'Line','line')),prefix: str(pick(r, 'Prefix')), lat, lon, imageUrl: str(pick(r, 'MainImageURL')), dispatchStatus:Array.isArray(raw)?raw.length?'occupied':'free':'unknown', dispatchers });
     }
   }
   return out;

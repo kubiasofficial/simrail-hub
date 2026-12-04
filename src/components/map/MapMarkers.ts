@@ -1,3 +1,4 @@
+import {layoutMapLabels,type MapLabelPlacement} from '@/services/mapLabelLayout';
 import {PC_REGIONAL_ZOOM,mapLabelOverlaps,pcStationRank,type MapLabelRect} from '@/services/pcMapLayout';
 import {trainCategory} from '@/services/trainCategory';
 import {canAnimateOnRail,canInterpolate,dispatcherStatus,isMapFeedFresh} from '@/services/mapPresentation';
@@ -25,6 +26,7 @@ export class MapMarkers {
  private groupRows:Train[]=[];
  private hover:L.Marker|null=null;
  private hoverNumber:string|null=null;
+ private layoutKey='';private placements=new Map<string,MapLabelPlacement>();private nearby=new Map<string,Train[]>();
  private entries=new Map<string,Entry>();private positions=new Map<string,Position>();
  private operations={created:0,moved:0,icons:0,removed:0,frames:0};private raf=0;private lastFrame=0;private staleTimer:ReturnType<typeof setTimeout>|null=null;private moving=false;
  constructor(private map:L.Map,private selectTrain:(train:Train)=>void,private selectStation:(station:StationCoord)=>void){}
@@ -156,11 +158,15 @@ export class MapMarkers {
   const previousLabels=zoom===this.pcLabelZoom?this.pcVisibleLabels:new Set<string>();
   const visibleLabels=new Set<string>();
   const reserve=(x:number,y:number,text:string,force=false)=>{const r={x:x-Math.min(180,text.length*6+12)/2,y:y-10,w:Math.min(180,text.length*6+12),h:21};if(!force&&labelRects.some(a=>a.x<r.x+r.w&&a.x+a.w>r.x&&a.y<r.y+r.h&&a.y+a.h>r.y))return false;labelRects.push(r);return true;};
-  const visible=trains.filter(t=>bounds.contains([t.lat,t.lon])),screenPoints=new Map(visible.map(t=>[t.number,this.map.latLngToContainerPoint([t.lat,t.lon])]));
+  const visible=trains.filter(t=>bounds.contains([t.lat,t.lon])),screenPoints=new Map(visible.map(t=>[t.number,this.map.latLngToContainerPoint([t.lat,t.lon])])),pixels=o.trains?[...screenPoints.values()]:[];
   const identity=(t:Train)=>t.serverCode+':'+(t.runId??'')+':'+t.id+':'+t.number;
   // Observe every confirmed snapshot, including clustered/off-screen trains. Rendering never changes source data.
   const bearings=new Map<string,number|null>(),interpolate=new Map<string,boolean>();
-  for(const t of trains){const key=identity(t),old=this.positions.get(key);let bearing=old?.bearing??null;const changed=!old||stamp>old.at;if(changed){const valid=!!old&&canInterpolate(old.train,t,stamp-old.at);interpolate.set(key,valid&&(!o.pcOverlap||t.number===o.train&&canAnimateOnRail(old!.train,t,o.railGeometry??[])));if(valid)bearing=bearingDeg(old!.train.lat,old!.train.lon,t.lat,t.lon);else if(o.pcOverlap||!old||t.speedKmh===null||t.speedKmh<=1||stamp-old.at>15000||Math.abs(t.lat-old.train.lat)>.01||Math.abs(t.lon-old.train.lon)>.01)bearing=null;this.positions.set(key,{train:{...t},at:stamp,bearing});}bearings.set(key,bearing);}
+  for(const t of trains){const key=identity(t),old=this.positions.get(key);let bearing=old?.bearing??null;const changed=!old||stamp>old.at;if(changed){const valid=!!old&&canInterpolate(old.train,t,stamp-old.at);interpolate.set(key,valid&&t.number===o.train&&canAnimateOnRail(old!.train,t,o.railGeometry??[]));if(valid)bearing=bearingDeg(old!.train.lat,old!.train.lon,t.lat,t.lon);else if(o.pcOverlap||!old||t.speedKmh===null||t.speedKmh<=1||stamp-old.at>15000||Math.abs(t.lat-old.train.lat)>.01||Math.abs(t.lon-old.train.lon)>.01)bearing=null;this.positions.set(key,{train:{...t},at:stamp,bearing});}bearings.set(key,bearing);}
+  if(!o.pcOverlap){
+  const layoutKey=[zoom,o.markerSize,o.train,o.clustering,...visible.map(t=>{const p=screenPoints.get(t.number)!;return t.number+':'+Math.round(p.x/8)+','+Math.round(p.y/8);})].join('|');
+  if(layoutKey!==this.layoutKey){this.layoutKey=layoutKey;this.placements=o.clustering===false?layoutMapLabels(visible.map(t=>{const p=screenPoints.get(t.number)!;return {id:t.number,x:p.x,y:p.y,selected:t.number===o.train};}),o.markerSize):new Map();this.nearby.clear();for(const t of visible)if(this.placements.get(t.number)?.crowded){const p=screenPoints.get(t.number)!;this.nearby.set(t.number,visible.filter(a=>{const q=screenPoints.get(a.number)!;return Math.hypot(q.x-p.x,q.y-p.y)<100;}));}}
+  }
   const groups=new Map<string,Train[]>();if(o.trains&&!o.pcOverlap)for(const t of visible){const p=this.map.project([t.lat,t.lon]),key=o.clustering!==false&&zoom<11&&o.train!==t.number?'cluster:'+Math.floor(p.x/42)+':'+Math.floor(p.y/42):'train:'+identity(t);const group=groups.get(key);if(group)group.push(t);else groups.set(key,[t]);}
   const entries:PcGroup[]=o.pcOverlap?(o.trains?this.pcGroups(visible,screenPoints,o):[]):[...groups].map(([key,trains])=>({key,trains}));
   const iconRects=entries.map(g=>{
@@ -223,7 +229,7 @@ export class MapMarkers {
      return;
     }
     if(o.pcOverlap){this.selectTrain(t);return;}
-    this.selectTrain(t);
+    const close=this.nearby.get(t.number)?.map(previous=>trains.find(current=>current.number===previous.number)??previous);if(close&&close.length>1){const list=document.createElement('div');list.className='nearby-train-list';const title=document.createElement('strong');title.textContent='Vlaky v tomto místě';list.append(title);for(const item of close){const b=document.createElement('button');b.textContent=(trainCategory(item).label||'Vlak')+' '+item.number;b.onclick=()=>{this.map.closePopup();this.selectTrain(item);};list.append(b);}L.popup().setLatLng([t.lat,t.lon]).setContent(list).openOn(this.map);}else this.selectTrain(t);
    }),r=e.root;
    if(cluster){
     r.className='train-cluster'+(o.pcOverlap?' pc-cluster':'')+(protectedTrain?' pc-near-cluster':'')+(!o.pcOverlap&&o.train?' is-muted':'')+(!fresh?' data-stale':'');
@@ -238,7 +244,7 @@ export class MapMarkers {
     continue;
    }
    const selected=priority(t)>0,category=trainCategory(t),bearing=bearings.get(identity(t))??null,p=screenPoints.get(t.number)!;
-   const size=o.markerSize??'medium',placement={dx:0,dy:0,crowded:false};
+   const size=o.markerSize??'medium',placement=o.pcOverlap?{dx:0,dy:0,crowded:false}:this.placements.get(t.number)??{dx:0,dy:0,crowded:false};
    const compactOverview=pcOverview&&!selected;
    const botLabel=!o.pcOverlap;
    let label:boolean;
@@ -252,7 +258,7 @@ export class MapMarkers {
     const z=selected?1050:500;
     if(e.marker.options.zIndexOffset!==z)e.marker.setZIndexOffset(z);
    }else{
-    label=(selected||zoom>=9)&&reserve(p.x,p.y-24,t.number,selected);
+    label=o.clustering===false||((selected||zoom>=9)&&reserve(p.x,p.y-24,t.number,selected));
     if(label)labelRects.push({x:p.x+placement.dx-28,y:p.y+placement.dy-26,w:56,h:52});
    }
    const signature=[t.type,selected,t.avatarUrl,label,bearing,category.key,!!o.train,size,fresh,botLabel,o.pcOverlap,compactOverview,placement.dx,placement.dy,placement.crowded].join('|');
@@ -265,6 +271,7 @@ export class MapMarkers {
   }
   if(o.pcOverlap){this.pcLabelZoom=zoom;this.pcVisibleLabels=visibleLabels;placeStationLabels(false);}
   for(const s of visibleStations){const key='station:'+s.name;live.add(key);const selected=o.station===s.name,route=!!o.routeStops?.has(s.name),status=dispatcherStatus(s),avatar=s.dispatchers?.[0]?.avatarUrl,p=this.map.latLngToContainerPoint([s.lat,s.lon]);let offset=[0,0];
+   if(!o.pcOverlap&&pixels.some(t=>(t.x-p.x)**2+(t.y-p.y)**2<34**2)){let best=Infinity;for(const candidate of [[-32,24],[32,24],[-38,-15],[38,-15],[0,42]]){const score=pixels.reduce((sum,t)=>sum+Math.max(0,36**2-(t.x-p.x-candidate[0])**2-(t.y-p.y-candidate[1])**2),0);if(score<best){best=score;offset=candidate;}if(!score)break;}}
    const pcPosition=stationLabels.get(s),rank=o.pcOverlap?pcStationRank(s.name):0;
    const label=o.pcOverlap?!!pcPosition:(selected||zoom>=11||route)&&reserve(p.x+offset[0],p.y+offset[1]+26,s.name,selected),sig=[selected,route,status,avatar,label,...offset,o.pcOverlap,rank,pcOverview,pcPosition?.join(','),o.markerSize,!!o.train,fresh].join('|'),e=this.upsert(key,s.lat,s.lon,'station-entity',s.name,()=>this.selectStation(s)),r=e.root;
    if(e.signature!==sig){if(!r.querySelector('svg'))r.innerHTML=stationSvg;r.className='map-station-symbol variant-a dispatcher-building '+status+(selected?' selected':'')+(route?' route-stop':'')+(o.train&&!selected&&!route?' is-muted':'')+(!fresh?' data-stale':'');r.dataset.size=o.markerSize??'medium';const scale=selected||route?1:o.markerSize==='small'?.65:o.markerSize==='large'?1:.75;r.style.setProperty('--marker-scale',String(scale));if(o.pcOverlap){r.classList.add('pc-station');r.dataset.major=String(rank>0);r.dataset.overview=String(pcOverview);r.style.setProperty('--station-label-x',((pcPosition?.[0]??0)/scale)+'px');r.style.setProperty('--station-label-y',((pcPosition?.[1]??0)/scale)+'px');}r.title=s.name+' · '+(status==='occupied'?'Výpravna obsazena hráčem':status==='free'?'Výpravna bez hráče':'Obsazení neznámé');r.style.setProperty('--station-dx',offset[0]+'px');r.style.setProperty('--station-dy',offset[1]+'px');r.classList.toggle('station-callout',!!offset[0]||!!offset[1]);r.style.setProperty('--leader-length',Math.hypot(...offset)+'px');r.style.setProperty('--leader-angle',Math.atan2(-offset[1],-offset[0])*180/Math.PI+'deg');this.avatar(avatar,r,zoom>=10);this.label(r,'map-station-name',s.name,label);e.signature=sig;this.operations.icons++;}
@@ -273,5 +280,5 @@ export class MapMarkers {
   if(animate&&!this.raf&&[...this.entries.values()].some(e=>e.to))this.raf=requestAnimationFrame(this.frame);
  }
  diagnostics(){return {...this.operations,active:this.entries.size};}
- clear(){this.groupPopup?.remove();this.clearHighlight();this.groupLinks.clear();this.groupAnchors.clear();this.pcVisibleLabels.clear();this.pcLabelZoom=-1;this.stopMotion();if(this.staleTimer)clearTimeout(this.staleTimer);this.staleTimer=null;for(const e of this.entries.values())e.marker.remove();this.entries.clear();this.positions.clear();}
+ clear(){this.groupPopup?.remove();this.clearHighlight();this.groupLinks.clear();this.groupAnchors.clear();this.pcVisibleLabels.clear();this.pcLabelZoom=-1;this.layoutKey='';this.placements.clear();this.nearby.clear();this.stopMotion();if(this.staleTimer)clearTimeout(this.staleTimer);this.staleTimer=null;for(const e of this.entries.values())e.marker.remove();this.entries.clear();this.positions.clear();}
 }

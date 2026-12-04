@@ -18,12 +18,12 @@ it('never stitches a gap, follows no beeline and requires a reliable own positio
  expect(routeCandidateTrains({...own,timetableIndex:null},route(own),[t],5000)).toBeNull();expect(routeCandidateTrains({...own,lat:51},route(own),[t],5000)).toBeNull();
  const range=input([t]);range.rangeM=1000;expect(detectTraffic(range)).toBeNull();
 });
-const alert:TrafficAlert={key:'slow:2',kind:'slow',text:'Traffic',lat:50,lon:19.025,distanceM:1500,count:1,severity:1,trainIds:['2']};
+const alert:TrafficAlert={voiceEligible:true,key:'slow:2',kind:'slow',text:'Traffic',lat:50,lon:19.025,distanceM:1500,count:1,severity:1,trainIds:['2']};
 it('requires 20 seconds and three fresh distinct samples; repeated cached payloads cannot confirm',()=>{
  const m=new TrafficMonitor();expect(m.update(alert,100000,100000,true).event).toBeNull();expect(m.update(alert,100000,105000,true).current).toBeNull();expect(m.update(alert,110000,110000,true).event).toBeNull();expect(m.update(alert,120000,120000,true).event).toEqual(alert);
 });
-it('repeats at most after five minutes, can escalate after one minute, and announces clear only after confirmation',()=>{
- const m=new TrafficMonitor();let events:TrafficAlert[]=[];for(let n=100000;n<=420000;n+=10000){const r=m.update(alert,n,n,true);if(r.event)events.push(r.event);}expect(events).toHaveLength(2);
+it('does not repeat unchanged risk, can escalate after one minute, and announces clear only after confirmation',()=>{
+ const m=new TrafficMonitor();let events:TrafficAlert[]=[];for(let n=100000;n<=420000;n+=10000){const r=m.update(alert,n,n,true);if(r.event)events.push(r.event);}expect(events).toHaveLength(1);
  for(let n=430000;n<490000;n+=10000)expect(m.update(null,n,n,true).event).toBeNull();expect(m.update(null,490000,490000,true).event?.kind).toBe('clear');expect(m.update(null,500000,500000,true).event).toBeNull();
  const e=new TrafficMonitor();for(let n=100000;n<=170000;n+=10000)e.update(alert,n,n,true);expect(e.update({...alert,count:3,severity:2},180000,180000,true).event?.count).toBe(3);
 });
@@ -59,11 +59,11 @@ it('only clears density or a station queue when verified train speeds or counts 
  expect(followTraffic({...i,trains:others.map(t=>({...t,speedKmh:50,lon:19.06}))},detected)).toBeNull();
 });
 
-it('reports approaching only on verified route distance and applies verbosity cooldowns',()=>{
+it('does not voice proximity reminders without a significant worsening',()=>{
  for(const mode of ['brief','normal','detailed'] as const){
   const m=new TrafficMonitor();for(let n=100000;n<=120000;n+=10000)m.update({...alert,distanceM:4000,distanceBasis:'route'},n,n,true,mode);
   let event:TrafficAlert|null=null;for(let n=130000;n<=240000;n+=10000){const r=m.update({...alert,distanceM:n>=180000?1500:4000,distanceBasis:'route'},n,n,true,mode);if(r.event)event=r.event;}
-  expect(event?.reason??null).toBe(mode==='brief'?null:'approaching');
+  expect(event?.reason??null).toBeNull();
  }
  const m=new TrafficMonitor();for(let n=100000;n<=250000;n+=10000)expect(m.update({...alert,distanceM:n<180000?4000:500,distanceBasis:'air'},n,n,true).event?.reason).not.toBe('approaching');
 });

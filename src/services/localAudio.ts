@@ -32,6 +32,16 @@ export function decodeWav(b:Uint8Array):Float32Array {
  const samples=new Float32Array(data.length/2);for(let i=0;i<samples.length;i++)samples[i]=data.readInt16LE(i*2)/32768;
  return samples;
 }
+/** Match spoken-clip levels at playback, preserving original WAV files and user volume.
+ * Measure active speech only; never amplify silence, and leave cues independently set. */
+export function levelVoice(samples:Float32Array):Float32Array {
+ let peak=0,sum=0,count=0;for(const value of samples){const amplitude=Math.abs(value);peak=Math.max(peak,amplitude);if(amplitude>.01){sum+=value*value;count++;}}
+ if(count<480||peak===0)return samples;
+ const gain=Math.min(.8/peak,Math.max(.5,Math.min(2.5,Math.pow(10,-21/20)/Math.sqrt(sum/count))));
+ if(Math.abs(gain-1)<.01)return samples;
+ return samples.map(value=>value*gain);
+}
+
 export function trimSilence(samples:Float32Array):Float32Array {
  let peak=0;for(const sample of samples)peak=Math.max(peak,Math.abs(sample));if(peak<.00001)throw Error('Nahrávka neobsahuje zvuk.');
  const threshold=Math.max(.0025,peak*.018),step=480;let first=-1,last=0;
@@ -77,7 +87,7 @@ export class LocalRecordings {
   for(const name of names){
    const file=await this.file(name);if(!file)return null;
    const info=await stat(file);if(info.size>5*1024*1024)throw Error('Nahrávka je příliš velká.');
-   audio.push(trimSilence(decodeWav(await readFile(file))));
+   audio.push(levelVoice(trimSilence(decodeWav(await readFile(file)))));
   }
   return encodeWav(joinSamples([...(gong?[gongSamples(),new Float32Array(4800)]:[]),...audio.flatMap((samples,index)=>index?[new Float32Array(4800),samples]:[samples])]));
  }

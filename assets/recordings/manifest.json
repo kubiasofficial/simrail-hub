@@ -82,6 +82,12 @@
       "seconds": 2.0693333333333332
     },
     {
+      "file": "bukowno.wav",
+      "bytes": 213070,
+      "sha256": "978f49c3b077140f2a6a7550752abfd0eb228951afb90265eb9807fb790ed799",
+      "seconds": 2.2186666666666666
+    },
+    {
       "file": "cekani_na_odjezd.wav",
       "bytes": 1273934,
       "sha256": "2cf280b91315903ebd31958755945188bd14fd1ae07a9b9b787b2ddbaf8a40be",
@@ -140,6 +146,12 @@
       "bytes": 360526,
       "sha256": "59d0d88b559db57e6dae36019e0a815a18b6d2cfe7e3f75c3772a5bfc6308e76",
       "seconds": 3.7546666666666666
+    },
+    {
+      "file": "dabrowa_gornicza_wschodnia.wav",
+      "bytes": 340046,
+      "sha256": "8c00c6e7681d7c4c51d8ec2f748457470cd3016fd0696a6f084248245d75e436",
+      "seconds": 3.541333333333333
     },
     {
       "file": "dabrowa_gornicza_zabkowice.wav",
@@ -442,6 +454,12 @@
       "seconds": 2.688
     },
     {
+      "file": "lodz_marysin.wav",
+      "bytes": 305230,
+      "sha256": "54742e5844e0a804b5bc4c738d55f402b9aa74ea0e7ffdab046f16340440a3cb",
+      "seconds": 3.1786666666666665
+    },
+    {
       "file": "lodz_niciarniana.wav",
       "bytes": 309326,
       "sha256": "d52b1cc5624918e3e063fc2a9168a7ebd5b54088b522a9c176dc7443405b868a",
@@ -724,6 +742,12 @@
       "seconds": 2.368
     },
     {
+      "file": "slawkow.wav",
+      "bytes": 202830,
+      "sha256": "674baa526c645dc2aaf69a72b2a1a87b707f4fb902524069265c4a9b059e1acd",
+      "seconds": 2.112
+    },
+    {
       "file": "slomniki.wav",
       "bytes": 206926,
       "sha256": "d482df34a3d906d1fd8fddf964955f16f7ceeee4ac06ecc88be3b9d7b6416d09",
@@ -758,6 +782,12 @@
       "bytes": 366670,
       "sha256": "fbe7fbe548730ca6de3d597dbfc5fbbb33e428fb7ed7907db100fc65a6af85ca",
       "seconds": 3.8186666666666667
+    },
+    {
+      "file": "sosnowiec_kazimierz.wav",
+      "bytes": 311374,
+      "sha256": "e86717164538dbe5e8bbbb2a637004a400b8951008e043d6dbd2dd7c63243596",
+      "seconds": 3.2426666666666666
     },
     {
       "file": "sosnowiec_poludniowy.wav",
@@ -1010,6 +1040,12 @@
       "bytes": 247886,
       "sha256": "1d224ab6c5cc4908f9db864867cf727ae366f25ce58a8145459cd046f7e8b1d9",
       "seconds": 2.5813333333333333
+    },
+    {
+      "file": "zgierz_polnoc.wav",
+      "bytes": 292942,
+      "sha256": "cf3e66b4b1be7447534c5a9b68e903fe7d81f002a6d6768b358698b8ad4530f2",
+      "seconds": 3.050666666666667
     },
     {
       "file": "zgierz_rudunki.wav",

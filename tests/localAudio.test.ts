@@ -2,7 +2,7 @@ import {it,expect} from 'vitest';
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmp} from './helpers';
-import {LocalRecordings,recordingNames,encodeWav,decodeWav,trimSilence,gongSamples} from '../src/services/localAudio';
+import {levelVoice,LocalRecordings,recordingNames,encodeWav,decodeWav,trimSilence,gongSamples} from '../src/services/localAudio';
 it('shares known station clips across passenger services without restricting train numbers',()=>{
  const request={kind:'next-station' as const,station:'Kraków Główny',trainNumber:'53103',isFreight:false};
  expect(recordingNames(request)).toEqual(['pristi_stanice.wav','krakow_glowny.wav']);
@@ -69,4 +69,9 @@ it('uses the supplied radio clip at both edges, honours local override and falls
  await writeFile(join(own,'vysilacka.wav'),encodeWav(new Float32Array(15000).fill(.15)));
  expect(decodeWav(await service.radioCue()).length).toBe(15000);
  expect(decodeWav(await new LocalRecordings(await tmp()).radioCue()).length).toBeGreaterThan(10000);
+});
+
+it('levels speech at playback without clipping, changing duration or amplifying silence',()=>{
+ for(const amplitude of [.035,.2]){const pcm=Float32Array.from({length:48000},(_,i)=>Math.sin(i*.05)*amplitude),out=levelVoice(pcm);expect(out.length).toBe(pcm.length);expect(Math.max(...out)).toBeLessThanOrEqual(.8);const rms=Math.sqrt(out.reduce((s,n)=>s+n*n,0)/out.length);expect(rms).toBeGreaterThan(.05);expect(rms).toBeLessThan(.11);}
+ const silence=new Float32Array(5000);expect(levelVoice(silence)).toBe(silence);
 });

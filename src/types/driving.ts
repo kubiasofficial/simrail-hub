@@ -7,5 +7,4 @@ export interface DeliverySummary {id:string;kind:string;state:DeliveryState;crea
 export interface DrivingStatus {connection?:CommunityConnection;revision:number;configured:boolean;nickname:string;drive:DriveSession|null;shift:SharedShift|null;interrupted:boolean;deliveries:DeliverySummary[]}
 export interface DriveStartRequest {nickname:string;server:string;number:string;runId:string|null;location?:string}
 export interface DriveEndRequest {id:string;location:string;note:string;delayMin:number|null;delayAt:number|null}
-export interface SharedShiftRequest {nickname:string;plan:import('./shift').ShiftPlan}
 export interface DiscordPayload {allowed_mentions:{parse:string[]};embeds:{title:string;description?:string;color:number;fields:{name:string;value:string;inline?:boolean}[];timestamp:string;footer:{text:string}}[]}

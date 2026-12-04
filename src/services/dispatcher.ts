@@ -3,7 +3,7 @@ import type {TrainRoute,RailCoord} from '../types/route';
 import {haversineM} from './geo';
 import {normName} from './onboard';
 export type DispatcherVerbosity='brief'|'normal'|'detailed';
-export interface TrafficAlert {reason?:'new'|'approaching'|'worse'|'reminder'|'clear';key:string;kind:'slow'|'density'|'station'|'clear';text:string;lat:number;lon:number;distanceM:number;count:number;severity:number;trainIds:string[];trainRuns?:Record<string,string|null>;distanceBasis?:'route'|'air';sectionFrom?:string;sectionTo?:string;observedAt?:number;state?:'active'|'checking'|'unverified'}
+export interface TrafficAlert {voiceEligible?:boolean;reason?:'new'|'approaching'|'worse'|'reminder'|'clear';key:string;kind:'slow'|'density'|'station'|'clear';text:string;lat:number;lon:number;distanceM:number;count:number;severity:number;trainIds:string[];trainRuns?:Record<string,string|null>;distanceBasis?:'route'|'air';sectionFrom?:string;sectionTo?:string;observedAt?:number;state?:'active'|'checking'|'unverified'}
 interface Span {from:string;to:string;fromIndex:number;toIndex:number;points:RailCoord[];offset:number;length:number;group:number}
 interface Projection {span:Span;along:number;cross:number;point:RailCoord}
 const distance=(a:RailCoord,b:RailCoord)=>haversineM(a[0],a[1],b[0],b[1]);
@@ -122,18 +122,34 @@ export class TrafficMonitor {
    const worse=this.announced&&this.announced.key===alert.key&&(alert.severity>this.announced.severity||alert.count>=this.announced.count+2);
    const elapsed=now-this.lastSpoken;
    const nearing=this.announced?.key===alert.key&&alert.distanceBasis!=='air'&&this.announced.distanceBasis!=='air'&&alert.distanceM>0&&alert.distanceM<=this.announced.distanceM*.5&&this.announced.distanceM-alert.distanceM>=500;
-   const repeat=verbosity==='brief'?10*60000:5*60000;
    const reason=!this.announced||this.announced.key!==alert.key?'new':worse?'worse':nearing&&verbosity!=='brief'?'approaching':'reminder';
-   const announce=!this.announced||reason==='new'&&elapsed>=60000||reason==='worse'&&elapsed>=60000||reason==='approaching'&&elapsed>=(verbosity==='detailed'?60000:120000)||elapsed>=repeat;
-   if(announce){this.announced={...alert};this.lastSpoken=now;return {current:this.current,event:reason==='new'?alert:{...alert,reason,text:dispatcherUpdateText(alert,reason,verbosity)}};}
+   const announce=!this.announced||reason==='new'&&elapsed>=60000||reason==='worse'&&elapsed>=60000;
+   if(announce&&alert.voiceEligible===true){this.announced={...alert};this.lastSpoken=now;return {current:this.current,event:reason==='new'?alert:{...alert,reason,text:dispatcherUpdateText(alert,reason,verbosity)}};}
    return {current:this.current,event:null};
   }
   this.key='';this.first=0;this.samples=0;
   if(this.current){
    if(!this.clearSince)this.clearSince=now;this.clearSamples++;
    this.current={...this.current,observedAt:sampleAt,state:'checking'};
-   if(now-this.clearSince>=60000&&this.clearSamples>=3){const previous=this.current;this.current=null;this.announced=null;this.clearSince=0;this.clearSamples=0;this.lastSpoken=now;return {current:null,event:{...previous,key:'clear:'+previous.key,kind:'clear',reason:'clear',text:'Provoz '+(previous.sectionFrom&&previous.sectionTo?'mezi stanicemi '+previous.sectionFrom+' a '+previous.sectionTo:'v dříve hlášeném úseku')+' se uvolnil.',severity:0}};}
+   if(now-this.clearSince>=60000&&this.clearSamples>=3){const previous=this.current;this.current=null;this.announced=null;this.clearSince=0;this.clearSamples=0;this.lastSpoken=now;return {current:null,event:previous.voiceEligible===true?{...previous,key:'clear:'+previous.key,kind:'clear',reason:'clear',text:'Provoz '+(previous.sectionFrom&&previous.sectionTo?'mezi stanicemi '+previous.sectionFrom+' a '+previous.sectionTo:'v dříve hlášeném úseku')+' se uvolnil.',severity:0}:null};}
   }
   return {current:this.current,event:null};
+ }
+}
+
+/** Proximity on a mapped route never proves occupation of the same physical track.
+ * Current public API supplies no verified live track occupancy: callers omit proof,
+ * and therefore all ordinary traffic information remains visual and neutral. */
+export class ConflictEvidence {
+ private samples=new Map<string,{at:number;distance:number;closing:number;first:number}>();
+ reset(){this.samples.clear();}
+ assess(alert:TrafficAlert,own:Train,at:number,now:number,proof?:{sameActualTrack:boolean;source:'verified-live-occupancy';at:number;otherSpeedKmh:number}):TrafficAlert {
+  const old=this.samples.get(alert.key),fresh=now-at>=0&&now-at<=15000;
+  const advancing=!!old&&at>old.at&&at-old.at<=15000;
+  const closing=advancing&&old.distance-alert.distanceM>=10?old.closing+1:0;
+  if(!old||at>old.at)this.samples.set(alert.key,{at,distance:alert.distanceM,closing,first:advancing?old.first:at});
+  while(this.samples.size>64)this.samples.delete(this.samples.keys().next().value!);
+  const voiceEligible=!!proof&&proof.source==='verified-live-occupancy'&&proof.sameActualTrack&&now-proof.at>=0&&now-proof.at<=15000&&fresh&&closing>=2&&!!old&&at-old.first>=10000&&own.speedKmh!==null&&own.speedKmh>proof.otherSpeedKmh+10&&!(own.speedKmh<=1&&own.signalSpeedKmh===0);
+  return voiceEligible?{...alert,voiceEligible:true}:{...alert,voiceEligible:false,severity:0,text:'V okolí jsou pomalejší nebo stojící vlaky. Skutečné obsazení koleje ani konflikt nejsou potvrzeny.'};
  }
 }

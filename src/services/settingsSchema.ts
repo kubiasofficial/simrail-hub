@@ -36,12 +36,14 @@ export function normalizeSettings(raw: unknown): Settings {
     dataRefreshSeconds: clamp(r.dataRefreshSeconds, 15, 300, d.dataRefreshSeconds),
     selectedServer: strOrNull(r.selectedServer, 50),
     map: {
+      overviewVersion:1,
       basemap: oneOf(map.basemap, ['osm', 'osm-dark', 'light'] as const, d.map.basemap),
       railwayOverlay: bool(map.railwayOverlay, d.map.railwayOverlay),
       followSelected: bool(map.followSelected, d.map.followSelected),
       sneakPeek:bool(map.sneakPeek,false),
       markerSize:oneOf(map.markerSize,['small','medium','large'] as const,'medium'),
-      clustering:bool(map.clustering,true), pcOverlapGrouping:bool(map.pcOverlapGrouping,true), showTrains:bool(map.showTrains,true), showStations:bool(map.showStations,true),
+      pcOverlapGrouping:bool(map.pcOverlapGrouping,true),
+      clustering:map.overviewVersion===1?bool(map.clustering,false):false, showTrains:bool(map.showTrains,true), showStations:bool(map.showStations,true),
       filters:{category:oneOf(filters.category,['all','EC','EIC','EIP','IC','TLK','R','freight','unknown'],'all'),driver:oneOf(filters.driver,['all','user','bot'],'all'),origin:typeof filters.origin==='string'?filters.origin.slice(0,120):'',destination:typeof filters.destination==='string'?filters.destination.slice(0,120):'',favoritesOnly:bool(filters.favoritesOnly,false)}
     },
     announcements: {
