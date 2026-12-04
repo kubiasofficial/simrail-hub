@@ -1,16 +1,16 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import L from 'leaflet';
-import {haversineM} from '@/services/geo';
-import {trainCategory} from '@/services/trainCategory';
+import {locateRouteProgress,PASSED_TRACK_COLOR,REMAINING_TRACK_COLOR} from '@/services/pcRouteProgress';
 import type {Train} from '@/types/trains';
 import type {TrainRoute} from '@/types/route';
-export function useRailRoute(map:L.Map|null,server:string|null,train:Train|null,demo:boolean,active:boolean){
+export function useRailRoute(map:L.Map|null,server:string|null,train:Train|null,demo:boolean,active:boolean,fresh:boolean){
  const key=train&&server&&!demo?server+':'+(train.runId??train.number):'';
  const [loaded,setLoaded]=useState<{key:string;data:TrainRoute|null;error:string;loading:boolean}>({key:'',data:null,error:'',loading:false});
  const [show,setShow]=useState(true),[reload,setReload]=useState(0);
  const zooming=useRef(false),pendingFit=useRef<(()=>void)|null>(null);
  const paths=useRef<{passed:L.Polyline;halo:L.Polyline;future:L.Polyline}[]>([]);
  const route=loaded.key===key?loaded.data:null;
+ const progress=useMemo(()=>fresh&&route&&train?locateRouteProgress(route,train):null,[fresh,route,train]);
  useEffect(()=>{
   if(!map)return;
   let frame=0;
@@ -35,9 +35,9 @@ export function useRailRoute(map:L.Map|null,server:string|null,train:Train|null,
   if(!map.getPane('rail-route')){const pane=map.createPane('rail-route');pane.style.zIndex='450';pane.style.pointerEvents='none';}
   const renderer=L.svg({pane:'rail-route'}),group=L.layerGroup().addTo(map);
   paths.current=route.sections.map(()=>{
-   const passed=L.polyline([],{pane:'rail-route',renderer,color:'#899da9',weight:3,opacity:.6,interactive:false,className:'rail-route-passed'}).addTo(group);
+   const passed=L.polyline([],{pane:'rail-route',renderer,color:PASSED_TRACK_COLOR,weight:4,opacity:.88,interactive:false,className:'rail-route-passed'}).addTo(group);
    const halo=L.polyline([],{pane:'rail-route',renderer,color:'#edf5f6',weight:7,opacity:.7,interactive:false}).addTo(group);
-   const future=L.polyline([],{pane:'rail-route',renderer,color:'#4cace3',weight:4,opacity:1,interactive:false,className:'rail-route-future'}).addTo(group);
+   const future=L.polyline([],{pane:'rail-route',renderer,color:REMAINING_TRACK_COLOR,weight:4,opacity:1,interactive:false,className:'rail-route-future'}).addTo(group);
    return {passed,halo,future};
   });
   return()=>{paths.current=[];group.remove();renderer.remove();};
@@ -46,17 +46,14 @@ export function useRailRoute(map:L.Map|null,server:string|null,train:Train|null,
   if(!active||!train||!route||!show)return;
   route.sections.forEach((section,index)=>{
    const layer=paths.current[index];if(!layer)return;
-   const coords=section.coordinates,idx=train.timetableIndex;
-   let split=idx!==null&&idx>section.toIndex?coords.length-1:0;
-   if(idx!==null&&idx>=section.fromIndex&&idx<=section.toIndex){
-    let best=1800;
-    coords.forEach((point,k)=>{const d=haversineM(point[0],point[1],train.lat,train.lon);if(d<best){best=d;split=k;}});
-   }
-   layer.passed.setLatLngs(split>0?coords.slice(0,split+1):[]);
-   const remaining=split<coords.length-1?coords.slice(split):[];
-   layer.halo.setLatLngs(remaining);layer.future.setLatLngs(remaining).setStyle({color:'color-mix(in srgb, '+trainCategory(train).color+', white 25%)'});
+   const coords=section.coordinates;
+   const passed=!progress||index>progress.section?[]:index<progress.section?coords:[...coords.slice(0,progress.vertex),progress.point];
+   const remaining=!progress||index>progress.section?coords:index<progress.section?[]:[progress.point,...coords.slice(progress.vertex)];
+   layer.passed.setLatLngs(passed);
+   layer.halo.setLatLngs(remaining);
+   layer.future.setLatLngs(remaining);
   });
- },[active,train,route,show]);
+ },[map,active,progress,route,show]);
  const fit=()=>{
   if(!map||!route)return;
   const coordinates=route.sections.flatMap(s=>s.coordinates);
@@ -65,5 +62,5 @@ export function useRailRoute(map:L.Map|null,server:string|null,train:Train|null,
    if(zooming.current)pendingFit.current=action;else action();
   }
  };
- return {route,show,setShow,fit,retry:()=>{setLoaded({key,data:null,error:'',loading:false});setReload(v=>v+1);},loading:loaded.key===key&&loaded.loading,error:loaded.key===key?loaded.error:''};
+ return {route,show,setShow,fit,splitKnown:!!progress,retry:()=>{setLoaded({key,data:null,error:'',loading:false});setReload(v=>v+1);},loading:loaded.key===key&&loaded.loading,error:loaded.key===key?loaded.error:''};
 }

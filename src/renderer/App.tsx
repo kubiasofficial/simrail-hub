@@ -1,3 +1,4 @@
+import '../styles/mapDisplay.css';
 import {DetachedRadioPage} from '@/pages/DetachedRadioPage';
 import '../styles/instrumentDisplay.css';
 import {mountSteamAccount} from '@/stores/steamAccount';
