@@ -19,6 +19,7 @@ import type { CallChannel, IpcMap, Res } from '../types/ipc';
 import { normalizeSettings } from '../services/settingsSchema';
 import { MobileServer } from '../services/MobileServer';
 import {LocalRecordings,encodeWav,gongSamples,type RecordingRequest} from '../services/localAudio';
+import {playablePassengerStops} from '../services/seasonalAnnouncements';
 import {isServiceAnnouncementId} from '../services/serviceAnnouncements';
 import { MAX_TEXT } from '../services/TextToSpeechService';
 import { ModError } from '../services/ModManager';
@@ -102,7 +103,9 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
     const result=await tracking.getDetail(server,number);if(!result.ok||!result.data.train)throw Error('Vlak nyní není dostupný. Ověř jeho číslo a server.');
     const detail=result.data,t=detail.train!;if(q.runId!==null&&(typeof q.runId!=='string'||q.runId!==t.runId))throw Error('Spoj se mezitím změnil. Vyber vlak znovu.');
     const origin=takeoverOrigin(detail);
-    const status=(await journal()).startDrive({nickname,server,number,runId:t.runId,from:detail.timetable?.startStation??t.startStation??'Neuvedeno',to:detail.timetable?.endStation??t.endStation??'Neuvedeno',...origin});
+    const announcementEnd=q.announcementEnd===undefined?undefined:cleanText(q.announcementEnd,150);
+    if(announcementEnd&&!playablePassengerStops(detail.timetable?.points??[]).some(stop=>stop.name===announcementEnd&&stop.index>=(t.timetableIndex??0)&&stop.name!==origin.origin))throw Error('Zvolená zastávka pro rozloučení už není před vlakem.');
+    const status=(await journal()).startDrive({nickname,server,number,runId:t.runId,from:detail.timetable?.startStation??t.startStation??'Neuvedeno',to:detail.timetable?.endStation??t.endStation??'Neuvedeno',...origin,...(announcementEnd?{announcementEnd}:{})});
     if(status.drive){const id=status.drive.id;void account().then(a=>a.start(id,server,number)).catch(()=>{/* optional statistics cannot fail a confirmed takeover */});}return status;
   }));
   on('driving:end',raw=>safe('driving',async()=>{
@@ -118,7 +121,7 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
   on('audio:gong',()=>safe('audio',async()=>encodeWav(gongSamples())));
   on('recordings:status',()=>safe('audio',async()=>(await recordings()).status()));
   on('recordings:choose',()=>safe('audio',async()=>{const choice=await dialog.showOpenDialog({title:'Složka soukromých nahrávek',properties:['openDirectory'],defaultPath:join(app.getPath('desktop'),'simrail-hub','hlaseni')});if(choice.canceled||!choice.filePaths[0])return null;await settings.update({recordingsPath:choice.filePaths[0]});return (await recordings()).status();}));
-  on('recordings:render',(raw,gong)=>safe('audio',async()=>{if(!raw||typeof raw!=='object')throw Error('Neplatné hlášení.');const q=raw as RecordingRequest;if(q.service!==undefined&&!isServiceAnnouncementId(q.service))throw Error('Neplatná nahrávka.');if(!['next-station','approaching','arrived','terminal','delay'].includes(q.kind)||typeof q.isFreight!=='boolean'||(q.station!==null&&typeof q.station!=='string')||(q.trainNumber!==null&&typeof q.trainNumber!=='string'))throw Error('Neplatné hlášení.');return (await recordings()).render(q,gong===true);}));
+  on('recordings:render',(raw,gong)=>safe('audio',async()=>{if(!raw||typeof raw!=='object')throw Error('Neplatné hlášení.');const q=raw as RecordingRequest;if(q.service!==undefined&&!isServiceAnnouncementId(q.service))throw Error('Neplatná nahrávka.');if(!['next-station','approaching','arrived','terminal','delay'].includes(q.kind)||typeof q.isFreight!=='boolean'||(q.station!==null&&typeof q.station!=='string')||(q.trainNumber!==null&&typeof q.trainNumber!=='string'))throw Error('Neplatné hlášení.');if(q.holiday!=null&&q.holiday!=='christmas'&&q.holiday!=='new-year')throw Error('Neplatný svátek hlášení.');if(q.welcome!==undefined&&(!q.welcome||typeof q.welcome!=='object'||![q.welcome.via,q.welcome.destination].every(name=>name===null||typeof name==='string'&&name.length<=160)||![null,'restaurant','minibar'].includes(q.welcome.hospitality)))throw Error('Neplatná trasa uvítání.');return (await recordings()).render(q,gong===true);}));
 
 
   on('settings:get', () => settings.get());

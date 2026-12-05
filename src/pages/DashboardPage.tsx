@@ -11,8 +11,10 @@ import {TrainTelemetry} from '@/components/TrainTelemetry';
 import type {ServiceAnnouncementId} from '@/services/serviceAnnouncements';
 import {takeoverOrigin} from '@/services/takeoverOrigin';
 import {DrivingButton} from '@/components/DrivingControls';
+import {useSteamAccount} from '@/stores/steamAccount';
 import {useDriving} from '@/stores/driving';
 import {MusicRadioButton} from '@/components/MusicRadio';
+import {playablePassengerStops} from '@/services/seasonalAnnouncements';
 import {AutomaticServices} from '@/services/automaticServices';
 import {useOnboardRoute} from '@/hooks/useOnboardRoute';
 import {useDispatcher} from '@/hooks/useDispatcher';
@@ -64,7 +66,8 @@ export function DashboardPage({ standalone = false, active = true, presentation=
   const [workspace,setWorkspace]=useState(false),[showPicker,setShowPicker]=useState(false),[showTools,setShowTools]=useState(false),[instrumentPanel,setInstrumentPanel]=useState<'announcements'|'map'|'dispatcher'|'technical'|null>(null);
   const radio=useMusicRadio();
   useEffect(()=>{let alive=true;void window.simrailHub!.getAppInfo().then(info=>{if(alive)setWorkspace(info.channel==='test'||info.channel==='stable');}).catch(()=>undefined);return()=>{alive=false;};},[]);
-  const activeDrive=useDriving(s=>s.data?.drive);
+  const activeDrive=useDriving(s=>s.data?.interrupted?null:s.data?.drive);
+  const steamId=useSteamAccount(s=>s.data?.connected?s.data.profile?.steamId:null);
   const { snapshot, refresh } = useServers();
   const settings = useSettings((s) => s.settings);
   const updateSettings = useSettings((s) => s.update);
@@ -130,6 +133,7 @@ export function DashboardPage({ standalone = false, active = true, presentation=
   useEffect(()=>{if(!auto)useAnnouncer.getState().suspendPassengers();},[auto]);
   useEffect(()=>{if(m?.connection==='lost'||m?.connection==='stale')useAnnouncer.getState().stop();},[m?.connection]);
   const detail = feed.detail;
+  const announcementStops=[...new Set(playablePassengerStops(detail?.timetable?.points??[]).filter(point=>point.index>=(detail?.train?.timetableIndex??0)&&point.name!==m?.current).map(point=>point.name))];
   const onboardRoute=useOnboardRoute(server,m?detail?.train??null:null,!isDemo);
   useDispatcher(server,detail,m,trains,trainsAt,onboardRoute.route,standalone,isDemo);
   useEffect(()=>{if(!standalone&&!isDemo&&server&&m&&detail?.train)useJourneyLibrary.getState().observe(server,detail.train,m);},[standalone,isDemo,server,m,detail]);
@@ -140,7 +144,7 @@ export function DashboardPage({ standalone = false, active = true, presentation=
     if (standalone || !auto || freight || !m || m.connection==='stale'||m.connection==='lost'||!detail?.train) { setDisabled([]); return; }
     const runKey = `${isDemo ? 'demo' : server}:${detail.train.runId ?? detail.train.number}`;
     ann.reconcile(m.current??m.next,m.delayKind==='observed'?m.delayMin:null);
-    const r = trigger.current.update({ runKey, index: m.rows.find(row=>row.standing)?.index??detail.train.timetableIndex, speedKmh: detail.train.speedKmh, distToNextStopM: m.current?(m.distanceToCurrentStopM??m.distanceToNextStopM):m.distanceToNextStopM, points: detail.timetable?.points ?? [], delayMin: m.delayKind === 'observed' ? m.delayMin : null });
+    const r = trigger.current.update({ runKey, index: m.rows.find(row=>row.standing)?.index??detail.train.timetableIndex, speedKmh: detail.train.speedKmh, distToNextStopM: m.current?(m.distanceToCurrentStopM??m.distanceToNextStopM):m.distanceToNextStopM, points: detail.timetable?.points ?? [], destination:detail.timetable?.endStation??detail.train.endStation, delayMin: m.delayKind === 'observed' ? m.delayMin : null });
     setDisabled(r.disabled);
     for (const e of r.events) ann.announce(`${runKey}:${e.key}`, e.kind, { station: e.station, delayMin: e.delayMin, trainNumber:detail.train.number,isFreight:freight,automatic:true });
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -150,10 +154,12 @@ export function DashboardPage({ standalone = false, active = true, presentation=
     if(standalone)return;
     const train=detail?.train;
     if(!train||!m){serviceTrigger.current.reset();return;}
-    const run=`${isDemo?'demo':server}:${train.runId??train.number}`;
-    const events=serviceTrigger.current.update({run,train,points:detail.timetable?.points??[],model:m,serverSod:detail.serverSod,fetchedAt:detail.fetchedAt,enabled:auto&&settings.announcements.recorded,freight,options:settings.announcements,availableServices});
-    for(const event of events)ann.automaticService(run+':service:'+event.key,event.ids,event.valid,event.complete);
-  },[standalone,detail,m,auto,freight,isDemo,server,settings.announcements,ann.automaticService,availableServices]);
+    const manualDrive=activeDrive&&activeDrive.server===server&&activeDrive.number===train.number&&(!activeDrive.runId||activeDrive.runId===train.runId)?activeDrive:null;
+    const driver=isDemo||!!manualDrive||!!steamId&&steamId===train.steamId;
+    const run=`${isDemo?'demo':server}:${train.runId??train.number}:${manualDrive?.id??(driver?'driver':'watch')}`;
+    const events=serviceTrigger.current.update({run,train,points:detail.timetable?.points??[],model:m,serverSod:detail.serverSod,fetchedAt:detail.fetchedAt,enabled:auto&&settings.announcements.recorded,freight,options:{...settings.announcements,welcome:driver&&settings.announcements.welcome},availableServices,driver,destination:detail.timetable?.endStation,announcementEnd:manualDrive?.announcementEnd});
+    for(const event of events)ann.automaticService(run+':service:'+event.key,event.ids,event.valid,event.complete,event.welcome,event.holiday,event.priority);
+  },[standalone,detail,m,auto,freight,isDemo,server,settings.announcements,ann.automaticService,availableServices,activeDrive,steamId]);
 
 
   const manual = useCallback((kind: AnnKind) => {
@@ -212,7 +218,7 @@ export function DashboardPage({ standalone = false, active = true, presentation=
         <div className="dashboard-controls">
         {!isDemo&&<TrainPicker server={server} trains={trains} selected={sel.train} onSelect={train=>{ann.stop();sel.set({train});}}/>}
         <button className="stop-watching" onClick={stopWatching} disabled={!isDemo&&!sel.train}><Square size={14}/>Přestat sledovat</button>
-        {!isDemo&&<MobilePairing server={server} train={sel.train}/>}<MusicRadioButton/><DrivingButton server={server} number={sel.train} runId={detail?.train?.runId??null} location={detail?takeoverOrigin(detail).origin:null} enabled={!isDemo&&m?.connection==='live'}/>
+        {!isDemo&&<MobilePairing server={server} train={sel.train}/>}<MusicRadioButton/><DrivingButton announcementStops={announcementStops} server={server} number={sel.train} runId={detail?.train?.runId??null} location={detail?takeoverOrigin(detail).origin:null} enabled={!isDemo&&m?.connection==='live'}/>
         <button className="secondary-action standalone-button" onClick={()=>void window.simrailHub!.call('dashboard:open',isDemo?'demo':server,isDemo?null:sel.train)} disabled={!isDemo&&!sel.train}><ExternalLink size={14}/>Samostatné okno</button>
         </div></div>}
       {workspace&&!m&&<div className="instrument-empty-toolbar"><h1>Palubní počítač</h1><button className="secondary-action" onClick={()=>setShowPicker(true)}>Vybrat vlak</button><button className="secondary-action" onClick={()=>setShowTools(true)}>Další možnosti</button></div>}
@@ -281,7 +287,7 @@ export function DashboardPage({ standalone = false, active = true, presentation=
           </div>
 </>}
           {workspace&&<><div className="instrument-layout"><InstrumentVehicle train={detail?.train??null} number={m.trainNumber} select={()=>setShowPicker(true)} disabled={isDemo}/><InstrumentDisplay model={m} train={detail?.train??null} detail={detail} clock={serverClock} server={isDemo?'demo':server} theme={settings.onboardDisplay} active={active&&visual&&settings.animations}/></div>
-          <nav className="instrument-actions" aria-label="Ovládání palubního počítače"><button aria-pressed={instrumentPanel==='announcements'} onClick={()=>setInstrumentPanel(p=>p==='announcements'?null:'announcements')}><Megaphone size={29}/><span>Hlášení</span></button><div className="instrument-action-group"><button aria-pressed={instrumentPanel==='map'} onClick={()=>setInstrumentPanel(p=>p==='map'?null:'map')}><MapIcon size={29}/><span>Mapa</span></button><button className="instrument-detach" aria-label="Mapa do samostatného okna" title="Mapa do samostatného okna" disabled={isDemo||!sel.train} onClick={()=>void openPanel('map')}><ExternalLink size={16}/></button></div><div className="instrument-action-group"><button onClick={()=>standalone?void openPanel('radio'):radio.show()} aria-haspopup="dialog"><Radio size={29}/><span>Rádio</span></button><button className="instrument-detach" aria-label="Rádio do samostatného okna" title="Rádio do samostatného okna" onClick={()=>void openPanel('radio')}><ExternalLink size={16}/></button></div>{standalone?<button disabled title="Řízení ovládáš v hlavním okně"><TrainFront size={29}/><span>Převzít vlak</span></button>:<DrivingButton server={server} number={sel.train} runId={detail?.train?.runId??null} location={detail?takeoverOrigin(detail).origin:null} enabled={!isDemo&&m.connection==='live'}/>}<button onClick={()=>setShowSchedule(true)} aria-haspopup="dialog"><List size={29}/><span>Jízdní řád</span></button><button className="instrument-more" onClick={()=>setShowTools(true)} aria-label="Další možnosti palubního počítače" aria-haspopup="dialog"><Ellipsis size={28}/><span>Další</span></button></nav>
+          <nav className="instrument-actions" aria-label="Ovládání palubního počítače"><button aria-pressed={instrumentPanel==='announcements'} onClick={()=>setInstrumentPanel(p=>p==='announcements'?null:'announcements')}><Megaphone size={29}/><span>Hlášení</span></button><div className="instrument-action-group"><button aria-pressed={instrumentPanel==='map'} onClick={()=>setInstrumentPanel(p=>p==='map'?null:'map')}><MapIcon size={29}/><span>Mapa</span></button><button className="instrument-detach" aria-label="Mapa do samostatného okna" title="Mapa do samostatného okna" disabled={isDemo||!sel.train} onClick={()=>void openPanel('map')}><ExternalLink size={16}/></button></div><div className="instrument-action-group"><button onClick={()=>standalone?void openPanel('radio'):radio.show()} aria-haspopup="dialog"><Radio size={29}/><span>Rádio</span></button><button className="instrument-detach" aria-label="Rádio do samostatného okna" title="Rádio do samostatného okna" onClick={()=>void openPanel('radio')}><ExternalLink size={16}/></button></div>{standalone?<button disabled title="Řízení ovládáš v hlavním okně"><TrainFront size={29}/><span>Převzít vlak</span></button>:<DrivingButton announcementStops={announcementStops} server={server} number={sel.train} runId={detail?.train?.runId??null} location={detail?takeoverOrigin(detail).origin:null} enabled={!isDemo&&m.connection==='live'}/>}<button onClick={()=>setShowSchedule(true)} aria-haspopup="dialog"><List size={29}/><span>Jízdní řád</span></button><button className="instrument-more" onClick={()=>setShowTools(true)} aria-label="Další možnosti palubního počítače" aria-haspopup="dialog"><Ellipsis size={28}/><span>Další</span></button></nav>
           <div className="instrument-announcement-strip"><Volume2 size={20}/><span>{freight?'Nákladní vlak · hlášení cestujícím vypnutá':auto?'Automatická hlášení zapnutá':'Automatická hlášení vypnutá'}{auto&&disabled.length>0&&<small> · Zkontroluj upozornění v panelu Hlášení</small>}</span><span>Hlasitost {Math.round(settings.announcements.volume*100)} %</span><button onClick={()=>setInstrumentPanel('announcements')}>Nastavit</button></div>
           {instrumentPanel&&<section className="instrument-drawer" aria-label={{announcements:'Ovládání hlášení',map:'Mapa sledovaného vlaku',dispatcher:'Ovládání dispečera',technical:'Technické údaje'}[instrumentPanel]}><header><h2>{{announcements:'Hlášení',map:'Mapa',dispatcher:'Dispečer',technical:'Technické údaje jízdy'}[instrumentPanel]}</h2><button aria-label="Zavřít ovládací panel" onClick={()=>setInstrumentPanel(null)}><X size={20}/></button></header>{instrumentPanel==='announcements'?(standalone?<p>Automatická hlášení a jejich hlasitost ovládáš v hlavním okně launcheru.</p>:announcementPanel):instrumentPanel==='map'?<OnboardMap standalone={standalone} fetchedAt={isDemo?detail!.fetchedAt:Math.min(trainsAt||detail!.fetchedAt,detail!.fetchedAt)} fresh={(m.connection==='live'||m.connection==='demo')&&!listError} train={detail!.train!} trains={trains} stations={detail?.stations??[]} route={onboardRoute.route} error={onboardRoute.error} alert={dispatch.server===server?dispatch.alert:null} active={active&&visual}/>:instrumentPanel==='dispatcher'?<DispatcherPanel standalone={standalone}/>:<><TrainTelemetry model={m} train={detail?.train??null} active={active&&visual}/><p>Souřadnice: {m.lat.toFixed(5)}, {m.lon.toFixed(5)}</p>{feed.notes.map((n,i)=><p key={i}>{n}</p>)}</>}</section>}
           {!isDemo&&<SteamDrivingNotice compact driveId={activeDrive?.server===server&&activeDrive?.number===sel.train&&(!activeDrive.runId||activeDrive.runId===detail?.train?.runId)?activeDrive.id:undefined} live={m.connection==='live'} driverId={detail?.train?.steamId} standalone={standalone}/>}

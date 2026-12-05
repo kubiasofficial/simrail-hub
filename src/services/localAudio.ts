@@ -3,20 +3,40 @@ import {SERVICE_ANNOUNCEMENTS,isServiceAnnouncementId,type ServiceAnnouncementId
 import {readFile,stat} from 'node:fs/promises';
 import {join} from 'node:path';
 import type {AnnKind} from './announcements';
+import type {Holiday} from './seasonalAnnouncements';
+
+export interface WelcomeRoute {
+ via:string|null;
+ destination:string|null;
+ hospitality:'restaurant'|'minibar'|null;
+}
 
 const RATE=48000;
 const norm=(s:string)=>s.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
 const STATIONS:Record<string,string>=Object.fromEntries(Object.entries(STATION_RECORDINGS).map(([name,file])=>[norm(name),file]));
+const stationRecording=(name:string)=>{const key=norm(name);return Object.hasOwn(STATIONS,key)?STATIONS[key]:undefined;};
 const PHRASES:Partial<Record<AnnKind,string>>={'next-station':'pristi_stanice',approaching:'prijizdime_do_stanice',arrived:'stanice'};
 export const RECORDING_FILES=[...Object.values(PHRASES),...Object.values(STATIONS).slice(0,8)].map(s=>s+'.wav');
-export interface RecordingRequest {kind:AnnKind;station:string|null;trainNumber:string|null;isFreight:boolean;service?:ServiceAnnouncementId}
+export interface RecordingRequest {kind:AnnKind;station:string|null;trainNumber:string|null;isFreight:boolean;service?:ServiceAnnouncementId;delayMin?:number;welcome?:WelcomeRoute;holiday?:Holiday|null}
 export interface RecordingStatus {directory:string;available:boolean;missing:string[];services:ServiceRecordingStatus[]}
+const welcomeEnd:Record<Holiday,string>={christmas:'vanoce_uvitani.wav','new-year':'silvestr_uvitani.wav'};
+const seasonalTerminal:Record<Holiday,string>={christmas:'vanoce_konecna.wav','new-year':'silvestr_konecna.wav'};
+const delayMinutes=[5,6,7,8,9,10,21,35,60];
+function welcomeNames({via,destination,hospitality}:WelcomeRoute,holiday:Holiday|null|undefined):string[][] {
+ const variants:string[][]=[];
+ const way=stationRecording(via??''),end=stationRecording(destination??'');
+ const service=hospitality==='restaurant'?'vitejte_restauracni_vuz.wav':hospitality==='minibar'?'vitejte_minibar.wav':null;
+ const suffix=[...(service?[service,'vitejte_nekuracky_vlak.wav']:[]),holiday?welcomeEnd[holiday]:'vitejte_zaver.wav'];
+ if(way&&end&&way!==end)variants.push(['vitejte_trasa.wav',way+'.wav','vitejte_cil.wav',end+'.wav',...suffix]);
+ if(end)variants.push(['vitejte_jen_cil.wav',end+'.wav',...suffix]);
+ return variants;
+}
 export function recordingNames(request:RecordingRequest):string[]|null {
  if(request.isFreight)return null;
  if(request.service!==undefined)return isServiceAnnouncementId(request.service)?[SERVICE_ANNOUNCEMENTS[request.service].file]:null;
  if(request.kind==='delay'||request.kind==='terminal')return [SERVICE_ANNOUNCEMENTS[request.kind].file];
  // Clips are shared by station across every passenger service, regardless of train number.
- const phrase=PHRASES[request.kind],station=STATIONS[norm(request.station??'')];
+ const phrase=PHRASES[request.kind],station=stationRecording(request.station??'');
  return phrase&&station?[phrase+'.wav',station+'.wav']:null;
 }
 export function encodeWav(samples:Float32Array):Uint8Array {
@@ -83,9 +103,26 @@ export class LocalRecordings {
  }
  async render(request:RecordingRequest,gong:boolean):Promise<Uint8Array|null>{
   const names=recordingNames(request);if(!names)return null;
+  const variants:string[][]=[];
+  if(request.welcome&&['welcome','christmas_welcome','new_year_welcome'].includes(request.service??'')){
+   variants.push(...welcomeNames(request.welcome,request.holiday));
+  }
+  const estimate=request.delayMin;
+  if(!request.service&&request.kind==='delay'&&estimate!==undefined&&Number.isFinite(estimate)&&estimate>=5){
+   const minutes=delayMinutes.find(value=>value===Math.round(estimate))
+    ??(estimate>30?delayMinutes.find(value=>Math.abs(value-estimate)<=2):undefined);
+   if(minutes!==undefined)variants.push(['zpozdeni_priblizne.wav','zpozdeni_'+String(minutes).padStart(2,'0')+'_min.wav','zpozdeni_zaver.wav']);
+  }
+  if(!request.service&&request.kind==='terminal'&&request.holiday)variants.push([seasonalTerminal[request.holiday]]);
+  variants.push(names);
+  let files:string[]=[];
+  for(const variant of variants){
+   const found=await Promise.all(variant.map(name=>this.file(name)));
+   if(found.every((file):file is string=>file!==null)){files=found;break;}
+  }
+  if(!files.length)return null;
   const audio:Float32Array[]=[];
-  for(const name of names){
-   const file=await this.file(name);if(!file)return null;
+  for(const file of files){
    const info=await stat(file);if(info.size>5*1024*1024)throw Error('Nahrávka je příliš velká.');
    audio.push(levelVoice(trimSilence(decodeWav(await readFile(file)))));
   }

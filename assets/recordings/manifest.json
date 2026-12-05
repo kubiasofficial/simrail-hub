@@ -89,9 +89,9 @@
     },
     {
       "file": "cekani_na_odjezd.wav",
-      "bytes": 1273934,
-      "sha256": "2cf280b91315903ebd31958755945188bd14fd1ae07a9b9b787b2ddbaf8a40be",
-      "seconds": 13.269333333333334
+      "bytes": 1163342,
+      "sha256": "bbd4ae3d73b0ae126ea7b850f2788120b00006b0cc22612fa955131f87eaf9c8",
+      "seconds": 12.117333333333333
     },
     {
       "file": "chechlo.wav",
@@ -245,9 +245,9 @@
     },
     {
       "file": "hlaseni_zavad.wav",
-      "bytes": 1085518,
-      "sha256": "49a22d028ed01b082b725359a3d6d2b02d1c449cb0788e1e2b4ce0b9ad3405b8",
-      "seconds": 11.306666666666667
+      "bytes": 999502,
+      "sha256": "b73103539074fbe822ee7cc74fa79853cd8f2687b2784199a5d0a44117249dbb",
+      "seconds": 10.410666666666666
     },
     {
       "file": "izabelow.wav",
@@ -347,15 +347,15 @@
     },
     {
       "file": "konecna.wav",
-      "bytes": 1620046,
-      "sha256": "beff93e4e7c2f9865977f6c4d4ae0f7bdbb38276b31e5316374c3079d16d1890",
-      "seconds": 16.874666666666666
+      "bytes": 1435726,
+      "sha256": "30621c834327d3fb2e97bf50378a0a4295e5f6f4e9aa4c031bfddb64724cc9b6",
+      "seconds": 14.954666666666666
     },
     {
       "file": "kontrola_jizdenek.wav",
-      "bytes": 1200206,
-      "sha256": "c895f05b212b41593b406940d8fb6c9b022ce8ca70f4d0237116cc8b8c9e2a84",
-      "seconds": 12.501333333333333
+      "bytes": 1339470,
+      "sha256": "b1e154fa2b9fe5adfbe00a11cabf6de7c459e19e0ba92e06785c7d93fcc431a5",
+      "seconds": 13.952
     },
     {
       "file": "kozlow.wav",
@@ -569,9 +569,9 @@
     },
     {
       "file": "nevystupujte.wav",
-      "bytes": 1108046,
-      "sha256": "9b5755168d6262f0735bc2246a8d1d5f40a849c6da819563eb79743cb0f17a90",
-      "seconds": 11.541333333333334
+      "bytes": 899150,
+      "sha256": "736d6d0386bd43db2de82f136fdcdd2c5883ac0990cf333481855a17b55c2393",
+      "seconds": 9.365333333333334
     },
     {
       "file": "niedzwiada_lowicka.wav",
@@ -587,9 +587,9 @@
     },
     {
       "file": "ohleduplnost.wav",
-      "bytes": 1419342,
-      "sha256": "e5709806a098ed4aaea1568ec49591c7297a1aa89b1a8b8b7fb47e97c0e95ad0",
-      "seconds": 14.784
+      "bytes": 1519694,
+      "sha256": "b634b17fab680f9cb01611397e627802df46d3c7f5ac2d799425d2352a5ee4b6",
+      "seconds": 15.829333333333333
     },
     {
       "file": "olkusz.wav",
@@ -653,9 +653,21 @@
     },
     {
       "file": "pobyt_na_trati.wav",
-      "bytes": 1988686,
-      "sha256": "483d2a783c2751ebf3311215a56cdf3d266af96fe1f8324159664c61a93f7386",
-      "seconds": 20.714666666666666
+      "bytes": 999502,
+      "sha256": "d97b1c0abd3e8ee743bdc5d69d3447e443f30ce47f8622a1a2270c56dd741ae4",
+      "seconds": 10.410666666666666
+    },
+    {
+      "file": "pokracujeme_v_jizde.wav",
+      "bytes": 811086,
+      "sha256": "7448146f0f88dafaecab8c2a1cdda53f97e54cb67bc3e8c9ffaabf2a499a08f0",
+      "seconds": 8.448
+    },
+    {
+      "file": "pozor_pri_vystupu.wav",
+      "bytes": 1044558,
+      "sha256": "3a384a957fcaf1a60f350a8ac243ae6de4334beab58ed40d145346e22d471ee0",
+      "seconds": 10.88
     },
     {
       "file": "prijizdime_do_stanice.wav",
@@ -700,6 +712,12 @@
       "seconds": 1.6
     },
     {
+      "file": "rozlouceni.wav",
+      "bytes": 1161294,
+      "sha256": "4d8a213746ac4d54e819a172ec43724563141759de28a6086af324033e9eaa42",
+      "seconds": 12.096
+    },
+    {
       "file": "sedziszow.wav",
       "bytes": 233550,
       "sha256": "579b06c3434364222b4e00473a285890f58388b03c15d398b1a2234a89a6a892",
@@ -722,6 +740,36 @@
       "bytes": 206926,
       "sha256": "eadf449fe4fcb81af81dd9b41ef6e48ed21e34ea4069f837b1198302ff110126",
       "seconds": 2.1546666666666665
+    },
+    {
+      "file": "silvestr_behem_jizdy.wav",
+      "bytes": 1161294,
+      "sha256": "94c03efaf7cfa8a0dd045cd6f221b6e3d14cd0a7f70a1509a39789062b23504a",
+      "seconds": 12.096
+    },
+    {
+      "file": "silvestr_konecna.wav",
+      "bytes": 1380430,
+      "sha256": "f8777184e0f769683e77eb3a4e460fa11ff4939dfe9f879cc997d2bc9ea25e17",
+      "seconds": 14.378666666666666
+    },
+    {
+      "file": "silvestr_rozlouceni.wav",
+      "bytes": 1663054,
+      "sha256": "67f5dab785f055e6a341269bbbce51a8bcf290809672f22cfc7386734936df73",
+      "seconds": 17.322666666666667
+    },
+    {
+      "file": "silvestr_uvitani.wav",
+      "bytes": 1318990,
+      "sha256": "f6e166eb805042b95fd3bb29d63f9ed8edec20241c12c8108d77c1ca8ef48bd2",
+      "seconds": 13.738666666666667
+    },
+    {
+      "file": "silvestr_uvitani_kratke.wav",
+      "bytes": 1175630,
+      "sha256": "f6d5105a581f881a1cfc7e4e070820142071a18145ba922bdf94ae8a5cefccbb",
+      "seconds": 12.245333333333333
     },
     {
       "file": "skierniewice.wav",
@@ -838,28 +886,88 @@
       "seconds": 2.2613333333333334
     },
     {
+      "file": "vanoce_behem_jizdy.wav",
+      "bytes": 1101902,
+      "sha256": "4c3cb369bfe33d94a48adff95e3ab3115af3634354a6f041e6f1e9a0687cad08",
+      "seconds": 11.477333333333334
+    },
+    {
+      "file": "vanoce_konecna.wav",
+      "bytes": 1732686,
+      "sha256": "9452f2253da78171f6a88323503e11d8290b12c63d89ed7475ef34790a8d5643",
+      "seconds": 18.048
+    },
+    {
       "file": "vanoce_rozlouceni.wav",
-      "bytes": 3612750,
-      "sha256": "07924b77a3d3bed9c5f758ac7fba4e925632a872c277a26b7bd9020c48862697",
-      "seconds": 37.632
+      "bytes": 1398862,
+      "sha256": "57cf55ebd667d0a4c97a7dd2aadb6173e6acc160a7f726c35087da78a5d0e1cc",
+      "seconds": 14.570666666666666
     },
     {
       "file": "vanoce_uvitani.wav",
-      "bytes": 3373134,
-      "sha256": "61dd7e30e6701242802151aa84336fbb3d8905a766041d916b5ea63359d94788",
-      "seconds": 35.136
+      "bytes": 1347662,
+      "sha256": "9e540c7e901f467beb9f526c1d4769876ed2ab0123a56cb2e34e763f7786c579",
+      "seconds": 14.037333333333333
+    },
+    {
+      "file": "vanoce_uvitani_kratke.wav",
+      "bytes": 1329230,
+      "sha256": "914e10613bc4a2fbbf746ef1176cfcb150f38f72aeeba0b23e456bb6de15b6de",
+      "seconds": 13.845333333333333
     },
     {
       "file": "vitejte.wav",
-      "bytes": 874574,
-      "sha256": "9ef407038092cc1684a6fdc51f35d8f0dcd6ddfac91de72b8e560747b157bf40",
-      "seconds": 9.109333333333334
+      "bytes": 1144910,
+      "sha256": "d0430cb52f4cca845ea9038a74d34243f38eb9772a222f5b7f255da39cbf3a84",
+      "seconds": 11.925333333333333
+    },
+    {
+      "file": "vitejte_cil.wav",
+      "bytes": 841806,
+      "sha256": "9322f4a0a39bcfd46785445ee878513cedeb1fe6ecc7e492bfa0617159cce743",
+      "seconds": 8.768
+    },
+    {
+      "file": "vitejte_jen_cil.wav",
+      "bytes": 284750,
+      "sha256": "014cc2d158d0133838fc6d9bb4b45d0fdd59c814f5cd146ab16aac7bc480d565",
+      "seconds": 2.965333333333333
+    },
+    {
+      "file": "vitejte_minibar.wav",
+      "bytes": 542798,
+      "sha256": "335a6be6cad98f387407429a40405b7a51e6a8456273e4a21f77e8666f4dfdd0",
+      "seconds": 5.653333333333333
+    },
+    {
+      "file": "vitejte_nekuracky_vlak.wav",
+      "bytes": 456782,
+      "sha256": "779b5d66493b16b75ab9cecad40ff6cd22b64f0c6f86103ae4a9b972a9ec25e5",
+      "seconds": 4.757333333333333
+    },
+    {
+      "file": "vitejte_restauracni_vuz.wav",
+      "bytes": 792654,
+      "sha256": "e66336f52ea9090e4aeaa43fb61db01238dbc6b4ab04f3a82421f1b2f66d1716",
+      "seconds": 8.256
+    },
+    {
+      "file": "vitejte_trasa.wav",
+      "bytes": 473166,
+      "sha256": "eb389f8fe00eb79239febc6bccb83f2c1412fc260c17227595559615e943ad4a",
+      "seconds": 4.928
+    },
+    {
+      "file": "vitejte_zaver.wav",
+      "bytes": 733262,
+      "sha256": "d0bf1c7af7fd35002fbead91aa238ea007b50843f00f71d5f2089a736bae0be5",
+      "seconds": 7.637333333333333
     },
     {
       "file": "volne_ulicky.wav",
-      "bytes": 1736782,
-      "sha256": "002a7f157b21f4c5409d5243b57bba54e3a63ac39ab96469279a80e56ae03aa8",
-      "seconds": 18.090666666666667
+      "bytes": 1181774,
+      "sha256": "80e81866886259caddedab40eeef83ceaf63365062d0fca44bca2334cb7efb26",
+      "seconds": 12.309333333333333
     },
     {
       "file": "vysilacka.wav",
@@ -869,9 +977,9 @@
     },
     {
       "file": "vystupovani.wav",
-      "bytes": 1650766,
-      "sha256": "b24e6926245c697a373516fe2f706d149e20f49658ea105ea7cc1cfc6b2954de",
-      "seconds": 17.194666666666667
+      "bytes": 1396814,
+      "sha256": "f3832a117996e57e991e1cd7ca13d8a439ed9137a07f6813ede5e8eb92194e39",
+      "seconds": 14.549333333333333
     },
     {
       "file": "wagry.wav",
@@ -1001,9 +1109,9 @@
     },
     {
       "file": "zavazadla.wav",
-      "bytes": 1445966,
-      "sha256": "74fbb86937f0e28d62c176cbac4dc05d1e9764df530aece7d7f5d20ae12da910",
-      "seconds": 15.061333333333334
+      "bytes": 1382478,
+      "sha256": "6c76d586f9d69a66cb64fc9e9983bda292e850d0aa0c99084d6c639fde6c46b7",
+      "seconds": 14.4
     },
     {
       "file": "zawiercie.wav",
@@ -1067,9 +1175,75 @@
     },
     {
       "file": "zpozdeni.wav",
-      "bytes": 1065038,
-      "sha256": "de9a9bcf267ffc058fc6df2629fe7b5a2cd1c85026031dfee60e2fed858e8483",
-      "seconds": 11.093333333333334
+      "bytes": 1210446,
+      "sha256": "69c8b56f38fd179e7c2b7f6be755314b80e01f69f5bad2708c545bc56cf8884f",
+      "seconds": 12.608
+    },
+    {
+      "file": "zpozdeni_05_min.wav",
+      "bytes": 208974,
+      "sha256": "d8ab44a1f0bab96fb32032c3b306e56166a79739d5d9c239c64d87c94789f0f2",
+      "seconds": 2.176
+    },
+    {
+      "file": "zpozdeni_06_min.wav",
+      "bytes": 215118,
+      "sha256": "f5a0064d80229b9103a11b8652da2a229f7363e467a4fdf4ae5bbdd25dd9fc5d",
+      "seconds": 2.24
+    },
+    {
+      "file": "zpozdeni_07_min.wav",
+      "bytes": 225358,
+      "sha256": "43ac24bfbbb77a32685af7fcf7de7fc1dabbe46b2b616865556b8f5d8baf8767",
+      "seconds": 2.3466666666666667
+    },
+    {
+      "file": "zpozdeni_08_min.wav",
+      "bytes": 206926,
+      "sha256": "bf097918b336eb84e634909216971a80cb48b16544d78170eb8e6cdb4cb8d5fe",
+      "seconds": 2.1546666666666665
+    },
+    {
+      "file": "zpozdeni_09_min.wav",
+      "bytes": 231502,
+      "sha256": "8f98027e9f5255b3f4f0524b805083801bd1e468bc1a0f213d995372e5d785c6",
+      "seconds": 2.4106666666666667
+    },
+    {
+      "file": "zpozdeni_10_min.wav",
+      "bytes": 198734,
+      "sha256": "f0471d8f3ed6a7d548be6b9b8550c2113e2b07a3c798c674ebcdb7f1220984ed",
+      "seconds": 2.0693333333333332
+    },
+    {
+      "file": "zpozdeni_21_min.wav",
+      "bytes": 239694,
+      "sha256": "48c4ffbdeb5fbfb37ae47b783fa934dd6b1f29d86ae80ba5bd3e9c5f5c787222",
+      "seconds": 2.496
+    },
+    {
+      "file": "zpozdeni_35_min.wav",
+      "bytes": 204878,
+      "sha256": "097c558816de933d9cc095f851735b320f8a2f4a2c2f435ff8544e7816d1dfd1",
+      "seconds": 2.1333333333333333
+    },
+    {
+      "file": "zpozdeni_60_min.wav",
+      "bytes": 227406,
+      "sha256": "2fc95531f4cc42ee0e222d736638a2737cb41bc3e3442fef23fffbf426144687",
+      "seconds": 2.368
+    },
+    {
+      "file": "zpozdeni_priblizne.wav",
+      "bytes": 542798,
+      "sha256": "0a6eadfed14c00a0e997233da735cec0a9e27c7be8169a35a9aa86560a27dcce",
+      "seconds": 5.653333333333333
+    },
+    {
+      "file": "zpozdeni_zaver.wav",
+      "bytes": 507982,
+      "sha256": "ea57697ffe5968d9b33143a0721e3fb152a93399ffa6eaf2918b9a806fc0265c",
+      "seconds": 5.290666666666667
     },
     {
       "file": "zychlin.wav",
@@ -1084,7 +1258,5 @@
       "seconds": 3.2853333333333334
     }
   ],
-  "optionalMissing": [
-    "vanoce_behem_jizdy.wav"
-  ]
+  "optionalMissing": []
 }

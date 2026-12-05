@@ -68,6 +68,7 @@ export interface TriggerInput {
   distToNextStopM: number | null;
   points: TimetablePoint[];
   delayMin: number | null;
+  destination?:string|null;
 }
 export interface TriggerConfig { approachM: number; arrivedM: number; movingKmh: number; stoppedKmh: number; delayStepMin: number }
 export const DEFAULT_TRIGGER: TriggerConfig = { approachM: 2000, arrivedM: 300, movingKmh: 5, stoppedKmh: 2, delayStepMin: 5 };
@@ -92,7 +93,7 @@ export class AnnouncementTrigger {
    if(stopped&&si>0&&inp.distToNextStopM!==null&&inp.distToNextStopM<=this.cfg.arrivedM){
     this.fired.add('next:'+si);this.fired.add('approach:'+si);this.fired.add('terminal:'+si);emit('arrived:'+si,'arrived',stop.name);
    }else if(moving&&inp.distToNextStopM!==null&&inp.distToNextStopM<=this.cfg.approachM){
-    this.fired.add('next:'+si);const terminal=si===inp.points.length-1;emit((terminal?'terminal':'approach')+':'+si,terminal?'terminal':'approaching',stop.name);
+    this.fired.add('next:'+si);const terminal=inp.destination?normName(stop.name)===normName(inp.destination):si===inp.points.length-1;emit((terminal?'terminal':'approach')+':'+si,terminal?'terminal':'approaching',stop.name);
    }else if(moving)emit('next:'+si,'next-station',stop.name);
   }
   if(inp.delayMin===null||inp.delayMin<5)this.lastDelayAt=null;

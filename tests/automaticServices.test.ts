@@ -43,8 +43,13 @@ it('uses normal welcome off date, when seasonal disabled, or when the Christmas 
 });
 it('farewell belongs to the last real PH, ignores timetable-only continuation, cancels when date or run changes',()=>{
  const s=holidaySetup();s.input.points.push({...s.input.points[2],index:3,name:'Outside map',line:0,pointId:'99998'});
- s.trigger.update(s.input);s.input.train.speedKmh=50;s.input.model.current=null;s.tick()[0].complete();
+ s.input.driver=true;s.input.destination='Outside map';
+ s.trigger.update(s.input);s.input.train.speedKmh=50;s.input.model.current=null;
+ for(let i=0;i<4;i++)expect(s.tick()).toEqual([]);
+ const welcome=s.tick()[0];expect(welcome.ids).toEqual(['christmas_welcome']);welcome.complete();
  s.input.train.timetableIndex=2;s.input.model.next=points[2].name;s.input.model.distanceToNextStopM=1500;
+ expect(s.tick()).toEqual([]);
+ s.input.model.current=points[2].name;s.input.train.speedKmh=0;
  const events=s.tick();expect(events.map(e=>e.ids)).toEqual([['christmas_farewell']]);expect(events[0].valid()).toBe(true);expect(s.tick()).toEqual([]);
  s.input.options.seasonal=false;s.tick();expect(events[0].valid()).toBe(false);
  const freight=holidaySetup();freight.input.freight=true;expect(freight.trigger.update(freight.input)).toEqual([]);

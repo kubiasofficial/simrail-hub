@@ -1,11 +1,11 @@
 export const CURRENT_RELEASE={
- version:'0.8.10',date:'4. 12. 2026',banner:'./assets/releases/0.8.10.png',
- title:'Připraveno k jízdě',subtitle:'Nové Domů, Rádio Beat, průvodce kategoriemi vlaků a vylepšený mobilní displej.',
- url:'https://github.com/kubiasofficial/simrail-hub/releases/tag/v0.8.10',
+ version:'0.8.11',date:'5. 12. 2026',banner:'./assets/releases/0.8.11.png',
+ title:'Sváteční cesta',subtitle:'Nová hlášení pro cestující a vánoční ikona launcheru.',
+ url:'https://github.com/kubiasofficial/simrail-hub/releases/tag/v0.8.11',
  features:[
-  {id:'display',title:'Domů se stavem hry a serveru',tag:'NOVÉ',text:'Spuštění hry, dostupnost výchozího serveru a odkaz na jeho živou mapu jsou po ruce.'},
-  {id:'dispatcher',title:'Rádio Beat a přesnější hlášení',text:'V rádiu přibyla stanice Beat. Nové nahrávky a jistější rozpoznávání zastávek zpřesňují hlášení.'},
-  {id:'preview',title:'Pomůcky a mobilní mapa',text:'Kategorie vlaků najdeš v levém menu. Displej otevřený přes QR má aktualizovanou mapu a režim sledování vlaku.'}
+  {id:'display',title:'Vítejte na palubě',tag:'NOVÉ',text:'Uvítání skládá nácestnou a cílovou stanici z dostupných nahrávek. U ověřené nabídky zmíní i občerstvení.'},
+  {id:'dispatcher',title:'Hlášení za jízdy',text:'Nový hlas pro zpoždění, zastavení a pokračování v jízdě.'},
+  {id:'preview',title:'Štědrý den a Silvestr',text:'Speciální uvítání, přání během jízdy a rozloučení ve svátečních dnech.'}
  ],
- soundNote:'Plánovač Směn byl vyřazen. Evidence jednotlivých jízd zůstává dostupná.'
+ soundNote:'Cestujícím se hlášení přehrávají s odstupem. Příjezd má vždy přednost.'
 } as const;

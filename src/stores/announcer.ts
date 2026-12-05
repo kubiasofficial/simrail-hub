@@ -1,3 +1,5 @@
+import {announcementHoliday,type Holiday} from '@/services/seasonalAnnouncements';
+import type {WelcomeRoute} from '@/services/localAudio';
 import {holdAudioFocus,releaseAudioFocus,clearAudioFocus,focusedAudio} from './audioFocus';
 import {voiceForLanguage} from '@/services/voiceCatalog';
 import {SERVICE_ANNOUNCEMENTS,type ServiceAnnouncementId} from '@/services/serviceAnnouncements';
@@ -13,7 +15,7 @@ interface AnnouncerState {
   pron: PronEntry[]; templates: TemplateOverrides;
   reloadContent: () => Promise<void>;
   announce: (key: string, kind: AnnKind, params: { station?: string | null; delayMin?: number;trainNumber?:string;isFreight?:boolean;automatic?:boolean }) => boolean;
-  automaticService:(key:string,ids:ServiceAnnouncementId[],valid:()=>boolean,complete:()=>void)=>boolean;
+  automaticService:(key:string,ids:ServiceAnnouncementId[],valid:()=>boolean,complete:()=>void,welcome?:WelcomeRoute,holiday?:Holiday|null,priority?:AnnKind)=>boolean;
   announceService:(key:string,id:ServiceAnnouncementId,isFreight:boolean)=>boolean;
   lastSource:'recorded'|'tts'|null;
   speakText: (seg: Segment) => Promise<void>;
@@ -102,13 +104,13 @@ export const useAnnouncer = create<AnnouncerState>((set, get) => {
       const segments = buildSegments(kind, params, language, get().pron, get().templates);
       if(params.isFreight||params.automatic&&kind==='delay'&&(params.delayMin===undefined||params.delayMin<5))return false;
       if(segments[0])segments[0].intro=true;
-      for(const segment of segments)if(segment.lang==='cs')segment.recording={kind,station:params.station??null,trainNumber:params.trainNumber??null,isFreight:false};
+      for(const segment of segments)if(segment.lang==='cs')segment.recording={kind,station:params.station??null,trainNumber:params.trainNumber??null,isFreight:false,delayMin:params.delayMin,holiday:useSettings.getState().settings.announcements.seasonal?announcementHoliday(Date.now()):null};
       if(!params.automatic)get().stop();
       return queue.enqueue({ key, kind, segments,automatic:!!params.automatic,station:params.station });
     },
-    automaticService:(key,ids,valid,complete)=>{
+    automaticService:(key,ids,valid,complete,welcome,holiday,priority='delay')=>{
       if(!useSettings.getState().settings.announcements.recorded||!valid())return false;
-      return queue.enqueue({key,kind:'delay',channel:'passenger',automatic:true,service:true,valid,onComplete:complete,segments:ids.map(id=>({lang:'cs',text:SERVICE_ANNOUNCEMENTS[id].label,recording:{kind:'delay',station:null,trainNumber:null,isFreight:false,service:id}}))});
+      return queue.enqueue({key,kind:priority,channel:'passenger',automatic:true,service:true,valid,onComplete:complete,segments:ids.map(id=>({lang:'cs',text:SERVICE_ANNOUNCEMENTS[id].label,recording:{kind:'delay',station:null,trainNumber:null,isFreight:false,service:id,welcome,holiday}}))});
     },
     announceService:(key,id,isFreight)=>{
       if(isFreight||!useSettings.getState().settings.announcements.recorded)return false;

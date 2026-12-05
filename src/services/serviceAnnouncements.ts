@@ -12,9 +12,15 @@ export const SERVICE_ANNOUNCEMENTS = {
  consideration: {file:'ohleduplnost.wav',label:'Ohleduplnost'},
  tickets: {file:'kontrola_jizdenek.wav',label:'Kontrola jízdenek'},
  assistance: {file:'hlaseni_zavad.wav',label:'Pomoc a hlášení závad'},
- christmas_welcome: {file:'vanoce_uvitani.wav',label:'Vánoční uvítání'},
+ christmas_welcome: {file:'vanoce_uvitani_kratke.wav',label:'Vánoční uvítání'},
  christmas_farewell: {file:'vanoce_rozlouceni.wav',label:'Vánoční rozloučení'},
- christmas_journey: {file:'vanoce_behem_jizdy.wav',label:'Vánoční přání během jízdy'}
+ christmas_journey: {file:'vanoce_behem_jizdy.wav',label:'Vánoční přání během jízdy'} ,
+ farewell: {file:'rozlouceni.wav',label:'Rozloučení při předání vlaku'},
+ moving_again: {file:'pokracujeme_v_jizde.wav',label:'Pokračujeme v jízdě'},
+ exit_soon: {file:'pozor_pri_vystupu.wav',label:'Příprava na výstup'},
+ new_year_welcome: {file:'silvestr_uvitani_kratke.wav',label:'Silvestrovské uvítání'},
+ new_year_farewell: {file:'silvestr_rozlouceni.wav',label:'Silvestrovské rozloučení'},
+ new_year_journey: {file:'silvestr_behem_jizdy.wav',label:'Silvestrovské přání během jízdy'}
 } as const;
 export type ServiceAnnouncementId=keyof typeof SERVICE_ANNOUNCEMENTS;
 export function isServiceAnnouncementId(value:unknown):value is ServiceAnnouncementId {
