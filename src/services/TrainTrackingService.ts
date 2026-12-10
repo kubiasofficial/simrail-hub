@@ -39,7 +39,11 @@ export class TrainTrackingService {
     if (hit) return { ok: true, data: hit };
     try {
       const { trains, skipped } = parseTrains(await fetchJson(this.fetchFn, trainsUrl(code)), code);
-      await Promise.all(trains.map(async t => { if (t.steamId) t.avatarUrl = await this.profiles.avatar(t.steamId); }));
+      await Promise.all(trains.map(async t => { if (t.type==='user'&&t.steamId) {
+        const profile=await this.profiles.profile(t.steamId);
+        t.avatarUrl=profile.avatar;
+        t.steamDisplayName=profile.displayName;
+      } }));
       const data: TrainsPayload = { serverCode: code, fetchedAt: this.now(), trains, skipped };
       this.trains.set(code, { at: this.now(), value: data });
       return { ok: true, data };

@@ -2,6 +2,7 @@ export interface Train {
   vehicles?: string[];
   steamId?: string | null;
   avatarUrl?: string | null;
+  steamDisplayName?: string | null;
   id: string;
   runId: string | null;
   serverCode: string;

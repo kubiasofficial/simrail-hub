@@ -3,12 +3,15 @@ import {PC_REGIONAL_ZOOM,mapLabelOverlaps,pcStationRank,type MapLabelRect} from 
 import {trainCategory} from '@/services/trainCategory';
 import {canAnimateOnRail,canInterpolate,dispatcherStatus,isMapFeedFresh} from '@/services/mapPresentation';
 import L from 'leaflet';
+import {vehicleInfo} from '@/data/wikiMedia';
 import type {Train,StationCoord} from '@/types/trains';
 import {bearingDeg} from '@/services/geo';
 const trainSvg='<svg viewBox="0 0 24 28" aria-hidden="true"><path d="M7 2h10c3 0 4 3 4 6v12c0 2-2 3-4 3H7c-2 0-4-1-4-3V8c0-3 1-6 4-6Z"/><path d="M4 11h16M12 3v8M7 23l-2 3m12-3 2 3M7 26h10"/><circle cx="7.5" cy="17.5" r="1"/><circle cx="16.5" cy="17.5" r="1"/></svg>';
 const stationSvg='<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 24h22M5 23V11h18v12M3 11l11-8 11 8M11 23v-7h6v7M8 12h3m6 0h3"/><circle cx="14" cy="8.5" r="1.5"/></svg>';
-interface Entry {marker:L.Marker;root:HTMLElement;signature:string;click:()=>void;from?:L.LatLng;to?:L.LatLng;start?:number;duration?:number}
-export interface MapMarkerOptions {pcOverlap?:boolean;ownTrain?:string|null;railGeometry?:[number,number][][];train:string|null;station:string|null;trains:boolean;stations:boolean;routeStops?:Set<string>;clustering?:boolean;markerSize?:'small'|'medium'|'large';fetchedAt?:number;fresh?:boolean;animate?:boolean}
+const personSvg='<svg class="marker-person" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1Z"/></svg>';
+const stationSize=(station:StationCoord)=>dispatcherStatus(station)==='occupied'?30:24;
+interface Entry {marker:L.Marker;root:HTMLElement;signature:string;click:()=>void;train?:Train;preview?:boolean;fresh?:boolean;from?:L.LatLng;to?:L.LatLng;start?:number;duration?:number}
+export interface MapMarkerOptions {pcOverlap?:boolean;inlinePeople?:boolean;ownTrain?:string|null;railGeometry?:[number,number][][];train:string|null;station:string|null;trains:boolean;stations:boolean;routeStops?:Set<string>;clustering?:boolean;markerSize?:'small'|'medium'|'large';fetchedAt?:number;vehiclePreview?:boolean;fresh?:boolean;animate?:boolean}
 interface PcGroup {
  key: string;
  trains: Train[];
@@ -32,7 +35,23 @@ export class MapMarkers {
  constructor(private map:L.Map,private selectTrain:(train:Train)=>void,private selectStation:(station:StationCoord)=>void){}
  private upsert(key:string,lat:number,lon:number,kind:string,title:string,click:()=>void):Entry {
   let entry=this.entries.get(key);
-  if(!entry){const root=document.createElement('div');const cluster=kind==='cluster-entity';const marker=L.marker([lat,lon],{icon:L.divIcon({className:'map-entity '+kind,html:root,iconSize:cluster?[32,32]:[28,28],iconAnchor:cluster?[16,16]:[14,14]}),alt:title,title,zIndexOffset:kind==='station-entity'?100:500}).addTo(this.map);entry={marker,root,signature:'',click};this.entries.set(key,entry);marker.on('click',()=>entry!.click());this.operations.created++;}
+  if(!entry){const root=document.createElement('div');const cluster=kind==='cluster-entity';const marker=L.marker([lat,lon],{icon:L.divIcon({className:'map-entity '+kind,html:root,iconSize:cluster?[32,32]:[28,28],iconAnchor:cluster?[16,16]:[14,14]}),alt:title,title,zIndexOffset:kind==='station-entity'?100:500}).addTo(this.map);entry={marker,root,signature:'',click};this.entries.set(key,entry);marker.on('click',()=>{marker.closeTooltip();entry!.click();});
+   if(kind==='train-entity')marker.on('mouseover',()=>{
+    const train=entry?.train;
+    if(!entry?.preview||!train)return;
+    const card=document.createElement('div');card.className='v2-train-hover';
+    const fallback=document.createElement('span');fallback.className='v2-hover-fallback';fallback.innerHTML=trainSvg;card.append(fallback);
+    const media=vehicleInfo(train.vehicles??[]);
+    if(media.image){
+     const img=document.createElement('img');img.alt='';img.src=media.image;
+     img.onload=()=>fallback.replaceWith(img);
+    }
+    const label=document.createElement('div'),heading=document.createElement('strong'),speed=document.createElement('small');
+    heading.textContent='Vlak '+train.number;
+    speed.textContent=entry.fresh&&train.speedKmh!==null?Math.round(train.speedKmh)+' km/h':entry.fresh?'Rychlost neznámá':'Zastaralý údaj';
+    label.append(heading,speed);card.append(label);
+    marker.unbindTooltip().bindTooltip(card,{direction:'top',offset:[0,-22],opacity:1,className:'v2-train-tooltip'}).openTooltip();
+   });this.operations.created++;}
   entry.click=click;return entry;
  }
  private pcGroups(visible:Train[],points:Map<string,L.Point>,o:MapMarkerOptions):PcGroup[]{
@@ -134,9 +153,9 @@ export class MapMarkers {
   this.groupPopup=L.popup({autoPan:false,maxHeight:295,className:'pc-map-group-popup'}).setLatLng(anchor).setContent(list).openOn(this.map);
   this.groupPopup.once('remove',()=>this.clearHighlight());
  }
- private avatar(url:string|null|undefined,root:HTMLElement,show=true){
+ private avatar(url:string|null|undefined,root:HTMLElement,show=true,keepFallback=false){
   const valid=show&&url&&/^https:\/\/(avatars\.[a-z.]*steamstatic\.com|steamcdn-a\.akamaihd\.net)\//.test(url);let img=root.querySelector<HTMLImageElement>(':scope > .steam-avatar');
-  if(!valid){img?.remove();return;}if(!img){img=document.createElement('img');img.alt='Steam avatar';img.className='steam-avatar';img.referrerPolicy='no-referrer';img.onerror=()=>img?.remove();root.append(img);}if(img.getAttribute('src')!==url)img.src=url!;
+  if(!valid){img?.remove();return;}if(!img){img=document.createElement('img');img.alt='Steam avatar';img.className='steam-avatar';img.referrerPolicy='no-referrer';img.onerror=()=>{if(keepFallback)img!.hidden=true;else img?.remove();};root.append(img);}if(img.getAttribute('src')!==url){img.hidden=false;img.src=url!;}
  }
  private label(root:HTMLElement,cls:string,text:string,show:boolean){let node=root.querySelector<HTMLSpanElement>(':scope > .'+cls);if(!show){node?.remove();return;}if(!node){node=document.createElement('span');node.className=cls;root.append(node);}if(node.textContent!==text)node.textContent=text;}
  private locate(entry:Entry,lat:number,lon:number){const pos=entry.marker.getLatLng();if(pos.lat!==lat||pos.lng!==lon){entry.marker.setLatLng([lat,lon]);this.operations.moved++;}}
@@ -180,12 +199,15 @@ export class MapMarkers {
   const collides=(r:MapLabelRect)=>iconRects.some(a=>mapLabelOverlaps(a,r))||labelRects.some(a=>mapLabelOverlaps(a,r));
   const visibleStations=o.stations?stations.filter(s=>bounds.contains([s.lat,s.lon])):[];
   const stationLabels=new Map<StationCoord,[number,number]>();
+  if(o.inlinePeople){
+   for(const station of visibleStations){const p=this.map.latLngToContainerPoint([station.lat,station.lon]);const size=stationSize(station)*(o.markerSize==='small'?.82:o.markerSize==='large'?1.2:1);iconRects.push({x:p.x-size/2,y:p.y-size/2,w:size,h:size});}
+  }
   const numberRect=(p:L.Point,number:string)=>{const w=Math.max(37,number.length*7+12);return {x:p.x-w/2,y:p.y-38,w,h:20};};
   const placeStationLabels=(major:boolean)=>{
    const ranked=visibleStations.map(s=>({s,rank:pcStationRank(s.name),priority:s.name===o.station||!!o.routeStops?.has(s.name)}))
     .filter(x=>major?(x.priority||x.rank>0&&zoom>=PC_REGIONAL_ZOOM):(!x.priority&&x.rank===0&&zoom>=11))
     .sort((a,b)=>Number(b.s.name===o.station)-Number(a.s.name===o.station)||b.rank-a.rank||Number(b.priority)-Number(a.priority)||a.s.name.localeCompare(b.s.name));
-   const stationIcons=visibleStations.map(s=>{const p=this.map.latLngToContainerPoint([s.lat,s.lon]);return {x:p.x-11,y:p.y-11,w:22,h:22};});
+   const stationIcons=visibleStations.map(s=>{const p=this.map.latLngToContainerPoint([s.lat,s.lon]);const size=o.inlinePeople?stationSize(s)*(o.markerSize==='small'?.82:o.markerSize==='large'?1.2:1):22;return {x:p.x-size/2,y:p.y-size/2,w:size,h:size};});
    for(const {s,rank} of ranked){
     const p=this.map.latLngToContainerPoint([s.lat,s.lon]);
     const w=Math.min(210,Math.ceil(s.name.length*(rank?8:6.5)+12)),h=22;
@@ -243,6 +265,7 @@ export class MapMarkers {
     this.locate(e,anchor.lat,anchor.lon);
     continue;
    }
+   e.train=t;e.preview=!!o.vehiclePreview;e.fresh=fresh;
    const selected=priority(t)>0,category=trainCategory(t),bearing=bearings.get(identity(t))??null,p=screenPoints.get(t.number)!;
    const size=o.markerSize??'medium',placement=o.pcOverlap?{dx:0,dy:0,crowded:false}:this.placements.get(t.number)??{dx:0,dy:0,crowded:false};
    const compactOverview=pcOverview&&!selected;
@@ -265,7 +288,13 @@ export class MapMarkers {
    if(signature!==e.signature){
     if(!r.querySelector('.train-body')){const body=document.createElement('span');body.className='train-body';body.innerHTML=trainSvg;r.append(body);const dir=document.createElement('span');dir.className='train-direction';dir.innerHTML='<span class="ahead-arrow"></span>';r.append(dir);}
     r.className='rail-train variant-a compact-train'+(o.pcOverlap?' pc-positioned':'')+(compactOverview?' pc-overview-train':'')+(!botLabel?' hide-bot':'')+(o.train&&!selected?' is-muted':'')+(t.type==='user'?' player':t.type==='bot'?' ai':' driver-unknown')+(selected?' chosen':'')+(!fresh?' data-stale':'');r.style.setProperty('--train-dx',placement.dx+'px');r.style.setProperty('--train-dy',placement.dy+'px');r.style.setProperty('--train-leader',Math.hypot(placement.dx,placement.dy)+'px');r.style.setProperty('--train-angle',Math.atan2(-placement.dy,-placement.dx)*180/Math.PI+'deg');r.dataset.offset=String(!!placement.dx||!!placement.dy);r.dataset.crowded=String(placement.crowded);this.label(r,'train-dense', '⋯',placement.crowded);r.dataset.category=category.key;r.dataset.size=size;r.style.setProperty('--category-color',category.color);r.title='Vlak '+t.number+' · '+category.label+' · '+(t.type==='user'?'Hráč':t.type==='bot'?(o.pcOverlap?'BOT / AI':'AI'):'Řízení neznámé');
-    const direction=r.querySelector<HTMLElement>('.train-direction')!;direction.hidden=bearing===null||!fresh||t.speedKmh===null||t.speedKmh<=1;direction.style.transform='rotate('+(bearing??0)+'deg)';this.avatar(t.avatarUrl,r);this.label(r,'train-number',t.number,label);e.signature=signature;this.operations.icons++;
+    const direction=r.querySelector<HTMLElement>('.train-direction')!;direction.hidden=bearing===null||!fresh||t.speedKmh===null||t.speedKmh<=1;direction.style.transform='rotate('+(bearing??0)+'deg)';if(o.inlinePeople){
+     const body=r.querySelector<HTMLElement>('.train-body')!;
+     const occupant=t.type==='user';
+     if(occupant&&!body.querySelector('.marker-person'))body.insertAdjacentHTML('beforeend',personSvg);
+     body.classList.toggle('has-player',occupant);
+     this.avatar(t.avatarUrl,body,occupant,true);
+    }else this.avatar(t.avatarUrl,r);this.label(r,'train-number',t.number,label);e.signature=signature;this.operations.icons++;
    }
    if(animate&&interpolate.get(identity(t))){e.from=e.marker.getLatLng();e.to=L.latLng(t.lat,t.lon);e.start=performance.now();e.duration=650;}else if(!e.to||!animate){e.to=undefined;this.locate(e,t.lat,t.lon);}
   }
@@ -274,7 +303,10 @@ export class MapMarkers {
    if(!o.pcOverlap&&pixels.some(t=>(t.x-p.x)**2+(t.y-p.y)**2<34**2)){let best=Infinity;for(const candidate of [[-32,24],[32,24],[-38,-15],[38,-15],[0,42]]){const score=pixels.reduce((sum,t)=>sum+Math.max(0,36**2-(t.x-p.x-candidate[0])**2-(t.y-p.y-candidate[1])**2),0);if(score<best){best=score;offset=candidate;}if(!score)break;}}
    const pcPosition=stationLabels.get(s),rank=o.pcOverlap?pcStationRank(s.name):0;
    const label=o.pcOverlap?!!pcPosition:(selected||zoom>=11||route)&&reserve(p.x+offset[0],p.y+offset[1]+26,s.name,selected),sig=[selected,route,status,avatar,label,...offset,o.pcOverlap,rank,pcOverview,pcPosition?.join(','),o.markerSize,!!o.train,fresh].join('|'),e=this.upsert(key,s.lat,s.lon,'station-entity',s.name,()=>this.selectStation(s)),r=e.root;
-   if(e.signature!==sig){if(!r.querySelector('svg'))r.innerHTML=stationSvg;r.className='map-station-symbol variant-a dispatcher-building '+status+(selected?' selected':'')+(route?' route-stop':'')+(o.train&&!selected&&!route?' is-muted':'')+(!fresh?' data-stale':'');r.dataset.size=o.markerSize??'medium';const scale=selected||route?1:o.markerSize==='small'?.65:o.markerSize==='large'?1:.75;r.style.setProperty('--marker-scale',String(scale));if(o.pcOverlap){r.classList.add('pc-station');r.dataset.major=String(rank>0);r.dataset.overview=String(pcOverview);r.style.setProperty('--station-label-x',((pcPosition?.[0]??0)/scale)+'px');r.style.setProperty('--station-label-y',((pcPosition?.[1]??0)/scale)+'px');}r.title=s.name+' · '+(status==='occupied'?'Výpravna obsazena hráčem':status==='free'?'Výpravna bez hráče':'Obsazení neznámé');r.style.setProperty('--station-dx',offset[0]+'px');r.style.setProperty('--station-dy',offset[1]+'px');r.classList.toggle('station-callout',!!offset[0]||!!offset[1]);r.style.setProperty('--leader-length',Math.hypot(...offset)+'px');r.style.setProperty('--leader-angle',Math.atan2(-offset[1],-offset[0])*180/Math.PI+'deg');this.avatar(avatar,r,zoom>=10);this.label(r,'map-station-name',s.name,label);e.signature=sig;this.operations.icons++;}
+   if(e.signature!==sig){if(!r.querySelector('svg'))r.innerHTML=stationSvg;r.className='map-station-symbol variant-a dispatcher-building '+status+(selected?' selected':'')+(route?' route-stop':'')+(o.train&&!selected&&!route?' is-muted':'')+(!fresh?' data-stale':'');r.dataset.size=o.markerSize??'medium';const scale=o.inlinePeople?(o.markerSize==='small'?.82:o.markerSize==='large'?1.2:1):selected||route?1:o.markerSize==='small'?.65:o.markerSize==='large'?1:.75;r.style.setProperty('--marker-scale',String(scale));if(o.pcOverlap){r.classList.add('pc-station');r.dataset.major=String(rank>0);r.dataset.overview=String(pcOverview);r.style.setProperty('--station-label-x',((pcPosition?.[0]??0)/scale)+'px');r.style.setProperty('--station-label-y',((pcPosition?.[1]??0)/scale)+'px');}r.title=s.name+' · '+(status==='occupied'?'Výpravna obsazena hráčem':status==='free'?'Výpravna bez hráče':'Obsazení neznámé');r.style.setProperty('--station-dx',offset[0]+'px');r.style.setProperty('--station-dy',offset[1]+'px');r.classList.toggle('station-callout',!!offset[0]||!!offset[1]);r.style.setProperty('--leader-length',Math.hypot(...offset)+'px');r.style.setProperty('--leader-angle',Math.atan2(-offset[1],-offset[0])*180/Math.PI+'deg');if(o.inlinePeople){
+    if(status==='occupied'&&!r.querySelector('.marker-person'))r.insertAdjacentHTML('beforeend',personSvg);
+    this.avatar(avatar,r,status==='occupied',true);
+   }else this.avatar(avatar,r,zoom>=10);this.label(r,'map-station-name',s.name,label);e.signature=sig;this.operations.icons++;}
   }
   for(const [key,e] of this.entries)if(!live.has(key)){e.marker.remove();this.entries.delete(key);this.operations.removed++;}const ids=new Set(trains.map(identity));for(const id of this.positions.keys())if(!ids.has(id))this.positions.delete(id);
   if(animate&&!this.raf&&[...this.entries.values()].some(e=>e.to))this.raf=requestAnimationFrame(this.frame);
