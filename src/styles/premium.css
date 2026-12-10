@@ -6,11 +6,11 @@ body{background:radial-gradient(ellipse at 90% 0,rgba(48,88,129,.12),transparent
 main{scrollbar-gutter:stable}
 main>div:not([hidden]){animation:page-arrive .3s cubic-bezier(.2,.75,.25,1) both}
 [hidden]{display:none!important}
-nav[aria-label="Hlavní navigace"]{width:218px;background:linear-gradient(180deg,#0a1019,#0b1018);padding:24px 12px;gap:8px}
-nav[aria-label="Hlavní navigace"] button{min-height:48px;position:relative;border:1px solid transparent;transition:background .18s,border-color .18s,transform .18s}
-nav[aria-label="Hlavní navigace"] button[aria-current="page"]{background:linear-gradient(100deg,#20405b88,#1b2b3b88);border-color:#629bb73d;box-shadow:none}
-nav[aria-label="Hlavní navigace"] button[aria-current="page"]:before{content:"";position:absolute;left:-6px;width:3px;height:22px;background:#7bc7f3;border-radius:4px;box-shadow:0 0 16px #56b9ff55}
-nav[aria-label="Hlavní navigace"] button:hover{transform:translateX(2px)}
+nav.railway-sidebar[aria-label="Hlavní navigace"]{width:218px;background:linear-gradient(180deg,#0a1019,#0b1018);padding:24px 12px;gap:8px}
+nav.railway-sidebar[aria-label="Hlavní navigace"] button{min-height:48px;position:relative;border:1px solid transparent;transition:background .18s,border-color .18s,transform .18s}
+nav.railway-sidebar[aria-label="Hlavní navigace"] button[aria-current="page"]{background:linear-gradient(100deg,#20405b88,#1b2b3b88);border-color:#629bb73d;box-shadow:none}
+nav.railway-sidebar[aria-label="Hlavní navigace"] button[aria-current="page"]:before{content:"";position:absolute;left:-6px;width:3px;height:22px;background:#7bc7f3;border-radius:4px;box-shadow:0 0 16px #56b9ff55}
+nav.railway-sidebar[aria-label="Hlavní navigace"] button:hover{transform:translateX(2px)}
 .sidebar-brand{padding:4px 16px 24px;font-size:10px;letter-spacing:.23em;color:#7293ad}
 .hero-banner{min-height:340px!important;border-radius:24px!important;display:flex;flex-direction:column;justify-content:center;padding:44px!important;isolation:isolate;background-position:center 48%!important}
 .hero-banner h1{font-size:clamp(48px,5vw,76px)!important;line-height:1.06;font-weight:650;letter-spacing:-.055em;margin:16px 0 10px}
@@ -70,6 +70,6 @@ main[data-page="servers"] table th{letter-spacing:.05em;font-size:10px;text-tran
 @keyframes panel-arrive{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 @keyframes hero-reveal{from{opacity:.6;transform:scale(1.025)}to{opacity:1;transform:scale(1)}}
 @keyframes rail-intro{from{transform:translateX(-70px)}to{transform:translateX(190px)}}
-@media(max-width:1100px){nav[aria-label="Hlavní navigace"]{width:190px}.hero-banner{padding:30px!important;min-height:310px!important}.map-detail{width:300px!important}.journey-overview{grid-template-columns:1fr 1.2fr!important}.settings-tabs button{padding:10px 12px}}
+@media(max-width:1100px){nav.railway-sidebar[aria-label="Hlavní navigace"]{width:190px}.hero-banner{padding:30px!important;min-height:310px!important}.map-detail{width:300px!important}.journey-overview{grid-template-columns:1fr 1.2fr!important}.settings-tabs button{padding:10px 12px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 html[data-animations="off"] *,html[data-animations="off"] *:before,html[data-animations="off"] *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}

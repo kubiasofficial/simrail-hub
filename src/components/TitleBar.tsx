@@ -1,9 +1,22 @@
-import {SteamProfileButton} from './SteamProfileButton';
+import {useNavigation,type PageId} from '@/stores/navigation';
 import {LanguageMenu} from '@/components/LanguageMenu';
-import { useEffect, useState } from 'react';
-import { Minus, Square, Copy, X, TrainFront } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Minus, Square, Copy, X, ChevronDown, Settings } from 'lucide-react';
+
+const primaryPages:{id:PageId;label:string}[]=[
+  {id:'home',label:'Domů'},{id:'servers',label:'Servery'},{id:'map',label:'Mapa'},{id:'dashboard',label:'Palubní PC'}
+];
+const morePages:{id:PageId;label:string}[]=[
+  {id:'history',label:'Historie a oblíbené'},{id:'categories',label:'Kategorie vlaků'},
+  {id:'dlc',label:'Dostupná DLC'},{id:'mods',label:'Rozšíření launcheru'}
+];
 
 export function TitleBar() {
+  const page=useNavigation(s=>s.page),navigate=useNavigation(s=>s.setPage);
+  const more=useRef<HTMLDivElement>(null);
+  const moreButton=useRef<HTMLButtonElement>(null);
+  const morePanelId=useId();
+  const [moreOpen,setMoreOpen]=useState(false);
   const [maximized, setMaximized] = useState(false);
   const [fixtures, setFixtures] = useState(false);
   const [testChannel,setTestChannel]=useState(false);
@@ -18,16 +31,50 @@ export function TitleBar() {
     return api.onWindowStateChanged((s) => setMaximized(s.maximized));
   }, []);
 
-  const btn = 'no-drag grid h-9 w-12 place-items-center text-slate-400 transition-colors hover:bg-white/10 hover:text-white';
+  useEffect(()=>{
+    if(!moreOpen)return;
+    function closeOutside(event: PointerEvent){
+      if(event.target instanceof Node&&!more.current?.contains(event.target))setMoreOpen(false);
+    }
+    function closeOnEscape(event: KeyboardEvent){
+      if(event.key!=='Escape')return;
+      setMoreOpen(false);
+      if(more.current?.contains(document.activeElement)){
+        event.preventDefault();
+        moreButton.current?.focus();
+      }
+    }
+    document.addEventListener('pointerdown',closeOutside,true);
+    document.addEventListener('keydown',closeOnEscape);
+    return ()=>{
+      document.removeEventListener('pointerdown',closeOutside,true);
+      document.removeEventListener('keydown',closeOnEscape);
+    };
+  },[moreOpen]);
+
+  const btn = 'v2-window-button no-drag';
 
   return (
-    <header className="release-titlebar drag flex h-9 items-center justify-between border-b border-line bg-ink-950/80">
-      <div className="flex items-center gap-2 pl-3 text-[13px] text-slate-300">
-        <TrainFront size={30} className="text-sky-brand" />
-        <span className="railway-wordmark">SimRail Hub<small>COMMUNITY EDITION</small></span><span className="railway-version">v{version||'—'} · {testChannel?'TEST':'BETA'}</span>{testChannel&&<span className="test-channel-badge">TESTOVACÍ VERZE</span>}
-        {fixtures && <span className="ml-3 rounded bg-fuchsia-500/90 px-2 py-0.5 text-[11px] font-bold text-white">UKÁZKOVÁ DATA – ne živý provoz</span>}
+    <header className="v2-titlebar drag">
+      <div className="v2-brand">
+        <span>SimRail Hub</span>
+        {testChannel&&<small title={'Verze '+version}>TEST</small>}
+        {fixtures&&<small>Ukázková data</small>}
       </div>
-      <div className="flex items-center"><SteamProfileButton/><LanguageMenu/>
+      <nav className="v2-main-nav no-drag" aria-label="Hlavní navigace">
+        {primaryPages.map(item=><button key={item.id} aria-current={page===item.id?'page':undefined} onClick={()=>navigate(item.id)}>{item.label}</button>)}
+      </nav>
+      <div className="v2-window-controls">
+        <div ref={more} className="v2-more no-drag">
+          <button ref={moreButton} type="button" className="v2-more-toggle" aria-expanded={moreOpen} aria-controls={morePanelId} onClick={()=>setMoreOpen(open=>!open)}>
+            Více <ChevronDown size={14} aria-hidden="true"/>
+          </button>
+          <nav id={morePanelId} className="v2-more-panel" aria-label="Další stránky" hidden={!moreOpen}>
+            {morePages.map(item=><button key={item.id} aria-current={page===item.id?'page':undefined} onClick={()=>{navigate(item.id);setMoreOpen(false);moreButton.current?.focus();}}>{item.label}</button>)}
+          </nav>
+        </div>
+        <LanguageMenu/>
+        <button className={btn} aria-label="Nastavení" aria-current={page==='settings'?'page':undefined} onClick={()=>navigate('settings')}><Settings size={17}/></button>
         <button className={btn} aria-label="Minimalizovat" onClick={() => void window.simrailHub?.minimize()}>
           <Minus size={15} />
         </button>

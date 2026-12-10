@@ -1,4 +1,5 @@
 import '../styles/mapDisplay.css';
+import '../styles/launcherV2.css';
 import '../styles/sharedMapMarkers.css';
 import {DetachedRadioPage} from '@/pages/DetachedRadioPage';
 import '../styles/instrumentDisplay.css';
@@ -15,7 +16,6 @@ import { useEffect } from 'react';
 import { UpdatePanel } from '@/components/UpdatePanel';
 import { useAutomaticUpdates } from '@/stores/automaticUpdates';
 import { TitleBar } from '@/components/TitleBar';
-import { Sidebar } from '@/components/Sidebar';
 import { HomePage } from '@/pages/HomePage';
 import { ServersPage } from '@/pages/ServersPage';
 import { MapPage } from '@/pages/MapPage';
@@ -47,12 +47,11 @@ function MainApp() {
     return <div className="railway-standalone h-full overflow-y-auto"><Localization/><SteamWelcome/><DashboardPage standalone /></div>;
   }
   return (
-    <div className="railway-shell flex h-full flex-col">
+    <div className="railway-shell launcher-v2 flex h-full flex-col">
       <Localization/><TitleBar /><SteamWelcome/><ReleaseHighlights/><MusicRadioHost/>
       <UpdatePanel compact/><DrivingHost/>
       <div className="flex min-h-0 flex-1">
-        <Sidebar />
-        <main data-page={page} className={`min-w-0 flex-1 ${page === 'map' ? 'overflow-hidden' : 'overflow-y-auto p-8'}`}>
+        <main data-page={page} className={`min-w-0 flex-1 ${page === 'map' ? 'overflow-hidden' : page==='home'||page==='servers' ? 'overflow-y-auto' : 'overflow-y-auto p-8'}`}>
           {page === 'home' && <HomePage />}
           {page === 'servers' && <ServersPage />}
           {page === 'map' && <MapPage />}

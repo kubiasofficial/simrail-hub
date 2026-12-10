@@ -3,9 +3,9 @@
 :root{--color-ink-950:#0b0e10;--color-ink-900:#101416;--color-ink-800:#171d21;--color-ink-700:#202a30;--color-line:#2b343b;--color-sky-brand:#9cd8ff;--color-sky-soft:#b8e2ff;--blue:#9cd8ff;--green:#99c7ad;--line:#2a3339}
 body{background:#101416;color:#e9eff3}
 .panel{background:#171f25;border:1px solid #2b363e;border-radius:12px;box-shadow:none}
-nav[aria-label="Hlavní navigace"]{background:#0d1114!important;width:206px;padding:26px 14px;border-color:#252d33}
-nav[aria-label="Hlavní navigace"] button{border-radius:6px;font-size:12px;min-height:46px}
-nav[aria-label="Hlavní navigace"] button[aria-current="page"]{background:#22313b;border-color:transparent}
+nav.railway-sidebar[aria-label="Hlavní navigace"]{background:#0d1114!important;width:206px;padding:26px 14px;border-color:#252d33}
+nav.railway-sidebar[aria-label="Hlavní navigace"] button{border-radius:6px;font-size:12px;min-height:46px}
+nav.railway-sidebar[aria-label="Hlavní navigace"] button[aria-current="page"]{background:#22313b;border-color:transparent}
 .sidebar-brand{padding:0 14px 24px;font-size:9px;letter-spacing:1.8px}
 main[data-page="home"]{padding:38px 48px 16px!important}
 .home-v2{max-width:1520px;margin:auto}
