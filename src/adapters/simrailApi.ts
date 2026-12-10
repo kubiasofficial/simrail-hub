@@ -73,13 +73,15 @@ export function parseServers(json: unknown): ServerInfo[] {
     if (!code) continue; // záznam bez kódu serveru nelze použít
     const name = str(pick(r, 'ServerName', 'serverName')) ?? code;
     const lang = /\(([^)]+)\)\s*$/.exec(name)?.[1] ?? null;
+    const reportedActive=pick(r, 'IsActive', 'isActive');
     out.push({
       id: str(pick(r, 'id', 'Id')) ?? code,
       code,
       name,
       region: str(pick(r, 'ServerRegion', 'serverRegion')),
       language: lang,
-      active: pick(r, 'IsActive', 'isActive') !== false
+      active: reportedActive !== false,
+      ...(typeof reportedActive==='boolean'?{}:{reportedActive:null})
     });
   }
   return out;

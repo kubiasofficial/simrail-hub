@@ -23,6 +23,15 @@ describe('parsování', () => {
     expect(s[1].language).toBeNull();
     expect(s[1].active).toBe(false);
   });
+  it('odlišuje potvrzený stav od chybějícího a neplatného', () => {
+    const parsed = parseServers([
+      { ServerCode: 'online', IsActive: true },
+      { ServerCode: 'offline', IsActive: false },
+      { ServerCode: 'missing' },
+      { ServerCode: 'invalid', IsActive: 'false' },
+    ]);
+    expect(parsed.map(server => server.reportedActive === null ? null : server.active)).toEqual([true, false, null, null]);
+  });
   it('pick ignoruje velikost písmen', () => { expect(pick({ ServerCode: 'x' }, 'servercode')).toBe('x'); });
   it('spočítá hráče a dispečery', () => {
     expect(parseStats(trainsJson, stationsJson)).toEqual({ trainsTotal: 3, trainsUser: 2, trainsBot: 1, dispatchers: 1 });

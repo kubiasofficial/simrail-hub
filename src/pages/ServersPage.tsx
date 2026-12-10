@@ -1,16 +1,29 @@
+import '../styles/serversV2.css';
 import {serverFlag} from '@/services/serverFlags';
 import { useMemo, useState, useCallback, useEffect, memo } from 'react';
-import { RefreshCw, Search, TriangleAlert, UserRound, TrainFront, Globe2, Star, ArrowUpRight } from 'lucide-react';
+import { RefreshCw, Search, TriangleAlert, Globe2, Star, ArrowUpRight, SlidersHorizontal } from 'lucide-react';
 import { useSelection } from '@/stores/selection';
 import { useNavigation } from '@/stores/navigation';
 import { useServers } from '@/stores/servers';
 import { useSettings } from '@/stores/settings';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import type { ServerRow } from '@/types/servers';
-import { isCzechServer, sortServers } from '@/services/serverPrefs';
+import { sortServers } from '@/services/serverPrefs';
 
-const NA = 'Nedostupné';
 type Filter = 'all' | 'active' | 'inactive';
+
+function regionLabel(region: string) {
+  if(region==='Europe')return 'Evropa';
+  if(region==='North_America')return 'Severní Amerika';
+  return region;
+}
+
+function serverLanguage(server: ServerRow) {
+  const language=server.language??/\(([^)]+)\)/.exec(server.name)?.[1];
+  if(language?.startsWith('International'))return 'Mezinárodní';
+  if(language==='Czech')return 'Česky';
+  return language??null;
+}
 
 function ago(ts: number, now: number) {
   const s = Math.max(0, Math.round((now - ts) / 1000));
@@ -25,13 +38,18 @@ export function ServersPage() {
   const [filter, setFilter] = useState<Filter>('all');
   const [onlyFavorites,setOnlyFavorites]=useState(false);
   const [region, setRegion] = useState('all');
-  const [now, setNow] = useState(Date.now());
+  const [expiredAt,setExpiredAt]=useState<number|null>(null);
   const [auto, setAuto] = useState(true);
   const refreshSeconds = useSettings((st) => st.settings.dataRefreshSeconds);
 
   const tick = useCallback(() => { void refresh(false); }, [refresh]);
   useAutoRefresh(tick, refreshSeconds * 1000, auto);
-  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
+  const fresh=!!snapshot&&!error&&expiredAt!==snapshot.fetchedAt&&Date.now()-snapshot.fetchedAt<90_000;
+  useEffect(()=>{
+    if(!snapshot)return;
+    const id=setTimeout(()=>setExpiredAt(snapshot.fetchedAt),Math.max(0,snapshot.fetchedAt+90_000-Date.now()));
+    return()=>clearTimeout(id);
+  },[snapshot]);
 
   const regions = useMemo(
     () => [...new Set((snapshot?.servers ?? []).map((s) => s.region).filter((r): r is string => !!r))].sort(),
@@ -41,18 +59,24 @@ export function ServersPage() {
     const q = query.trim().toLowerCase();
     return sortServers(snapshot?.servers ?? []).filter((s: ServerRow) =>
       (!onlyFavorites||favorites.includes(s.code)) &&
-      (filter === 'all' || (filter === 'active') === s.active) &&
+      (filter === 'all' || fresh&&s.reportedActive!==null&&(filter === 'active') === s.active) &&
       (region === 'all' || s.region === region) &&
-      (!q || `${s.name} ${s.code} ${s.region ?? ''} ${s.language ?? ''}`.toLowerCase().includes(q)));
-  }, [snapshot, query, filter, region,onlyFavorites,favorites]);
+      (!q || `${s.name} ${s.code} ${s.region ?? ''} ${s.region?regionLabel(s.region):''} ${serverLanguage(s)??''}`.toLowerCase().includes(q)));
+  }, [snapshot, query, filter, region,onlyFavorites,favorites,fresh]);
   const favoriteRows=[...rows].sort((a,b)=>Number(favorites.includes(b.code))-Number(favorites.includes(a.code)));
 
   const field = 'rounded-lg border border-line bg-ink-800 px-3 py-2 text-sm text-slate-200 outline-none focus:border-sky-brand';
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 className="mr-auto text-xl font-semibold text-white">Online servery</h2>
+    <section className="v2-servers v2-photo" aria-labelledby="v2-servers-title">
+     <div className="v2-servers-content">
+      <div className="v2-servers-head">
+        <h1 id="v2-servers-title">Servery</h1>
+        <div className="v2-server-tools">
+          <button onClick={()=>void refresh(true)} disabled={loading}><RefreshCw size={16}/> Obnovit</button>
+          <details className="v2-server-filters">
+          <summary><SlidersHorizontal size={16}/> Filtry</summary>
+          <div className="v2-server-filter-fields">
         <div className="relative">
           <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
           <input className={`${field} w-44 pl-8`} placeholder="Hledat server…" aria-label="Hledat server" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -62,39 +86,61 @@ export function ServersPage() {
         </select>
         <select className={field} aria-label="Region" value={region} onChange={(e) => setRegion(e.target.value)}>
           <option value="all">Všechny regiony</option>
-          {regions.map((r) => <option key={r} value={r}>{r}</option>)}
+          {regions.map((r) => <option key={r} value={r}>{regionLabel(r)}</option>)}
         </select>
         <label className="flex items-center gap-2 text-xs text-slate-400"><input type="checkbox" checked={onlyFavorites} onChange={e=>setOnlyFavorites(e.target.checked)}/>Jen oblíbené servery</label>
         <label className="flex items-center gap-2 text-xs text-slate-400">
           <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Automaticky ({refreshSeconds} s)
         </label>
-        <button onClick={() => void refresh(true)} disabled={loading} className="flex items-center gap-2 rounded-lg bg-sky-brand/15 px-3 py-2 text-sm text-sky-soft ring-1 ring-sky-brand/30 hover:bg-sky-brand/25 disabled:opacity-50">
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Obnovit
-        </button>
+          </div></details>
+        </div>
       </div>
+      <div className="v2-restart"><strong>Plánovaný restart</strong><span>Čas neznámý</span></div>
 
       {error && (
         <div role="alert" className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100">
           <TriangleAlert size={16} className="mt-0.5 shrink-0" />
-          <div>{error}{snapshot && <div className="mt-1 text-xs text-amber-200/70">Zobrazena poslední úspěšně načtená data ({ago(snapshot.fetchedAt, now)}).</div>}</div>
+          <div>{error}{snapshot && <div className="mt-1 text-xs text-amber-200/70">Zobrazena poslední úspěšně načtená data ({ago(snapshot.fetchedAt, Date.now())}).</div>}</div>
         </div>
       )}
 
       {!snapshot && loading && <p className="text-sm text-slate-400">Načítám servery…</p>}
       {!snapshot && !loading && !error && <p className="text-sm text-slate-400">Zatím nejsou žádná data.</p>}
 
-      {snapshot&&<div className="server-grid">{favoriteRows.map(server=><ServerTile key={server.code} server={server} favorite={favorites.includes(server.code)} toggleFavorite={toggleFavorite}/>)}{!rows.length&&<p className="muted">Žádný server neodpovídá filtrům.</p>}</div>}
-      {snapshot && <p className="text-xs text-slate-500">Zdroj: {snapshot.source} · aktualizováno {ago(snapshot.fetchedAt, now)}. Počet hráčů = vlaky řízené hráči; počet hráčů ve hře API neposkytuje.</p>}
-    </div>
+      {snapshot&&!fresh&&!error&&<p role="status">Zobrazená data jsou zastaralá. Stav serverů je neznámý.</p>}
+      {snapshot&&<div className="v2-server-grid">{favoriteRows.map(server=><ServerTile key={server.code} server={server} fresh={fresh} favorite={favorites.includes(server.code)} toggleFavorite={toggleFavorite}/>)}{!rows.length&&<p className="muted">{snapshot.servers.length?'Žádný server neodpovídá filtrům.':'Seznam serverů je prázdný.'}</p>}</div>}
+      {snapshot && <p className="text-xs text-slate-500">Zdroj: {snapshot.source} · aktualizováno {ago(snapshot.fetchedAt, Date.now())}. Počet hráčů = vlaky řízené hráči; počet hráčů ve hře API neposkytuje.</p>}
+     </div>
+    </section>
   );
 }
 
-const ServerTile=memo(function ServerTile({server:s,favorite,toggleFavorite}:{server:ServerRow;favorite:boolean;toggleFavorite:(code:string)=>void}){
- const flag=serverFlag(s);
- return <article className={'server-tile'+(!s.active?' offline':'')+(favorite?' favorite':'')}>
- <header><div className="server-identity">{flag?<img className="server-flag" src={flag} alt="Vlajka serveru"/>:<Globe2 className="server-globe"/>}<div><h3>{s.code.toUpperCase()}</h3><p>{s.name}</p></div></div><button className="favorite-button" aria-label={'Oblíbený server '+s.name} aria-pressed={favorite} onClick={()=>toggleFavorite(s.code)}><Star size={17} fill={favorite?'currentColor':'none'}/></button></header>
- <div className="server-state"><span className={s.active?'online-dot':'offline-dot'}/>{s.active?'Online':'Offline'}<small>{s.region??'—'}</small></div>
- <div className="server-counts"><div><UserRound/><strong>{s.stats?s.stats.trainsUser+' / '+s.stats.dispatchers:'—'}</strong><span>Strojvedoucí / dispečeři</span></div><div><TrainFront/><strong>{s.stats?s.stats.trainsUser+' / '+s.stats.trainsBot:'—'}</strong><span>Hráčské / AI vlaky</span></div></div>
- {s.statsError&&<p className="server-stats-error">Statistiky nejsou dostupné.</p>}
- <button className="button server-open" disabled={!s.active} onClick={()=>{useSelection.getState().set({server:s.code,train:null});useNavigation.getState().setPage('map');}}>Otevřít mapu <ArrowUpRight size={15}/></button></article>;
+const ServerTile=memo(function ServerTile({server:s,fresh,favorite,toggleFavorite}:{server:ServerRow;fresh:boolean;favorite:boolean;toggleFavorite:(code:string)=>void}){
+ const flag=serverFlag(s,true);
+ const state=!fresh||s.reportedActive===null?'unknown':s.active?'online':'offline';
+ const stats=state==='online'?s.stats:null;
+ const language=serverLanguage(s);
+ function openMap(){
+   useSelection.getState().set({mode:'live',server:s.code,train:null});
+   useNavigation.getState().setPage('map');
+ }
+ return <article className="v2-server-tile">
+   <header>
+     <div className="v2-server-identity">{flag?<img src={flag} alt=""/>:<Globe2 aria-hidden="true"/>}<h2 data-no-translate>{s.code.toUpperCase()}</h2></div>
+     <button className="v2-favorite" aria-label={'Oblíbený server '+s.name} aria-pressed={favorite} onClick={()=>toggleFavorite(s.code)}><Star size={18} fill={favorite?'currentColor':'none'}/></button>
+   </header>
+   <div className="v2-server-meta"><span>{language??'Jazyk neznámý'}</span>{s.region&&<small>{regionLabel(s.region)}</small>}</div>
+   <div className="v2-server-state" data-state={state}>
+     <span className="v2-signal" aria-hidden="true"><i/><i/></span>
+     <strong>{state==='online'?'Online':state==='offline'?'Offline':'Stav neznámý'}</strong>
+   </div>
+   {stats&&<dl className="v2-server-stats">
+     <div><dt>Strojvedoucí</dt><dd>{stats.trainsUser}</dd></div>
+     <div><dt>Dispečeři</dt><dd>{stats.dispatchers}</dd></div>
+     <div><dt>Hráčské vlaky</dt><dd>{stats.trainsUser}</dd></div>
+     <div><dt>AI vlaky</dt><dd>{stats.trainsBot}</dd></div>
+   </dl>}
+   {state==='online'&&s.statsError&&<p className="v2-server-stat-error">Statistiky nejsou dostupné.</p>}
+   <button className="v2-server-map" disabled={state!=='online'} onClick={openMap}>Otevřít mapu <ArrowUpRight size={15}/></button>
+ </article>;
 });

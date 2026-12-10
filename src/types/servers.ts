@@ -6,6 +6,8 @@ export interface ServerInfo {
   /** Jazyk jen pokud je uveden v názvu serveru, např. „EN1 (English)“; jinak null. */
   language: string | null;
   active: boolean;
+  /** null znamená, že API neposkytlo booleovský stav. */
+  reportedActive?: boolean | null;
 }
 
 export interface ServerStats {
