@@ -1,6 +1,7 @@
 import '../styles/liveMapV2.css';
 import '../styles/dispatchBoardV2.css';
 import {DispatchBoard} from '@/components/DispatchBoard';
+import {DispatchStationDuty} from '@/components/DispatchStationDuty';
 import {useRailNetwork} from '@/hooks/useRailNetwork';
 import {dispatcherStatus} from '@/services/mapPresentation';
 import {useSneakPeek} from '@/hooks/useSneakPeek';
@@ -110,9 +111,12 @@ export function MapPage({dispatch=false}:{dispatch?:boolean}){
  const stationStatus=station&&!error&&!demoOn&&age!==null&&age<15&&points.includes(station)?dispatcherStatus(station):'unknown';
  return <div className={"map-display-shell v2-operation-map v2-live-map"+(dispatch?" v2-dispatch-map":"")+(expanded?" map-display-expanded":"")}>
  {dispatch&&<header className="dispatch-station-header">
-  <button className="secondary-action" onClick={()=>useNavigation.getState().backFromDispatch()}>← Zpět na mapu</button>
-  <h1 data-no-translate>{station?.name??'Výpravní pult'}</h1>
-  <p>Server {server?.toUpperCase()??'—'}</p>
+  <div>
+   <button className="secondary-action" onClick={()=>useNavigation.getState().backFromDispatch()}>← Zpět na mapu</button>
+   <h1 data-no-translate>{station?.name??'Výpravní pult'}</h1>
+   <p>Server {server?.toUpperCase()??'—'}</p>
+  </div>
+  <DispatchStationDuty station={demoOn?null:station?.name??null} server={server}/>
  </header>}
  <section className="map-display-frame"><div className="live-map map-display"><header className="live-map-toolbar"><div><h1><MapIcon size={22}/>ŽIVÝ PROVOZ</h1><p className={age!==null&&age>15?'stale':''}>{demoOn?'DEMO · simulovaný provoz':visible.length+' vlaků · '+points.length+' stanic · '+(age===null?'čekám na data':age>30?'data zastaralá':'před '+age+' s')}</p></div><select aria-label="Server mapy" value={server??''} onChange={e=>{if(dispatch)setDispatchServer(e.target.value);else selection.set({server:e.target.value,train:null});setSelectedTrain(null);}}>{(snapshot?.servers??[]).filter(s=>s.active).map(s=><option key={s.code} value={s.code}>{s.name}</option>)}</select><div className="map-search-v2"><Search size={17}/><input aria-label="Vyhledat vlak nebo stanici" placeholder="Číslo vlaku nebo stanice…" value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button aria-label="Vymazat hledání" onClick={()=>setQuery('')}><X size={14}/></button>}{matches.length>0&&<div className="search-results">{matches.map(r=><button key={r.name} onClick={()=>{const m=map.current;if(dispatch&&r.station&&m){fitted.current=true;m.setView([r.lat,r.lon],Math.max(10,m.getZoom()),{animate:false});}else m?.panTo([r.lat,r.lon],{animate:false});setSelectedTrain(r.train?.number??null);if(!dispatch||r.station)setSelectedStation(r.station);setSelectedPreview(null);setQuery('');}}>{r.name}</button>)}</div>}</div><div className="map-toolbar-popup"><button className="secondary-action v2-map-toolbar-layers" aria-expanded={layers} aria-controls="map-layers-panel" onClick={()=>{setFiltersOpen(false);setLayers(!layers);}}><Layers size={15}/> Vrstvy</button><div id="map-layers-panel" className="map-toolbar-dropdown" hidden={!layers}>{layerOptions}</div></div><label className="map-demo"><input type="checkbox" checked={demoOn} onChange={e=>{setDemoOn(e.target.checked);if(e.target.checked)demo.setRunning(true);}}/>DEMO</label><div className="map-toolbar-popup"><button className="secondary-action" aria-expanded={filtersOpen} aria-controls="map-filters-panel" onClick={()=>{setLayers(false);setFiltersOpen(!filtersOpen);}}>Filtry ({visible.length}/{allTrains.length})</button><div id="map-filters-panel" className="map-toolbar-dropdown" hidden={!filtersOpen}>{filtersOpen&&<TrainFilters value={filter} onChange={setFilter} count={visible.length} total={allTrains.length}/>}</div></div></header>
  <div className="map-display-summary"><span>{demoOn?"Ukázková data":age===null?"Čekám na data":error||age>=15?"ZASTARALÉ ÚDAJE":"Živá data"}</span><span>{settings.map.pcOverlapGrouping?"Seskupování zapnuté":"Seskupování vypnuté"} · {new Date(now).toLocaleTimeString("cs-CZ",{timeZone:"Europe/Prague"})} · čas počítače</span></div>

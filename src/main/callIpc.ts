@@ -115,6 +115,14 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
   }
   const object=(raw:unknown)=>{if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Neplatné zadání evidence.');return raw as Record<string,unknown>;};
   const drivingStatus=async()=>{const service=await journal();void checkDriveEnd(service);return {...service.status(),dryRun,connection:community?await community.status():{mode:'disabled' as const,verified:service.status().configured,pending:false,error:null}};};
+  on('duty:start',raw=>safe('duty',async()=>{
+    const q=object(raw),id=cleanText(q.id,36),nickname=cleanText(q.nickname,80),server=serverCode(q.server),station=cleanText(q.station,150);
+    if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))throw Error('Neplatné potvrzení služby.');
+    const stations=await tracking.getStations(server);
+    if(stations.filter(s=>s.name===station).length!==1)throw Error('Stanici na zvoleném serveru nelze jednoznačně ověřit.');
+    return (await journal()).startDuty({nickname,server,station},id);
+  }));
+  on('duty:end',id=>safe('duty',async()=>(await journal()).endDuty(cleanText(id,36))));
   on('driving:status',()=>safe('driving',drivingStatus));
   on('driving:connect',()=>safe('driving',async()=>{await journal();if(community)await community.connect();return drivingStatus();}));
   on('driving:resume',id=>safe('driving',async()=>(await journal()).resume(cleanText(id,100))));

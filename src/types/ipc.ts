@@ -79,6 +79,8 @@ export interface IpcMap {
   'account:end-active':{args:[];result:Res<import('./steamAccount').SteamAccountStatus>};
 
   'driving:connect':{args:[];result:Res<import('./driving').DrivingStatus>};
+  'duty:start':{args:[{id:string;nickname:string;server:string;station:string}];result:Res<import('./driving').DrivingStatus>};
+  'duty:end':{args:[string];result:Res<import('./driving').DrivingStatus>};
   'driving:status':{args:[];result:Res<import('./driving').DrivingStatus>};
   'driving:start':{args:[import('./driving').DriveStartRequest];result:Res<import('./driving').DrivingStatus>};
   'driving:end':{args:[import('./driving').DriveEndRequest];result:Res<import('./driving').DrivingStatus>};
@@ -129,7 +131,7 @@ export interface IpcMap {
 export type CallChannel = keyof IpcMap;
 export const CALL_CHANNELS: readonly CallChannel[] = [
   'account:refresh','account:status','account:connect','account:logout','account:visibility','account:ranking','account:end-active',
-  'driving:connect','driving:status','driving:start','driving:end','driving:resume','driving:retry',
+  'duty:start','duty:end','driving:connect','driving:status','driving:start','driving:end','driving:resume','driving:retry',
   'panel:open','radio:remote','radio:publish','radio:now-playing','dlc:list','update:status','update:auto-check','update:install','audio:gong','audio:radio','recordings:status','recordings:choose','recordings:render',
   'stations:display', 'stations:board', 'stations:list', 'mobile:start', 'mobile:stop', 'settings:get', 'settings:update', 'trains:list', 'trains:detail', 'trains:route','dashboard:stop', 'tts:status', 'tts:install-piper', 'tts:install-voice', 'tts:synthesize',
   'tts:clear-cache', 'dict:list', 'dict:set', 'dict:delete', 'mods:list', 'mods:import', 'mods:set-enabled', 'mods:uninstall', 'mods:backup',
