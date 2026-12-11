@@ -1,4 +1,5 @@
 import {accountEndpoint} from '../services/accountEndpoint';
+import {RailWeatherService} from '../services/RailWeatherService';
 import {SteamAccountService} from '../services/SteamAccountService';
 import {RadioMetadataService} from '../services/RadioMetadataService';
 import {takeoverOrigin} from '../services/takeoverOrigin';
@@ -155,6 +156,8 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
   on('recordings:render',(raw,gong)=>safe('audio',async()=>{if(!raw||typeof raw!=='object')throw Error('Neplatné hlášení.');const q=raw as RecordingRequest;if(q.service!==undefined&&!isServiceAnnouncementId(q.service))throw Error('Neplatná nahrávka.');if(!['next-station','approaching','arrived','terminal','delay'].includes(q.kind)||typeof q.isFreight!=='boolean'||(q.station!==null&&typeof q.station!=='string')||(q.trainNumber!==null&&typeof q.trainNumber!=='string'))throw Error('Neplatné hlášení.');if(q.holiday!=null&&q.holiday!=='christmas'&&q.holiday!=='new-year')throw Error('Neplatný svátek hlášení.');if(q.welcome!==undefined&&(!q.welcome||typeof q.welcome!=='object'||![q.welcome.via,q.welcome.destination].every(name=>name===null||typeof name==='string'&&name.length<=160)||![null,'restaurant','minibar'].includes(q.welcome.hospitality)))throw Error('Neplatná trasa uvítání.');return (await recordings()).render(q,gong===true);}));
 
 
+  const weather=new RailWeatherService((url,init)=>net.fetch(url,init));
+  on('weather:nearby',(lat,lon)=>safe('počasí',async()=>testChannel&&process.platform==='win32'?weather.get(lat,lon):null));
   on('settings:get', () => settings.get());
   on('settings:update', async (patch) => {
     if (typeof patch !== 'object' || patch === null) throw new Error('Neplatná nastavení.');

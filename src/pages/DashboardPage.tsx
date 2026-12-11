@@ -1,3 +1,4 @@
+import {CabWeather} from '@/components/CabWeather';
 import {CabDisplay} from '@/components/CabDisplay';
 import {CabRadio} from '@/components/CabRadio';
 import {CategoryGuideButton} from '@/components/CategoryGuideButton';
@@ -316,6 +317,7 @@ export function DashboardPage({ standalone = false, active = true, presentation=
           {workspace&&!standalone&&<>
             <CabDisplay model={m} detail={detail} route={onboardRoute.route} clock={serverClock} theme={settings.onboardDisplay}
               active={active&&visual&&settings.animations} tools={cabinetControls} onSelect={()=>setShowPicker(true)}
+              weather={!isDemo&&detail?.train&&<CabWeather lat={detail.train.lat} lon={detail.train.lon} active={active&&visual} live={m.connection==='live'}/>}
               position={livePosition} onBack={()=>setInstrumentPanel(null)}
               footer={<><span>{activeDrive?'Eviduješ jízdu':'Sleduješ vlak'}{activeDrive&&<small> · {activeDrive.number} · {activeDrive.server.toUpperCase()}</small>}</span><DrivingButton announcementStops={announcementStops} server={server} number={sel.train} runId={detail?.train?.runId??null} location={detail?takeoverOrigin(detail).origin:null} enabled={!isDemo&&m.connection==='live'}/></>}/>
             {instrumentPanel==='dispatcher'&&<section className="instrument-drawer"><button onClick={()=>setInstrumentPanel(null)}>Zavřít dispečera</button><DispatcherPanel standalone={false}/></section>}

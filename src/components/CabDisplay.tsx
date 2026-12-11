@@ -20,9 +20,9 @@ function CabSpeedDigits({value}:{value:string}){
  </span>;
 }
 
-export function CabDisplay({model,detail,route,clock,theme,active,tools,footer,onSelect,position,onBack}:{
+export function CabDisplay({model,detail,route,clock,theme,active,tools,footer,weather,onSelect,position,onBack}:{
  model:OnboardModel;detail:TrainDetailPayload|null;route:TrainRoute|null;clock:string;
- theme:'dark'|'light';active:boolean;tools:ReactNode;footer:ReactNode;onSelect:()=>void;
+ theme:'dark'|'light';active:boolean;tools:ReactNode;footer:ReactNode;weather?:ReactNode;onSelect:()=>void;
  position:ReactNode;onBack:()=>void;
 }){
  const train=detail?.train??null;
@@ -106,6 +106,7 @@ export function CabDisplay({model,detail,route,clock,theme,active,tools,footer,o
    </div>
    <aside className="v2-cab-tools" aria-label="Ovládání palubního PC">{tools}</aside>
   </div>
+  {weather}
   <div className="v2-cab-progress"><span data-no-translate>{model.previous??'Začátek trasy'}</span><i/><strong data-no-translate>{stop?.name??'—'}</strong></div>
   <footer className="v2-cab-session">{footer}</footer>
  </section>;
