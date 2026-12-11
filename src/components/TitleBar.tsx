@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Minus, Square, Copy, X, ChevronDown, Settings } from 'lucide-react';
 
 const primaryPages:{id:PageId;label:string}[]=[
-  {id:'home',label:'Domů'},{id:'servers',label:'Servery'},{id:'map',label:'Mapa'},{id:'dashboard',label:'Palubní PC'}
+  {id:'home',label:'Domů'},{id:'servers',label:'Servery'},{id:'map',label:'Mapa'},{id:'dashboard',label:'Palubní PC'},{id:'dispatch',label:'Výpravní pult'}
 ];
 const morePages:{id:PageId;label:string}[]=[
   {id:'history',label:'Historie a oblíbené'},{id:'categories',label:'Kategorie vlaků'},

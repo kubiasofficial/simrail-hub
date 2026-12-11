@@ -129,7 +129,7 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
     if (typeof patch !== 'object' || patch === null) throw new Error('Neplatná nastavení.');
     return settings.update(patch as never);
   });
-  on('stations:display',(code,name)=>safe('station-display',()=>tracking.getStationDisplay(serverCode(code),str(name,200,'stanice'))));
+  on('stations:display',(code,name,operations)=>safe('station-display',()=>tracking.getStationDisplay(serverCode(code),str(name,200,'stanice'),operations===true)));
   on('stations:board', (code, name) => safe('stations', () => tracking.getStationBoard(serverCode(code),str(name,200,'stanice'))));
   on('stations:list', (code) => safe('stations', async () => {const notes:string[]=[];const data=await tracking.getStations(serverCode(code),notes);if(notes.length)throw Error(notes.join(' '));return data;}));
   on('mobile:start', (code, train) => safe('mobile', () => mobile.start(serverCode(code), trainNumber(train))));

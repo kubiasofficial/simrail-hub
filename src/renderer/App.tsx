@@ -51,10 +51,11 @@ function MainApp() {
       <Localization/><TitleBar /><SteamWelcome/><ReleaseHighlights/><MusicRadioHost/>
       <UpdatePanel compact/><DrivingHost/>
       <div className="flex min-h-0 flex-1">
-        <main data-page={page} className={`min-w-0 flex-1 ${page === 'map' ? 'overflow-hidden' : page==='home'||page==='servers' ? 'overflow-y-auto' : 'overflow-y-auto p-8'}`}>
+        <main data-page={page} className={`min-w-0 flex-1 ${page === 'map' || page === 'dispatch' ? 'overflow-hidden' : page==='home'||page==='servers' ? 'overflow-y-auto' : 'overflow-y-auto p-8'}`}>
           {page === 'home' && <HomePage />}
           {page === 'servers' && <ServersPage />}
-          {page === 'map' && <MapPage />}
+          {page === 'map' && <MapPage key="map" />}
+          {page === 'dispatch' && <MapPage key="dispatch" dispatch />}
           <div hidden={page !== 'dashboard'} className={page==='dashboard'?'page-enter':''}><DashboardPage active={page==='dashboard'}/></div>
           {page === 'dlc' && <DlcPage />}
           {page === 'history' && <HistoryPage />}

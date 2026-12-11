@@ -93,7 +93,7 @@ export interface IpcMap {
   'recordings:render':{args:[import('../services/localAudio').RecordingRequest,boolean];result:Res<Uint8Array|null>};
   'settings:get': { args: []; result: Settings };
   'settings:update': { args: [SettingsPatch]; result: Settings };
-  'stations:display': {args:[string,string];result:Res<import('./stationBoard').StationBoardSnapshot>};
+  'stations:display': {args:[string,string,boolean?];result:Res<import('./stationBoard').StationBoardSnapshot>};
   'stations:board': { args: [string, string]; result: Res<{ number:string; arrival:string|null; departure:string|null; destination:string|null }[]> };
   'stations:list': { args: [string]; result: Res<import('./trains').StationCoord[]> };
   'mobile:start': { args: [string, string]; result: Res<{ urls: string[]; expiresAt: number }> };
