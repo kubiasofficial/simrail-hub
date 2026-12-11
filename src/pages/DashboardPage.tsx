@@ -149,7 +149,7 @@ export function DashboardPage({ standalone = false, active = true, presentation=
     ann.reconcile(m.current??m.next,m.delayKind==='observed'?m.delayMin:null);
     const r = trigger.current.update({ runKey, index: m.rows.find(row=>row.standing)?.index??detail.train.timetableIndex, speedKmh: detail.train.speedKmh, distToNextStopM: m.current?(m.distanceToCurrentStopM??m.distanceToNextStopM):m.distanceToNextStopM, points: detail.timetable?.points ?? [], destination:detail.timetable?.endStation??detail.train.endStation, delayMin: m.delayKind === 'observed' ? m.delayMin : null });
     setDisabled(r.disabled);
-    for (const e of r.events) ann.announce(`${runKey}:${e.key}`, e.kind, { station: e.station, delayMin: e.delayMin, trainNumber:detail.train.number,isFreight:freight,automatic:true });
+    for (const e of r.events) ann.announce(`${runKey}:${e.key}`, e.kind, { station: e.station, delayMin: e.delayMin, trainNumber:detail.train.number,isFreight:freight,automatic:true,gameOverlay:!isDemo });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m, auto, freight]);
 

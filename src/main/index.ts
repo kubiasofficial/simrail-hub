@@ -1,4 +1,7 @@
 import {validRadioCommand,radioSnapshot,EMPTY_RADIO_STATE,type RadioRemoteState} from '../types/radioRemote';
+import {GameNoticeWindow} from './GameNoticeWindow';
+import {gameNotice,GameNoticeHistory} from '../types/gameNotice';
+import type {SettingsService} from '../services/SettingsService';
 import {runtimeIdentity} from './runtimeIdentity';
 import {pathToFileURL} from 'node:url';
 import {appDocument,externalHttps} from '../services/windowSecurity';
@@ -20,6 +23,8 @@ if(process.platform==='win32')app.setAppUserModelId(runtimeIdentity.appId);
 
 const isDev = !app.isPackaged && process.argv.includes('--dev');
 const DEV_URL = 'http://localhost:5173';
+const gameNoticeWindow=new GameNoticeWindow();
+const gameNoticeHistory=new GameNoticeHistory();
 let mainWindow: BrowserWindow | null = null;
 let dashboardWindow:BrowserWindow|null=null;
 const detachedPanels=new Map<'map'|'radio',BrowserWindow>();
@@ -94,7 +99,7 @@ function createWindow(): void {
   secureWindow(mainWindow);
 
   mainWindow.once('ready-to-show', () => { if (!process.argv.includes('--verify-hidden')) mainWindow?.show(); });
-  mainWindow.on('closed', () => { mainWindow = null;for(const panel of detachedPanels.values())if(!panel.isDestroyed())panel.close(); });
+  mainWindow.on('closed', () => { mainWindow = null;gameNoticeWindow.clear();gameNoticeHistory.clear();for(const panel of detachedPanels.values())if(!panel.isDestroyed())panel.close(); });
 
   // Testovací přepínač --hash=page=map otevře rovnou zvolenou stránku (používá se při ověřování vzhledu).
   const startHash = process.argv.find((a) => a.startsWith('--hash='))?.slice(7) ?? '';
@@ -102,7 +107,22 @@ function createWindow(): void {
   else void mainWindow.loadFile(join(__dirname, '../../dist/index.html'), { hash: startHash });
 }
 
-function registerIpc(): void {
+function registerIpc(settings:SettingsService): void {
+  ipcMain.handle('gameNotice:show',async(e,raw:unknown,preview:unknown,key:unknown)=>{
+   if(!senderIsMain(e)||runtimeIdentity.channel!=='test'||process.platform!=='win32')return {ok:false,error:'Oznámení je dostupné v hlavním okně Windows TESTu.'};
+   const input=raw&&typeof raw==='object'?raw as Record<string,unknown>:null;
+   const notice=gameNotice(input?.kind,input?.station,input?.delayMin);
+   if(!notice)return {ok:false,error:'Neplatné oznámení.'};
+   const current=await settings.get();
+   if(!senderIsMain(e))return {ok:false,error:'Hlavní okno není dostupné.'};
+   if(preview!==true&&preview!=='game-test'&&(!current.announcements.gameOverlay||!gameNoticeHistory.accept(key)))return {ok:true,data:false};
+   const shown=await gameNoticeWindow.show(notice,current.animations,preview===true?mainWindow?.getBounds():undefined);
+   return {ok:true,data:shown};
+  });
+  ipcMain.handle('gameNotice:clear',(e)=>{
+   if(!senderIsMain(e))return {ok:false,error:'Hlavní okno není dostupné.'};
+   gameNoticeWindow.clear();return {ok:true,data:null};
+  });
   ipcMain.handle(IPC.appInfo, (e): AppInfo => {
     if (!trustedFrame(e)) throw new Error('Nepovolený odesílatel IPC');
     return { version: app.getVersion(), platform: process.platform, electron: process.versions.electron, channel:runtimeIdentity.channel, buildId:runtimeIdentity.buildId };
@@ -147,8 +167,8 @@ if (!app.requestSingleInstanceLock()) {
     session.defaultSession.webRequest.onBeforeSendHeaders({urls:['https://tile.openstreetmap.org/*']},(details,callback)=>{callback({requestHeaders:{...details.requestHeaders,'User-Agent':'SimRailHub/'+app.getVersion()+' (+https://github.com/kubiasofficial/simrail-hub)'}});});
     session.defaultSession.setPermissionCheckHandler(()=>false);
     session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
-    registerIpc();
     const ctx = createContext();
+    registerIpc(ctx.settings);
     process.on('uncaughtException', (e) => ctx.log.error('main', 'neošetřená výjimka', e));
     process.on('unhandledRejection', (e) => ctx.log.error('main', 'neošetřené odmítnutí', e));
     ctx.log.info('main', `SimRail Hub ${app.getVersion()} spuštěn`);

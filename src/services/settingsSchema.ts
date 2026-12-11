@@ -48,6 +48,7 @@ export function normalizeSettings(raw: unknown): Settings {
     },
     announcements: {
       auto: bool(an.auto, d.announcements.auto),
+      gameOverlay: bool(an.gameOverlay,d.announcements.gameOverlay),
       welcome:bool(an.welcome,true), luggage:bool(an.luggage,true), waiting:bool(an.waiting,true), journeyInfo:bool(an.journeyInfo,true), exit:bool(an.exit,true), seasonal:bool(an.seasonal,true),
       gapSeconds:clamp(an.gapSeconds,10,60,d.announcements.gapSeconds),
       gong: bool(an.gong,d.announcements.gong),

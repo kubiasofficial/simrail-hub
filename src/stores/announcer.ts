@@ -4,6 +4,7 @@ import {holdAudioFocus,releaseAudioFocus,clearAudioFocus,focusedAudio} from './a
 import {voiceForLanguage} from '@/services/voiceCatalog';
 import {SERVICE_ANNOUNCEMENTS,type ServiceAnnouncementId} from '@/services/serviceAnnouncements';
 import { create } from 'zustand';
+import {gameNotice} from '@/types/gameNotice';
 import { AnnouncementQueue } from '@/services/announcementQueue';
 import { buildSegments, spokenName, type AnnKind, type Segment, type PronEntry, type TemplateOverrides } from '@/services/announcements';
 import { useSettings } from './settings';
@@ -14,7 +15,7 @@ interface AnnouncerState {
   pending: number; playing: boolean; nextAllowedAt:number; lastText: string | null; lastError: string | null;
   pron: PronEntry[]; templates: TemplateOverrides;
   reloadContent: () => Promise<void>;
-  announce: (key: string, kind: AnnKind, params: { station?: string | null; delayMin?: number;trainNumber?:string;isFreight?:boolean;automatic?:boolean }) => boolean;
+  announce: (key: string, kind: AnnKind, params: { station?: string | null; delayMin?: number;trainNumber?:string;isFreight?:boolean;automatic?:boolean;gameOverlay?:boolean }) => boolean;
   automaticService:(key:string,ids:ServiceAnnouncementId[],valid:()=>boolean,complete:()=>void,welcome?:WelcomeRoute,holiday?:Holiday|null,priority?:AnnKind)=>boolean;
   announceService:(key:string,id:ServiceAnnouncementId,isFreight:boolean)=>boolean;
   lastSource:'recorded'|'tts'|null;
@@ -84,7 +85,7 @@ export const useAnnouncer = create<AnnouncerState>((set, get) => {
     try { await playSegment(seg); set({ lastError: null }); }
     catch (e) { if((e as Error).name!=='AbortError')set({ lastError: (e as Error).message }); throw e; }
     finally { set({ playing:false }); }
-  }, Date.now, (pending) => set({ pending }),{gapMs:()=>useSettings.getState().settings.announcements.gapSeconds*1000,onCooldown:nextAllowedAt=>set({nextAllowedAt}),before:async item=>{holdAudioFocus(item.key);await frame(item.channel,false);},after:item=>frame(item.channel,true),finished:item=>releaseAudioFocus(item.key)});
+  }, Date.now, (pending) => set({ pending }),{gapMs:()=>useSettings.getState().settings.announcements.gapSeconds*1000,onCooldown:nextAllowedAt=>set({nextAllowedAt}),before:async item=>{holdAudioFocus(item.key);if(item.notice&&useSettings.getState().settings.announcements.gameOverlay)void api().call('gameNotice:show',item.notice,false,item.key).catch(()=>undefined);await frame(item.channel,false);},after:item=>frame(item.channel,true),finished:item=>releaseAudioFocus(item.key)});
   return {
     suspendPassengers:()=>queue.discard(item=>item.channel!=='dispatcher'&&!!item.automatic),
     radio:(key,text,valid)=>queue.enqueue({key,kind:'delay',channel:'dispatcher',automatic:true,valid,segments:[{lang:'cs',text:spokenName(text,'cs',get().pron),radio:true}]}),
@@ -106,7 +107,7 @@ export const useAnnouncer = create<AnnouncerState>((set, get) => {
       if(segments[0])segments[0].intro=true;
       for(const segment of segments)if(segment.lang==='cs')segment.recording={kind,station:params.station??null,trainNumber:params.trainNumber??null,isFreight:false,delayMin:params.delayMin,holiday:useSettings.getState().settings.announcements.seasonal?announcementHoliday(Date.now()):null};
       if(!params.automatic)get().stop();
-      return queue.enqueue({ key, kind, segments,automatic:!!params.automatic,station:params.station });
+      return queue.enqueue({ key, kind, segments,automatic:!!params.automatic,station:params.station,notice:params.automatic&&params.gameOverlay?gameNotice(kind,params.station,params.delayMin)??undefined:undefined });
     },
     automaticService:(key,ids,valid,complete,welcome,holiday,priority='delay')=>{
       if(!useSettings.getState().settings.announcements.recorded||!valid())return false;
@@ -120,6 +121,6 @@ export const useAnnouncer = create<AnnouncerState>((set, get) => {
     },
     speakText: async (seg) => {get().stop();return focusedAudio(async()=>{set({ lastText: seg.text }); try {const generation=playbackGeneration;await frame(undefined,false);if(generation===playbackGeneration){await playSegment(seg);if(generation===playbackGeneration)await frame(undefined,true);}set({ lastError: null }); } catch (e) { if((e as Error).name!=='AbortError')set({ lastError: (e as Error).message }); } });},
     speakGong: async()=>{get().stop();return focusedAudio(async()=>{const generation=playbackGeneration;try{const r=await api().call('audio:gong');if(generation!==playbackGeneration)throw new DOMException('Přehrávání zastaveno','AbortError');if(!r.ok)throw Error(r.error);await playBytes(r.data,useSettings.getState().settings.announcements.gongVolume);set({lastError:null});}catch(e){if((e as Error).name!=='AbortError')set({lastError:(e as Error).message});}});},
-    stop: () => { clearAudioFocus();playbackGeneration++;queue.clear();cancelCurrent?.();current?.pause();speechSynthesis.cancel();set({playing:false}); }
+    stop: () => { if(useSettings.getState().settings.announcements.gameOverlay)void api().call('gameNotice:clear').catch(()=>undefined);clearAudioFocus();playbackGeneration++;queue.clear();cancelCurrent?.();current?.pause();speechSynthesis.cancel();set({playing:false}); }
   };
 });

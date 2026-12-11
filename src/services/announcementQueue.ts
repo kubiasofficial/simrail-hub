@@ -1,5 +1,5 @@
 import type {AnnKind,Segment} from './announcements';
-export interface QueueItem {key:string;kind:AnnKind;segments:Segment[];enqueuedAt:number;automatic?:boolean;station?:string|null;channel?:'passenger'|'dispatcher';valid?:()=>boolean;service?:boolean;onComplete?:()=>void}
+export interface QueueItem {key:string;kind:AnnKind;segments:Segment[];enqueuedAt:number;automatic?:boolean;notice?:import('../types/gameNotice').GameNotice;station?:string|null;channel?:'passenger'|'dispatcher';valid?:()=>boolean;service?:boolean;onComplete?:()=>void}
 const PRIORITY:Record<AnnKind,number>={terminal:0,arrived:1,approaching:2,'next-station':3,delay:4};
 const MAX_AGE_MS:Partial<Record<AnnKind,number>>={approaching:60000,'next-station':120000,delay:120000};
 interface QueueOptions {gapMs?:()=>number;onCooldown?:(until:number)=>void;before?:(item:QueueItem)=>Promise<void>;after?:(item:QueueItem)=>Promise<void>;finished?:(item:QueueItem)=>void}

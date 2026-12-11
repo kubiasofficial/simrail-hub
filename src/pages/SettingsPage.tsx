@@ -1,5 +1,6 @@
+import type {GameNotice} from '@/types/gameNotice';
 import {APP_LOCALES,LANGUAGE_NAMES,type AppLocale} from '@/types/locale';
-import { useEffect, useState, useCallback, createContext, useContext, type ReactNode } from 'react';
+import { useEffect, useState, useRef, useCallback, createContext, useContext, type ReactNode } from 'react';
 import { Download, FileDown, FolderSearch, Loader2, RefreshCw, Trash2, Volume2, Undo2 } from 'lucide-react';
 import { useSettings } from '@/stores/settings';
 import { useGame } from '@/stores/game';
@@ -31,6 +32,25 @@ export function SettingsPage() {
   const servers = useServers();
   const ann = useAnnouncer();
   const api = window.simrailHub!;
+  const [gameOverlayAvailable,setGameOverlayAvailable]=useState(false);
+  const [gameNoticeTest,setGameNoticeTest]=useState<{status:string;busy:boolean}|null>(null);
+  const gameNoticeTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  useEffect(()=>{
+    let mounted=true;
+    void api.getAppInfo().then(info=>{if(mounted)setGameOverlayAvailable(info.channel==='test'&&info.platform==='win32');}).catch(()=>undefined);
+    return()=>{mounted=false;if(gameNoticeTimer.current)clearTimeout(gameNoticeTimer.current);};
+  },[api]);
+  const previewNotice=(notice:GameNotice)=>{void api.call('gameNotice:show',notice,true).catch(()=>undefined);};
+  const testNoticeInGame=()=>{
+    setGameNoticeTest({status:'Přepni se do SimRailu. Za 5 sekund se zobrazí zkušební proužek.',busy:true});
+    gameNoticeTimer.current=setTimeout(async()=>{
+      gameNoticeTimer.current=null;
+      try{
+        const result=await api.call('gameNotice:show',{kind:'next-station',station:'Katowice'},'game-test');
+        setGameNoticeTest({status:result.ok&&result.data?'Hub zobrazil zkušební proužek.':'SimRail nebyl v popředí nebo se okno nepodařilo zobrazit.',busy:false});
+      }catch{setGameNoticeTest({status:'Zkoušku se nepodařilo spustit.',busy:false});}
+    },5000);
+  };
   const [tts, setTts] = useState<TtsStatusDto | null>(null);
   const [ttsMsg, setTtsMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [progress, setProgress] = useState<TtsProgressDto | null>(null);
@@ -113,6 +133,21 @@ export function SettingsPage() {
         <Row label="Čekání na odjezd" hint="Po 5 minutách souvislého stání před návěstí Stůj; mimo potvrzenou PH zastávku naváže Nevystupujte."><input type="checkbox" checked={s.announcements.waiting} onChange={e=>void update({announcements:{waiting:e.target.checked}})}/></Row>
         <Row label="Mezera mezi automatickými hlášeními" hint="Od konce hlášení do začátku dalšího. Omluva od 5 minut potvrzeného zpoždění, opakování nejdříve po 15 minutách."><select className={field} value={s.announcements.gapSeconds} onChange={e=>void update({announcements:{gapSeconds:Number(e.target.value)}})}>{[10,15,20,30,45,60].map(n=><option key={n} value={n}>{n} s</option>)}</select></Row>
         <Row label="Automatická hlášení" hint="Podle jízdního řádu, polohy a rychlosti"><input type="checkbox" checked={s.announcements.auto} onChange={(e) => void update({ announcements: { auto: e.target.checked } })} /></Row>
+        {gameOverlayAvailable&&<>
+          <Row label="Oznámení nad hrou" hint="Příští zastávka a zpoždění při automatickém hlášení. Určeno pro SimRail v bezrámečkovém režimu.">
+            <input aria-label="Oznámení nad hrou" type="checkbox" checked={s.announcements.gameOverlay} onChange={event=>{
+              const enabled=event.target.checked;
+              void update({announcements:{gameOverlay:enabled}});
+              if(!enabled)void api.call('gameNotice:clear').catch(()=>undefined);
+            }}/>
+          </Row>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={btn} onClick={()=>previewNotice({kind:'next-station',station:'Katowice'})}>Náhled příští zastávky</button>
+            <button type="button" className={btn} onClick={()=>previewNotice({kind:'delay',delayMin:6})}>Náhled zpoždění</button>
+            <button type="button" className={btn} disabled={gameNoticeTest?.busy} onClick={testNoticeInGame}>Vyzkoušet nad SimRailem</button>
+          </div>
+          {gameNoticeTest&&<p role="status" className="text-sm text-slate-300">{gameNoticeTest.status}</p>}
+        </>}
         <Row label="Jazyk hlášení"><select className={field} value={s.announcements.language} onChange={(e) => void update({ announcements: { language: e.target.value as 'cs' | 'pl' | 'cs-pl' } })}><option value="cs">Česky</option><option value="pl">Polsky</option><option value="cs-pl">Česky + polsky</option></select></Row>
         <Row label="Hlasový engine" hint="Piper = offline, přirozenější; systémový hlas = bez stahování, jen pokud je ve Windows český hlas">
           <select className={field} value={s.announcements.engine} onChange={(e) => void update({ announcements: { engine: e.target.value as 'piper' | 'system' } })}><option value="piper">Piper TTS (offline)</option><option value="system">Systémový hlas</option></select>

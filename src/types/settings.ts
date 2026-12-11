@@ -23,6 +23,7 @@ export interface Settings {
   map: { overviewVersion:1; basemap: 'osm' | 'osm-dark' | 'light'; railwayOverlay: boolean; followSelected: boolean; sneakPeek:boolean; markerSize: 'small'|'medium'|'large'; clustering:boolean; pcOverlapGrouping:boolean; showTrains:boolean; showStations:boolean; filters:TrainFilter };
   announcements: {
     auto: boolean;
+    gameOverlay: boolean;
     welcome:boolean; luggage:boolean; waiting:boolean; journeyInfo:boolean; exit:boolean; seasonal:boolean;
     gapSeconds:number;
     gong: boolean;
@@ -56,7 +57,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dataRefreshSeconds: 30,
   selectedServer: null,
   map: { overviewVersion:1,basemap: 'osm-dark', railwayOverlay: true, followSelected: false, sneakPeek:false, markerSize:'medium', clustering:false, pcOverlapGrouping:true, showTrains:true, showStations:true, filters:{category:'all',driver:'all',origin:'',destination:'',favoritesOnly:false} },
-  announcements: { auto: true, welcome:true, luggage:true, waiting:true, journeyInfo:true, exit:true, seasonal:true, gapSeconds:30, gong:true, gongEnd:true, gongVolume:0.8, recorded:true, language: 'cs', engine: 'piper', voiceId: 'cs_CZ-jirka-medium', volume: 0.8, rate: 1 },
+  announcements: { auto: true, gameOverlay:false, welcome:true, luggage:true, waiting:true, journeyInfo:true, exit:true, seasonal:true, gapSeconds:30, gong:true, gongEnd:true, gongVolume:0.8, recorded:true, language: 'cs', engine: 'piper', voiceId: 'cs_CZ-jirka-medium', volume: 0.8, rate: 1 },
   dispatcher:{enabled:true,audio:false,rangeKm:5,verbosity:'normal',volume:0.8,radioVolume:0.65},
   updates: { repo: 'kubiasofficial/simrail-hub' },
   onboarding: { dismissed: false }
