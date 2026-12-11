@@ -9,6 +9,16 @@ import { compareVersions, UpdateService } from '../src/services/UpdateService';
 import { tmp } from './helpers';
 
 describe('Nastavení (SQLite)', () => {
+  it('pro chybějící volby zapne automatiku a respektuje samostatné uložené vypnutí', () => {
+    const defaults = normalizeSettings({});
+    expect(defaults.announcements.auto).toBe(true);
+    expect(defaults.dispatcher.enabled).toBe(true);
+    const legacy = normalizeSettings({ announcements: { auto: false }, dispatcher: { enabled: false } });
+    expect(legacy.announcements.auto).toBe(false);
+    expect(legacy.dispatcher.enabled).toBe(false);
+    expect(applyPatch(defaults, { announcements: { auto: false } }).dispatcher.enabled).toBe(true);
+    expect(applyPatch(defaults, { dispatcher: { enabled: false } }).announcements.auto).toBe(true);
+  });
   it('přežije restart (nová instance nad stejným souborem)', async () => {
     const f = join(await tmp(), 'hub.db');
     const a = new Database(f);

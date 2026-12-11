@@ -12,7 +12,7 @@ it('skips invalid queued radio messages and no outro sounds after stop',async()=
 });
 it('generates bounded original radio cues locally and migrates separate volume settings',()=>{
  for(const closing of [true,false]){const sound=radioSamples(closing);expect(sound.length).toBeGreaterThan(10000);expect(sound.every(x=>Number.isFinite(x)&&Math.abs(x)<=1)).toBe(true);expect(decodeWav(encodeWav(sound)).length).toBe(sound.length);expect(sound).toEqual(radioSamples(closing));}
- expect(gongSamples().length).toBe(60000);expect(normalizeSettings({announcements:{gong:false}}).announcements.gongEnd).toBe(false);const s=normalizeSettings({announcements:{volume:.25},dispatcher:{rangeKm:999,volume:50,radioVolume:-2}});expect(s.announcements.volume).toBe(.25);expect(s.announcements.gongVolume).toBe(.25);expect(s.announcements.gongEnd).toBe(true);expect(s.dispatcher).toMatchObject({enabled:false,audio:false,rangeKm:5,volume:1,radioVolume:0});
+ expect(gongSamples().length).toBe(60000);expect(normalizeSettings({announcements:{gong:false}}).announcements.gongEnd).toBe(false);const s=normalizeSettings({announcements:{volume:.25},dispatcher:{rangeKm:999,volume:50,radioVolume:-2}});expect(s.announcements.volume).toBe(.25);expect(s.announcements.gongVolume).toBe(.25);expect(s.announcements.gongEnd).toBe(true);expect(s.dispatcher).toMatchObject({enabled:true,audio:false,rangeKm:5,volume:1,radioVolume:0});
 });
 
 it('has strong narrow-band acknowledgement tones and only brief quieter squelch at the edges',()=>{
