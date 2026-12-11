@@ -10,7 +10,7 @@ import {SneakPeekDetail} from '@/components/SneakPeekDetail';
 import type {SneakPeekRoute} from '@/types/sneakPeek';
 import {useDispatcherState} from '@/stores/dispatcher';
 import {useTrafficPulse} from '@/hooks/useTrafficPulse';
-import {Star,UserRound} from 'lucide-react';
+import {BookOpen,Star,UserRound} from 'lucide-react';
 import {TrainFilters} from '@/components/TrainFilters';
 import {useJourneyLibrary} from '@/stores/journeyLibrary';
 import {EMPTY_FILTER,filterTrains,type TrainFilter} from '@/services/trainFilters';
@@ -118,6 +118,7 @@ export function MapPage({dispatch=false}:{dispatch?:boolean}){
    <p>Server {server?.toUpperCase()??'—'}</p>
   </div>
   <div className="dispatch-header-actions">
+   <button type="button" className="dispatch-guide-link" onClick={()=>useNavigation.getState().setPage('categories')}><BookOpen size={15}/>Kategorie vlaků</button>
    <DispatchRadio/>
    <DispatchStationDuty station={demoOn?null:station?.name??null} server={server}/>
   </div>
