@@ -1,6 +1,6 @@
 export const DISPATCH_TRAIN_DIAMETER=18;
 
-interface TrainPoint {id:string;x:number;y:number}
+interface TrainPoint {id:string;x:number;y:number;priority?:number}
 
 export function dispatchTrainOffsets(points:TrainPoint[],scale:number){
  const anchors:TrainPoint[]=[],overlapping:TrainPoint[]=[];
@@ -10,7 +10,7 @@ export function dispatchTrainOffsets(points:TrainPoint[],scale:number){
  const fits=(x:number,y:number,spacing:number)=>anchors.every(p=>(p.x-x)**2+(p.y-y)**2>=spacing**2);
 
  // Keep a 10 px target at each original centre even when the edges overlap.
- for(const p of [...points].sort((a,b)=>a.id.localeCompare(b.id))){
+ for(const p of [...points].sort((a,b)=>(b.priority??0)-(a.priority??0)||a.id.localeCompare(b.id))){
   if(fits(p.x,p.y,clickSpacing))anchors.push(p);
   else overlapping.push(p);
  }

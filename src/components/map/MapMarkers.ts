@@ -1,6 +1,7 @@
 import {layoutMapLabels,type MapLabelPlacement} from '@/services/mapLabelLayout';
 import {PC_REGIONAL_ZOOM,mapLabelOverlaps,pcStationRank,type MapLabelRect} from '@/services/pcMapLayout';
 import {DISPATCH_TRAIN_DIAMETER,dispatchTrainOffsets} from '@/services/dispatchTrainLayout';
+import {NetworkTrainSelection} from '@/services/networkTrainSelection';
 import {trainCategory} from '@/services/trainCategory';
 import {canAnimateOnRail,canInterpolate,dispatcherStatus,isMapFeedFresh} from '@/services/mapPresentation';
 import L from 'leaflet';
@@ -12,7 +13,7 @@ const stationSvg='<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 24h22M
 const personSvg='<svg class="marker-person" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1Z"/></svg>';
 const stationSize=(station:StationCoord)=>dispatcherStatus(station)==='occupied'?30:24;
 interface Entry {marker:L.Marker;root:HTMLElement;signature:string;click:()=>void;train?:Train;preview?:boolean;fresh?:boolean;from?:L.LatLng;to?:L.LatLng;start?:number;duration?:number}
-export interface MapMarkerOptions {pcOverlap?:boolean;dispatch?:boolean;inlinePeople?:boolean;ownTrain?:string|null;railGeometry?:[number,number][][];train:string|null;station:string|null;trains:boolean;stations:boolean;routeStops?:Set<string>;clustering?:boolean;markerSize?:'small'|'medium'|'large';fetchedAt?:number;vehiclePreview?:boolean;fresh?:boolean;animate?:boolean}
+export interface MapMarkerOptions {pcOverlap?:boolean;dispatch?:boolean;pcNetwork?:boolean;inlinePeople?:boolean;ownTrain?:string|null;railGeometry?:[number,number][][];train:string|null;station:string|null;trains:boolean;stations:boolean;routeStops?:Set<string>;clustering?:boolean;markerSize?:'small'|'medium'|'large';fetchedAt?:number;vehiclePreview?:boolean;fresh?:boolean;animate?:boolean}
 interface PcGroup {
  key: string;
  trains: Train[];
@@ -21,6 +22,7 @@ interface PcGroup {
 }
 interface Position {train:Train;at:number;bearing:number|null}
 export class MapMarkers {
+ private readonly networkSelection=new NetworkTrainSelection();
  private groupLinks=new Set<string>();
  private groupZoom=-1;
  private pcLabelZoom=-1;
@@ -175,11 +177,30 @@ export class MapMarkers {
   this.moving=animate;if(!animate)this.stopMotion();if(this.staleTimer)clearTimeout(this.staleTimer);if(fresh)this.staleTimer=setTimeout(()=>{this.moving=false;this.stopMotion();for(const e of this.entries.values()){e.root.classList.add('data-stale');e.signature='';}},Math.max(0,15001-(Date.now()-stamp)));
   const zoom=this.map.getZoom(),bounds=this.map.getBounds().pad(.18),live=new Set<string>(),labelRects:{x:number;y:number;w:number;h:number}[]=[];
   const pcOverview=!!o.pcOverlap&&!o.dispatch&&zoom<PC_REGIONAL_ZOOM;
+  const individual=!!(o.dispatch||o.pcNetwork);
   const previousLabels=zoom===this.pcLabelZoom?this.pcVisibleLabels:new Set<string>();
   const visibleLabels=new Set<string>();
   const reserve=(x:number,y:number,text:string,force=false)=>{const r={x:x-Math.min(180,text.length*6+12)/2,y:y-10,w:Math.min(180,text.length*6+12),h:21};if(!force&&labelRects.some(a=>a.x<r.x+r.w&&a.x+a.w>r.x&&a.y<r.y+r.h&&a.y+a.h>r.y))return false;labelRects.push(r);return true;};
-  const visible=trains.filter(t=>bounds.contains([t.lat,t.lon])),screenPoints=new Map(visible.map(t=>[t.number,this.map.latLngToContainerPoint([t.lat,t.lon])])),pixels=o.trains?[...screenPoints.values()]:[];
   const identity=(t:Train)=>t.serverCode+':'+(t.runId??'')+':'+t.id+':'+t.number;
+  const priority=(t:Train)=>t.number===o.train?2:o.pcOverlap&&t.number===o.ownTrain?1:0;
+  const inView=trains.filter(t=>bounds.contains([t.lat,t.lon]));
+  const screenPoints=new Map(inView.map(t=>[t.number,this.map.latLngToContainerPoint([t.lat,t.lon])]));
+  const pixels=o.trains?[...screenPoints.values()]:[];
+  const scale=o.markerSize==='small'?.82:o.markerSize==='large'?1.2:1;
+  const pointFor=(t:Train)=>{
+   const {x,y}=screenPoints.get(t.number)!;
+   return {id:t.number,x,y,priority:o.pcNetwork?priority(t):0};
+  };
+  let visible=inView;
+  if(o.pcNetwork&&pcOverview&&o.trains){
+   const sample=this.networkSelection.select(trains.map(t=>{
+    const {x,y}=this.map.project([t.lat,t.lon],zoom);
+    return {id:identity(t),x,y};
+   }),zoom);
+   const protectedPoints=inView.filter(t=>priority(t)>0).map(pointFor);
+   visible=inView.filter(t=>priority(t)>0||sample.has(identity(t))&&protectedPoints.every(p=>
+    screenPoints.get(t.number)!.distanceTo([p.x,p.y])>=DISPATCH_TRAIN_DIAMETER*scale));
+  }
   // Observe every confirmed snapshot, including clustered/off-screen trains. Rendering never changes source data.
   const bearings=new Map<string,number|null>(),interpolate=new Map<string,boolean>();
   for(const t of trains){const key=identity(t),old=this.positions.get(key);let bearing=old?.bearing??null;const changed=!old||stamp>old.at;if(changed){const valid=!!old&&canInterpolate(old.train,t,stamp-old.at);interpolate.set(key,valid&&t.number===o.train&&canAnimateOnRail(old!.train,t,o.railGeometry??[]));if(valid)bearing=bearingDeg(old!.train.lat,old!.train.lon,t.lat,t.lon);else if(o.pcOverlap||!old||t.speedKmh===null||t.speedKmh<=1||stamp-old.at>15000||Math.abs(t.lat-old.train.lat)>.01||Math.abs(t.lon-old.train.lon)>.01)bearing=null;this.positions.set(key,{train:{...t},at:stamp,bearing});}bearings.set(key,bearing);}
@@ -188,19 +209,17 @@ export class MapMarkers {
   if(layoutKey!==this.layoutKey){this.layoutKey=layoutKey;this.placements=o.clustering===false?layoutMapLabels(visible.map(t=>{const p=screenPoints.get(t.number)!;return {id:t.number,x:p.x,y:p.y,selected:t.number===o.train};}),o.markerSize):new Map();this.nearby.clear();for(const t of visible)if(this.placements.get(t.number)?.crowded){const p=screenPoints.get(t.number)!;this.nearby.set(t.number,visible.filter(a=>{const q=screenPoints.get(a.number)!;return Math.hypot(q.x-p.x,q.y-p.y)<100;}));}}
   }
   const groups=new Map<string,Train[]>();if(o.trains&&!o.pcOverlap)for(const t of visible){const p=this.map.project([t.lat,t.lon]),key=o.clustering!==false&&zoom<11&&o.train!==t.number?'cluster:'+Math.floor(p.x/42)+':'+Math.floor(p.y/42):'train:'+identity(t);const group=groups.get(key);if(group)group.push(t);else groups.set(key,[t]);}
-  const scale=o.markerSize==='small'?.82:o.markerSize==='large'?1.2:1;
-  const dispatchOffsets=o.dispatch&&o.trains?dispatchTrainOffsets(visible.map(t=>{
-   const {x,y}=screenPoints.get(t.number)!;
-   return {id:t.number,x,y};
-  }),scale):null;
+  const individualOffsets=individual&&o.trains?dispatchTrainOffsets(
+   (o.pcNetwork&&pcOverview?visible.filter(t=>priority(t)>0):visible).map(pointFor),scale
+  ):null;
   const entries:PcGroup[]=o.pcOverlap
-   ?!o.trains?[]:dispatchOffsets?visible.map(t=>{
-    const offset=dispatchOffsets.get(t.number);
+   ?!o.trains?[]:individualOffsets?visible.map(t=>{
+    const offset=individualOffsets.get(t.number);
     return {key:identity(t),trains:[t],offset:offset?L.point(offset.dx,offset.dy):undefined};
    }):this.pcGroups(visible,screenPoints,o)
    :[...groups].map(([key,trains])=>({key,trains}));
   const displayPoint=(t:Train)=>{
-   const p=screenPoints.get(t.number)!,offset=dispatchOffsets?.get(t.number);
+   const p=screenPoints.get(t.number)!,offset=individualOffsets?.get(t.number);
    return offset?p.add([offset.dx,offset.dy]):p;
   };
   const iconRects=entries.map(g=>{
@@ -208,7 +227,7 @@ export class MapMarkers {
    const cluster=g.trains.length>1||!!g.protectedTrain;
    const protectedMarker=!!g.protectedTrain||g.trains[0].number===o.train||g.trains[0].number===o.ownTrain;
    const radius=cluster?(g.protectedTrain?13:16)
-    :(o.dispatch?DISPATCH_TRAIN_DIAMETER/2+(protectedMarker?7:1):pcOverview&&!protectedMarker?12:15)*scale;
+    :(individual?DISPATCH_TRAIN_DIAMETER/2+(protectedMarker?7:1):pcOverview&&!protectedMarker?12:15)*scale;
    return {x:p.x-radius,y:p.y-radius,w:2*radius,h:2*radius};
   });
   const collides=(r:MapLabelRect)=>iconRects.some(a=>mapLabelOverlaps(a,r))||labelRects.some(a=>mapLabelOverlaps(a,r));
@@ -236,7 +255,7 @@ export class MapMarkers {
   };
   const dispatchLabelOffsets=new Map<string,[number,number]>();
   const dispatchLabelObstacles:MapLabelRect[]=[];
-  if(o.dispatch){
+  if(individual){
    const container=this.map.getContainer(),origin=container.getBoundingClientRect();
    const surface=container.closest('.live-map');
    for(const node of surface?.querySelectorAll('.live-map-toolbar,.map-display-summary,.leaflet-control-zoom')??[]){
@@ -246,7 +265,7 @@ export class MapMarkers {
   }
   const placeDispatchNumber=(number:string,rect:MapLabelRect,gap:number,force:boolean)=>{
    const side=rect.w/2+19,size=this.map.getSize();
-   const choices:[number,number][]=[[0,0],[side,28],[-side,28],[0,56],[side,10],[-side,10]];
+   const choices:[number,number][]=o.pcNetwork&&!force?[[0,0]]:[[0,0],[side,28],[-side,28],[0,56],[side,10],[-side,10]];
    const offset=choices.find(([dx,dy])=>{
     const candidate={x:rect.x+dx-gap,y:rect.y+dy-gap,w:rect.w+2*gap,h:rect.h+2*gap};
     return candidate.x>=0&&candidate.y>=0&&candidate.x+candidate.w<=size.x&&candidate.y+candidate.h<=size.y
@@ -259,10 +278,10 @@ export class MapMarkers {
   };
   if(o.pcOverlap){
    const protectedTrains=visible.filter(t=>o.trains&&(t.number===o.train||t.number===o.ownTrain));
-   if(o.dispatch)protectedTrains.sort((a,b)=>Number(b.number===o.train)-Number(a.number===o.train));
+   if(individual)protectedTrains.sort((a,b)=>Number(b.number===o.train)-Number(a.number===o.train));
    for(const t of protectedTrains){
     const rect=numberRect(displayPoint(t),t.number);
-    if(o.dispatch)placeDispatchNumber(t.number,rect,0,true);
+    if(individual)placeDispatchNumber(t.number,rect,0,true);
     else labelRects.push(rect);
    }
    placeStationLabels(true);
@@ -278,11 +297,11 @@ export class MapMarkers {
     if(hovered)this.hover?.setLatLng([hovered.lat,hovered.lon]);
    }
   }
-  const priority=(t:Train)=>t.number===o.train?2:o.pcOverlap&&t.number===o.ownTrain?1:0;
   const wasLabeled=(g:PcGroup)=>g.trains.length===1&&previousLabels.has(identity(g.trains[0]));
   // Keep the readable numbers ahead of new candidates at the same zoom.
   entries.sort((a,b)=>Number(!!b.protectedTrain)-Number(!!a.protectedTrain)||priority(b.trains[0])-priority(a.trains[0])||
-   (o.pcOverlap?Number(wasLabeled(b))-Number(wasLabeled(a)):0));
+   (o.pcOverlap?Number(wasLabeled(b))-Number(wasLabeled(a)):0)||
+   (o.pcNetwork?identity(a.trains[0]).localeCompare(identity(b.trains[0])):0));
   for(const item of entries){
    const {key:groupKey,trains:group,protectedTrain,offset}=item;
    const t=group[0],cluster=group.length>1||!!protectedTrain,key=cluster?groupKey:'train:'+identity(t);
@@ -311,7 +330,7 @@ export class MapMarkers {
    }
    e.train=t;e.preview=!!o.vehiclePreview;e.fresh=fresh;
    const selected=priority(t)>0,category=trainCategory(t),bearing=bearings.get(identity(t))??null,p=displayPoint(t);
-   const size=o.markerSize??'medium',placement=o.pcOverlap?{dx:o.dispatch?offset?.x??0:0,dy:o.dispatch?offset?.y??0:0,crowded:false}:this.placements.get(t.number)??{dx:0,dy:0,crowded:false};
+   const size=o.markerSize??'medium',placement=o.pcOverlap?{dx:individual?offset?.x??0:0,dy:individual?offset?.y??0:0,crowded:false}:this.placements.get(t.number)??{dx:0,dy:0,crowded:false};
    const compactOverview=pcOverview&&!selected;
    const botLabel=!o.pcOverlap;
    let label:boolean;
@@ -320,8 +339,8 @@ export class MapMarkers {
     // New labels need a little room to appear. Existing labels only need to still fit.
     const gap=previousLabels.size&&!previousLabels.has(identity(t))?3:0;
     const candidate={x:rect.x-gap,y:rect.y-gap,w:rect.w+2*gap,h:rect.h+2*gap};
-    label=selected||(o.dispatch?placeDispatchNumber(t.number,rect,gap,false):!pcOverview&&!collides(candidate));
-    if(label){if(!selected&&!o.dispatch)labelRects.push(rect);visibleLabels.add(identity(t));}
+    label=selected||(individual?placeDispatchNumber(t.number,rect,gap,false):!pcOverview&&!collides(candidate));
+    if(label){if(!selected&&!individual)labelRects.push(rect);visibleLabels.add(identity(t));}
     const z=selected?1050:500;
     if(e.marker.options.zIndexOffset!==z)e.marker.setZIndexOffset(z);
    }else{
@@ -332,11 +351,12 @@ export class MapMarkers {
    const signature=[labelX,labelY,t.type,selected,t.avatarUrl,label,bearing,category.key,!!o.train,size,fresh,botLabel,o.pcOverlap,compactOverview,placement.dx,placement.dy,placement.crowded].join('|');
    if(signature!==e.signature){
     if(!r.querySelector('.train-body')){const body=document.createElement('span');body.className='train-body';body.innerHTML=trainSvg;r.append(body);const dir=document.createElement('span');dir.className='train-direction';dir.innerHTML='<span class="ahead-arrow"></span>';r.append(dir);}
-    if(o.dispatch){
+    if(individual){
      e.marker.getElement()?.setAttribute('aria-label','Vlak '+t.number);
      r.style.setProperty('--dispatch-train-diameter',DISPATCH_TRAIN_DIAMETER+'px');
-     r.style.setProperty('--dispatch-label-x',labelX/scale+'px');
-     r.style.setProperty('--dispatch-label-y',labelY/scale+'px');
+     const labelScale=o.pcNetwork&&compactOverview?scale*.76:scale;
+     r.style.setProperty('--dispatch-label-x',labelX/labelScale+'px');
+     r.style.setProperty('--dispatch-label-y',labelY/labelScale+'px');
     }
     r.className='rail-train variant-a compact-train'+(o.pcOverlap?' pc-positioned':'')+(compactOverview?' pc-overview-train':'')+(!botLabel?' hide-bot':'')+(o.train&&!selected?' is-muted':'')+(t.type==='user'?' player':t.type==='bot'?' ai':' driver-unknown')+(selected?' chosen':'')+(!fresh?' data-stale':'');r.style.setProperty('--train-dx',placement.dx+'px');r.style.setProperty('--train-dy',placement.dy+'px');r.style.setProperty('--train-leader',Math.hypot(placement.dx,placement.dy)+'px');r.style.setProperty('--train-angle',Math.atan2(-placement.dy,-placement.dx)*180/Math.PI+'deg');r.dataset.offset=String(!!placement.dx||!!placement.dy);r.dataset.crowded=String(placement.crowded);this.label(r,'train-dense', '⋯',placement.crowded);r.dataset.category=category.key;r.dataset.size=size;r.style.setProperty('--category-color',category.color);r.title='Vlak '+t.number+' · '+category.label+' · '+(t.type==='user'?'Hráč':t.type==='bot'?(o.pcOverlap?'BOT / AI':'AI'):'Řízení neznámé');
     const direction=r.querySelector<HTMLElement>('.train-direction')!;direction.hidden=bearing===null||!fresh||t.speedKmh===null||t.speedKmh<=1;direction.style.transform='rotate('+(bearing??0)+'deg)';if(o.inlinePeople){
@@ -363,5 +383,5 @@ export class MapMarkers {
   if(animate&&!this.raf&&[...this.entries.values()].some(e=>e.to))this.raf=requestAnimationFrame(this.frame);
  }
  diagnostics(){return {...this.operations,active:this.entries.size};}
- clear(){this.groupPopup?.remove();this.clearHighlight();this.groupLinks.clear();this.groupAnchors.clear();this.pcVisibleLabels.clear();this.pcLabelZoom=-1;this.layoutKey='';this.placements.clear();this.nearby.clear();this.stopMotion();if(this.staleTimer)clearTimeout(this.staleTimer);this.staleTimer=null;for(const e of this.entries.values())e.marker.remove();this.entries.clear();this.positions.clear();}
+ clear(){this.networkSelection.clear();this.groupPopup?.remove();this.clearHighlight();this.groupLinks.clear();this.groupAnchors.clear();this.pcVisibleLabels.clear();this.pcLabelZoom=-1;this.layoutKey='';this.placements.clear();this.nearby.clear();this.stopMotion();if(this.staleTimer)clearTimeout(this.staleTimer);this.staleTimer=null;for(const e of this.entries.values())e.marker.remove();this.entries.clear();this.positions.clear();}
 }
