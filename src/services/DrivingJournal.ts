@@ -1,23 +1,23 @@
 import {originDescription} from './takeoverOrigin';
 import {randomUUID} from 'node:crypto';
 import type {Database} from './Database';
-import type {DiscordPayload,DriveSession,SharedShift,DeliverySummary,DrivingStatus} from '../types/driving';
+import type {DiscordPayload,DriveSession,DriveSummary,SharedShift,DeliverySummary,DrivingStatus} from '../types/driving';
 export type SendResult={kind:'sent';messageId:string}|{kind:'failed';error:string;retryAfterMs?:number}|{kind:'unknown';error:string};
 export interface DeliveryContext {id:string;kind:string;manualRevision?:number}
 interface Event extends DeliverySummary {manualRevision?:number;key:string;payload:DiscordPayload;retryAt?:number}
-interface Stored {schema:1;revision:number;nickname:string;drive:DriveSession|null;shift:SharedShift|null;events:Event[]}
+interface Stored {schema:1;revision:number;nickname:string;drive:DriveSession|null;shift:SharedShift|null;events:Event[];summaries?:DriveSummary[]}
 export const cleanText=(v:unknown,max=150)=>{if(typeof v!=='string')throw Error('Chybí textový údaj.');const s=v.replace(/[\u0000-\u001f\u007f]/g,' ').trim();if(!s||s.length>max)throw Error('Textový údaj je prázdný nebo příliš dlouhý.');return s;};
 const markdown=(s:string)=>s.replace(/([\\`*_~|<>])/g,'\\$1').replace(/@/g,'@\u200b');
 const field=(name:string,value:string|number)=>({name,value:markdown(String(value)).slice(0,1024),inline:false});
 export function discordPayload(title:string,fields:{name:string;value:string;inline?:boolean}[],at:number,color=0x87cdec):DiscordPayload{return {allowed_mentions:{parse:[]},embeds:[{title:markdown(title).slice(0,256),fields,color,timestamp:new Date(at).toISOString(),footer:{text:'SimRail Hub TEST · uživatelem potvrzená evidence, bez ověření účtu Steamu'}}]};}
 export class DrivingJournal {
  private state:Stored;private interrupted=false;private busy=false;private timer:ReturnType<typeof setTimeout>|null=null;private closed=false;
- constructor(private db:Pick<Database,'getKv'|'setKv'>,private configured:boolean,private send:(p:DiscordPayload,event:DeliveryContext)=>Promise<SendResult>,private now:()=>number=Date.now){
+ constructor(private db:Pick<Database,'getKv'|'setKv'>,private configured:boolean,private send:(p:DiscordPayload,event:DeliveryContext)=>Promise<SendResult>,private now:()=>number=Date.now,private key='driving.journal.v1'){
   const empty:Stored={schema:1,revision:0,nickname:'',drive:null,shift:null,events:[]};this.state=empty;
-  try{const raw=db.getKv('driving.journal.v1');if(raw&&raw.length<2000000){const s=JSON.parse(raw) as Stored;if(s.schema===1&&Array.isArray(s.events)&&s.events.length<=300&&typeof s.nickname==='string'){this.state={...s,revision:Number.isSafeInteger(s.revision)?s.revision:0};this.interrupted=!!s.drive;for(const e of this.state.events)if(e.state==='sending'){e.state='unknown';e.error='Odesílání přerušil restart; ověř zprávu na Discordu.';}}}}catch{this.state=empty;}
+  try{const raw=db.getKv(this.key);if(raw&&raw.length<2000000){const s=JSON.parse(raw) as Stored;if(s.schema===1&&Array.isArray(s.events)&&s.events.length<=300&&typeof s.nickname==='string'){this.state={...s,revision:Number.isSafeInteger(s.revision)?s.revision:0};this.interrupted=!!s.drive;for(const e of this.state.events)if(e.state==='sending'){e.state='unknown';e.error='Odesílání přerušil restart; ověř zprávu na Discordu.';}}}}catch{this.state=empty;}
   this.persist(this.state);this.kick();
  }
- private persist(s:Stored){this.db.setKv('driving.journal.v1',JSON.stringify(s));}
+ private persist(s:Stored){this.db.setKv(this.key,JSON.stringify(s));}
  private change(fn:(s:Stored)=>void){const next=structuredClone(this.state);fn(next);next.revision=this.state.revision+1;this.persist(next);this.state=next;this.kick();}
  private event(s:Stored,key:string,kind:string,title:string,fields:{name:string;value:string;inline?:boolean}[],color?:number){
   if(s.events.some(e=>e.key===key))return;
@@ -25,7 +25,7 @@ export class DrivingJournal {
   if(s.events.length>=300)throw Error('Fronta oznámení je plná. Zkontroluj doručení zpráv.');
   s.events.push({id:randomUUID(),key,kind,createdAt:this.now(),state:'queued',attempts:0,payload:discordPayload(title,fields,this.now(),color)});
  }
- status():DrivingStatus{return {revision:this.state.revision,configured:this.configured,nickname:this.state.nickname,drive:structuredClone(this.state.drive),shift:structuredClone(this.state.shift),interrupted:this.interrupted,deliveries:this.state.events.slice(-30).map(({payload:_,key:__,retryAt:___,...event})=>event)};}
+ status():DrivingStatus{return {lastDrive:structuredClone(this.state.summaries?.at(-1)??null),revision:this.state.revision,configured:this.configured,nickname:this.state.nickname,drive:structuredClone(this.state.drive),shift:structuredClone(this.state.shift),interrupted:this.interrupted,deliveries:this.state.events.slice(-30).map(({payload:_,key:__,retryAt:___,...event})=>event)};}
  startDrive(input:Omit<DriveSession,'id'|'startedAt'|'shiftId'>){
   if(!this.configured)throw Error('Discord není v této TEST instalaci nastavený.');
   const active=this.state.drive;if(active){if(active.server===input.server&&active.number===input.number&&active.runId===input.runId)return this.status();throw Error('Nejdřív ukonči nebo obnov rozpracované řízení.');}
@@ -33,9 +33,13 @@ export class DrivingJournal {
   this.change(s=>{s.drive=drive;s.nickname=drive.nickname;this.event(s,drive.id+':start','drive-start',drive.nickname+' právě převzal vlak '+drive.number,[field('Trasa',drive.from+' → '+drive.to),field('Začátek řízení',drive.origin),field('Místo',originDescription(drive.originSource,drive.originVerified)),field('Server',drive.server.toUpperCase())]);});this.interrupted=false;return this.status();
  }
  resume(id:string){if(this.state.drive?.id!==id)throw Error('Řízení už není aktivní.');this.interrupted=false;this.change(()=>{});return this.status();}
- endDrive(id:string,location:string,verified:boolean,note:string,delay:number|null){
+ endDrive(id:string,location:string,verified:boolean,note:string,delay:number|null,automaticEndAt?:number){
   const d=this.state.drive;if(!d){if(this.state.events.some(e=>e.key===id+':end'))return this.status();throw Error('Řízení už není aktivní.');}if(d.id!==id)throw Error('Záznam řízení se změnil.');
-  this.change(s=>{this.event(s,d.id+':end','drive-end',d.nickname+' ukončil řízení vlaku '+d.number,[field('Trasa',d.from+' → '+d.to),field('Začátek řízení',d.origin),field('Konec řízení',location),field('Místo',verified?'Potvrzená PH zastávka podle polohy':'Ručně uvedené strojvedoucím'),field('Doba evidence',Math.max(0,Math.floor((this.now()-d.startedAt)/60000))+' min'+(this.interrupted?' · zahrnuje přerušení aplikace':'')),field('Server',d.server.toUpperCase()),...(delay!==null?[field('Zpoždění – odhad z launcheru',(delay>0?'+':'')+delay+' min')]:[]),...(note?[field('Poznámka',note)]:[])],0x97d2b1);s.drive=null;});this.interrupted=false;return this.status();
+  const endedAt=Math.max(d.startedAt,automaticEndAt??this.now());
+  const summary:DriveSummary={id:d.id,number:d.number,server:d.server,runId:d.runId,from:d.from,to:d.to,startedAt:d.startedAt,endedAt,location,automatic:automaticEndAt!==undefined};
+  this.change(s=>{
+   s.summaries=[...(s.summaries??[]).slice(-99),summary];
+   this.event(s,d.id+':end','drive-end',d.nickname+' ukončil řízení vlaku '+d.number,[field('Trasa',d.from+' → '+d.to),field('Začátek řízení',d.origin),field('Konec řízení',location),field('Místo',automaticEndAt!==undefined?'Konec přidělené trasy a předání AI':verified?'Potvrzená PH zastávka podle polohy':'Ručně uvedené strojvedoucím'),field('Doba evidence',Math.max(0,Math.floor((endedAt-d.startedAt)/60000))+' min'+(this.interrupted?' · zahrnuje přerušení aplikace':'')),field('Server',d.server.toUpperCase()),...(delay!==null?[field('Zpoždění – odhad z launcheru',(delay>0?'+':'')+delay+' min')]:[]),...(note?[field('Poznámka',note)]:[])],0x97d2b1);s.drive=null;});this.interrupted=false;return this.status();
  }
  retry(id:string,confirmed:boolean){const event=this.state.events.find(e=>e.id===id);if(!event||event.kind.startsWith('shift-')||!['failed','unknown'].includes(event.state))return this.status();if(event.state==='unknown'&&!confirmed)throw Error('Výsledek je nejasný. Nejdřív ověř zprávu na Discordu a potvrď riziko duplicity.');if(event.retryAt&&this.now()<event.retryAt)throw Error('Discord žádá chvíli počkat.');this.change(s=>{const e=s.events.find(e=>e.id===id)!;e.state='queued';e.error=undefined;e.retryAt=undefined;e.attempts=0;e.manualRevision=(e.manualRevision??0)+1;});return this.status();}
  private kick(){if(this.closed||this.busy||!this.configured)return;if(this.timer)clearTimeout(this.timer);const queued=this.state.events.filter(e=>e.state==='queued'&&!e.kind.startsWith('shift-'));const event=queued.find(e=>(e.retryAt??0)<=this.now());if(!event){if(queued.length)this.timer=setTimeout(()=>this.kick(),Math.max(100,Math.min(...queued.map(e=>e.retryAt??this.now()))-this.now()));return;}this.busy=true;this.change(s=>{const e=s.events.find(e=>e.id===event.id)!;e.state='sending';e.attempts++;});

@@ -3,7 +3,8 @@ import {SteamAccountService} from '../services/SteamAccountService';
 import {RadioMetadataService} from '../services/RadioMetadataService';
 import {takeoverOrigin} from '../services/takeoverOrigin';
 import {CommunityRelay} from '../services/CommunityRelay';
-import {DrivingJournal,sendDiscord,validDiscordWebhook,cleanText} from '../services/DrivingJournal';
+import {DrivingJournal,cleanText} from '../services/DrivingJournal';
+import {DriveCompletion,driveEndpoint} from '../services/DriveCompletion';
 import {computeOnboard,DelayTracker} from '../services/onboard';
 import {TrainRouteService} from '../services/TrainRouteService';
 import {runtimeIdentity} from './runtimeIdentity';
@@ -86,14 +87,34 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
   app.once('before-quit',()=>{if(accountTimer)clearInterval(accountTimer);});
   let community:CommunityRelay|null=null;
   let journalPromise:Promise<DrivingJournal>|null=null;
+  const dryRun=testChannel||ctx.fixtures;
+  const completion=new DriveCompletion();
+  let checkingCompletion=false,lastCompletionCheck=0;
   const journal=()=>journalPromise??=(async()=>{
-    let webhook='';if(runtimeIdentity.channel==='test'&&!ctx.fixtures){try{const value=(await readFile(join(app.getPath('desktop'),'simrail-hub','.local-config','driving-webhook.secret'),'utf8')).trim();if(validDiscordWebhook(value))webhook=value;}catch{/* local configuration is optional */}}
-    if(!webhook&&!ctx.fixtures)community=new CommunityRelay(ctx.db,{encrypt:text=>{if(!safeStorage.isEncryptionAvailable())throw Error('Šifrování Windows není dostupné.');return safeStorage.encryptString(text).toString('base64');},decrypt:text=>safeStorage.decryptString(Buffer.from(text,'base64'))},net.fetch.bind(net) as typeof fetch,url=>shell.openExternal(url));
-    const service=new DrivingJournal(ctx.db,!!webhook||!!community,(payload,event)=>community?community.send(payload,event):sendDiscord(webhook,payload,net.fetch.bind(net) as typeof fetch));
+    if(!dryRun)community=new CommunityRelay(ctx.db,{encrypt:text=>{if(!safeStorage.isEncryptionAvailable())throw Error('Šifrování Windows není dostupné.');return safeStorage.encryptString(text).toString('base64');},decrypt:text=>safeStorage.decryptString(Buffer.from(text,'base64'))},net.fetch.bind(net) as typeof fetch,url=>shell.openExternal(url));
+    const service=new DrivingJournal(
+      ctx.db,true,(payload,event)=>community?community.send(payload,event):Promise.resolve({kind:'sent',messageId:'dry-run-'+event.id}),
+      Date.now,dryRun?'driving.journal.dry-run.v1':undefined
+    );
     app.once('before-quit',()=>service.dispose());return service;
   })();
+  async function checkDriveEnd(service:DrivingJournal){
+    const status=service.status(),drive=status.drive;
+    if(!drive||status.interrupted||!drive.endpoint||!drive.driverSteamId){completion.reset();return;}
+    if(checkingCompletion||Date.now()-lastCompletionCheck<4500)return;
+    checkingCompletion=true;
+    lastCompletionCheck=Date.now();
+    try{
+      const sample=await tracking.getDetail(drive.server,drive.number);
+      if(service.status().drive?.id!==drive.id)return;
+      const end=completion.observe(drive,sample.ok?sample.data:null,Date.now());
+      if(!end)return;
+      service.endDrive(drive.id,end.location,true,'',null,end.endedAt);
+      if(!dryRun)void account().then(a=>a.end(drive.id)).catch(()=>{});
+    }catch{completion.reset();}finally{checkingCompletion=false;}
+  }
   const object=(raw:unknown)=>{if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Neplatné zadání evidence.');return raw as Record<string,unknown>;};
-  const drivingStatus=async()=>{const service=await journal();return {...service.status(),connection:community?await community.status():{mode:service.status().configured?'direct' as const:'disabled' as const,verified:service.status().configured,pending:false,error:null}};};
+  const drivingStatus=async()=>{const service=await journal();void checkDriveEnd(service);return {...service.status(),dryRun,connection:community?await community.status():{mode:'disabled' as const,verified:service.status().configured,pending:false,error:null}};};
   on('driving:status',()=>safe('driving',drivingStatus));
   on('driving:connect',()=>safe('driving',async()=>{await journal();if(community)await community.connect();return drivingStatus();}));
   on('driving:resume',id=>safe('driving',async()=>(await journal()).resume(cleanText(id,100))));
@@ -103,16 +124,18 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
     const result=await tracking.getDetail(server,number);if(!result.ok||!result.data.train)throw Error('Vlak nyní není dostupný. Ověř jeho číslo a server.');
     const detail=result.data,t=detail.train!;if(q.runId!==null&&(typeof q.runId!=='string'||q.runId!==t.runId))throw Error('Spoj se mezitím změnil. Vyber vlak znovu.');
     const origin=takeoverOrigin(detail);
+    if(origin.originSource==='unavailable')throw Error('Pro převzetí chybí čerstvá data vlaku.');
+    const driverSteamId=t.type==='user'&&/^\d{17}$/.test(t.steamId??'')?t.steamId!:undefined;
     const announcementEnd=q.announcementEnd===undefined?undefined:cleanText(q.announcementEnd,150);
     if(announcementEnd&&!playablePassengerStops(detail.timetable?.points??[]).some(stop=>stop.name===announcementEnd&&stop.index>=(t.timetableIndex??0)&&stop.name!==origin.origin))throw Error('Zvolená zastávka pro rozloučení už není před vlakem.');
-    const status=(await journal()).startDrive({nickname,server,number,runId:t.runId,from:detail.timetable?.startStation??t.startStation??'Neuvedeno',to:detail.timetable?.endStation??t.endStation??'Neuvedeno',...origin,...(announcementEnd?{announcementEnd}:{})});
-    if(status.drive){const id=status.drive.id;void account().then(a=>a.start(id,server,number)).catch(()=>{/* optional statistics cannot fail a confirmed takeover */});}return status;
+    const status=(await journal()).startDrive({nickname,server,number,runId:t.runId,driverSteamId,endpoint:driveEndpoint(detail),from:detail.timetable?.startStation??t.startStation??'Neuvedeno',to:detail.timetable?.endStation??t.endStation??'Neuvedeno',...origin,...(announcementEnd?{announcementEnd}:{})});
+    if(!dryRun&&status.drive){const id=status.drive.id;void account().then(a=>a.start(id,server,number)).catch(()=>{/* optional statistics cannot fail a confirmed takeover */});}return status;
   }));
   on('driving:end',raw=>safe('driving',async()=>{
     const q=object(raw),id=cleanText(q.id,100),location=cleanText(q.location,150),note=q.note===''?'':cleanText(q.note,500),service=await journal(),active=service.status().drive;let verified=false;
-    if(active){const d=await tracking.getDetail(active.server,active.number);if(d.ok&&d.data.train){const model=computeOnboard({train:d.data.train,timetable:d.data.timetable,stations:d.data.stations,nowSod:d.data.serverSod,tracker:new DelayTracker(),connection:Date.now()-d.data.fetchedAt<15000?'live':'stale'});verified=model.connection==='live'&&model.current===location;}}
+    if(active){const d=await tracking.getDetail(active.server,active.number);if(d.ok&&d.data.train&&d.data.train.runId===active.runId){const model=computeOnboard({train:d.data.train,timetable:d.data.timetable,stations:d.data.stations,nowSod:d.data.serverSod,tracker:new DelayTracker(),connection:Date.now()-d.data.fetchedAt<15000?'live':'stale'});verified=model.connection==='live'&&model.current===location;}}
     const delay=typeof q.delayMin==='number'&&Number.isFinite(q.delayMin)&&Math.abs(q.delayMin)<=720&&typeof q.delayAt==='number'&&Math.abs(Date.now()-q.delayAt)<=15000?q.delayMin:null;
-    const status=service.endDrive(id,location,verified,note,delay);await account().then(a=>a.end(id)).catch(()=>{/* journal delivery is independent */});return status;
+    const status=service.endDrive(id,location,verified,note,delay);if(!dryRun)await account().then(a=>a.end(id)).catch(()=>{/* journal delivery is independent */});return status;
   }));
   on('dlc:list',region=>safe('dlc',()=>dlc.get(typeof region==='string'?region:'cz')));
   const radioMetadata=new RadioMetadataService(net.fetch.bind(net) as typeof fetch);
