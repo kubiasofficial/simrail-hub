@@ -33,3 +33,22 @@
 @media(max-width:980px){
  .dispatch-tables{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Keep the Leaflet anchor on the reported position and make the displaced icon clickable. */
+.v2-dispatch-map .map-entity.train-entity,
+.v2-dispatch-map .map-entity .rail-train.pc-positioned{pointer-events:none}
+.v2-dispatch-map .map-entity .rail-train.pc-positioned .train-body{
+ width:var(--dispatch-train-diameter);height:var(--dispatch-train-diameter);pointer-events:auto
+}
+.v2-dispatch-map .map-entity .rail-train.pc-positioned .train-body svg{width:11px;height:13px}
+.v2-dispatch-map .train-entity:focus-visible .train-body{outline:2px solid #9edafa;outline-offset:3px}
+.v2-dispatch-map .map-entity .rail-train.pc-positioned[data-offset=true]{
+ transform:translate(var(--train-dx),var(--train-dy)) scale(var(--marker-scale))
+}
+.v2-dispatch-map .map-entity .rail-train.pc-positioned[data-offset=true]:before{
+ left:14px;top:14px;background:#a8bbc5b3
+}
+.v2-dispatch-map .map-entity .rail-train.pc-positioned .train-number{
+ transform:translate(calc(-50% + var(--dispatch-label-x,0px)),var(--dispatch-label-y,0px));
+ pointer-events:none
+}
