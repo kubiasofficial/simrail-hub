@@ -8,6 +8,9 @@
 .dispatch-station-header p,.dispatch-duty small{color:#b4c5cd}
 .dispatch-duty{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px 14px}
 .dispatch-duty strong{font-variant-numeric:tabular-nums}
+.dispatch-header-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px 14px}
+.dispatch-radio-button{display:inline-flex;align-items:center;gap:6px}
+.dispatch-radio-dialog.app-dialog{width:min(360px,calc(100vw - 32px))}
 .map-station-detail p{margin:10px 0;color:#a8c0cc}
 .map-station-detail strong{color:#edf5f7}
 .map-station-detail .button{width:100%;margin-top:12px}
