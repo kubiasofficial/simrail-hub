@@ -21,7 +21,7 @@ export function stationBoardRows(schedules:Timetable[],name:string,now:number|nu
 /** Retain each matching occurrence, including technical stops and pass-throughs. */
 export function stationCalls(schedules:Timetable[],name:string,now:number|null):StationCall[]{
  const wanted=norm(name);
- const calls=new Map<string,{sort:number;row:StationCall}>();
+ const calls=new Map<string,{arrival:number|null;departure:number|null;row:StationCall}>();
  for(const timetable of schedules)for(const [position,point] of timetable.points.entries()){
   if(norm(point.name)!==wanted)continue;
   const before=timetable.points[position-1],after=timetable.points[position+1];
@@ -35,12 +35,18 @@ export function stationCalls(schedules:Timetable[],name:string,now:number|null):
   const id=(timetable.runId??timetable.trainNumber+':'+(point.arrival??point.departure??''))+':'+position;
   if(calls.has(id))continue;
   calls.set(id,{
-   sort:Math.min(arrival===null?Infinity:boardOffset(arrival,now),departure===null?Infinity:boardOffset(departure,now)),
+   arrival,departure,
    row:{id,number:point.displayedNumber??timetable.trainNumber,liveNumber:timetable.trainNumber,runId:timetable.runId,
     category:timetable.category?.trim()||null,previous:before?.name??null,next:after?.name??null,first,last,
     arrival:arrival===null?null:boardTime(arrival),departure:departure===null?null:boardTime(departure),
     kind,track:point.track,platform:point.platform}
   });
  }
- return [...calls.values()].sort((a,b)=>a.sort-b.sort||a.row.number.localeCompare(b.row.number)).slice(0,20).map(value=>value.row);
+ const visibleCalls=new Set<StationCall>();
+ for(const field of ['arrival','departure'] as const){
+  const timed=[...calls.values()].flatMap(({row,[field]:time})=>time===null?[]:[{row,time}]);
+  timed.sort((a,b)=>boardOffset(a.time,now)-boardOffset(b.time,now)||a.row.number.localeCompare(b.row.number));
+  for(const {row} of timed.slice(0,20))visibleCalls.add(row);
+ }
+ return [...visibleCalls];
 }

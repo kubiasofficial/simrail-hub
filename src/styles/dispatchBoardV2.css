@@ -8,18 +8,28 @@
 .map-station-detail p{margin:10px 0;color:#a8c0cc}
 .map-station-detail strong{color:#edf5f7}
 .map-station-detail .button{width:100%;margin-top:12px}
-.dispatch-timetable{flex:0 0 auto;min-width:0;background:#14212a;border:1px solid #435761;border-radius:10px}
+.dispatch-timetable{flex:0 0 auto;min-width:0}
 .dispatch-timetable>p{padding:10px 14px;color:#c5d5db}
-.dispatch-table-scroll{overflow:auto}
-.dispatch-timetable table{width:100%;min-width:590px;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:left}
-.dispatch-timetable caption{caption-side:top;text-align:left;padding:13px 15px;color:#c2d6e0;font-weight:650}
-.dispatch-timetable :is(th,td){padding:8px clamp(9px,1.3vw,18px);border-top:1px solid #354c58;overflow-wrap:anywhere}
-.dispatch-timetable thead{background:#1d313e;color:#d9e8ef}
-.dispatch-timetable tbody tr:nth-child(even){background:#172a35}
+.dispatch-timetable>.dispatch-planned-label{padding:0 0 7px;font-size:12px}
+.dispatch-tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}
+.dispatch-tables table{width:100%;table-layout:fixed;border-collapse:collapse;background:#14242f;font-size:13px;font-variant-numeric:tabular-nums;text-align:left}
+.dispatch-tables caption{caption-side:top;padding:8px 10px;background:#28475f;color:#f0f7ff;text-align:left;font-size:18px;font-weight:750}
+.dispatch-tables :is(th,td){padding:6px 8px;border-top:1px solid #355164;text-align:left;overflow-wrap:anywhere}
+.dispatch-tables thead{background:#233e53;color:#e0eef8}
+.dispatch-tables thead th:nth-child(1){width:66px}
+.dispatch-tables thead th:nth-child(2){width:106px}
+.dispatch-tables thead th:nth-child(4){width:135px}
+.dispatch-tables thead th:nth-child(5){width:70px}
+.dispatch-tables tbody tr:nth-child(even){background:#1a303f}
+.dispatch-tables .dispatch-board-time{font-size:17px;font-weight:750;color:#ecf8ff;white-space:nowrap}
+.dispatch-board-location{display:inline-block;white-space:pre}
 .dispatch-timetable tr:has(.dispatch-train>button){cursor:pointer}
 .dispatch-timetable tr:has(.dispatch-train>button):hover,.dispatch-timetable tr[data-selected=true]{background:#214354}
 .dispatch-train{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .dispatch-train>button{font-weight:750;color:#c3edf7;text-decoration:underline;text-underline-offset:3px}
 .dispatch-stop-type{position:relative;display:inline-block;white-space:nowrap;cursor:help;color:#c7e4eb;border-bottom:1px dotted currentColor}
-.dispatch-stop-hint{position:absolute;z-index:2;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);padding:5px 8px;border:1px solid #64818c;border-radius:4px;background:#0c181e;color:#f4f9fa;visibility:hidden;pointer-events:none}
+.dispatch-stop-hint{position:absolute;z-index:2;bottom:calc(100% + 4px);right:0;padding:5px 8px;border:1px solid #64818c;border-radius:4px;background:#0c181e;color:#f4f9fa;visibility:hidden;pointer-events:none}
 .dispatch-stop-type:is(:hover,:focus-visible) .dispatch-stop-hint{visibility:visible}
+@media(max-width:980px){
+ .dispatch-tables{grid-template-columns:minmax(0,1fr)}
+}

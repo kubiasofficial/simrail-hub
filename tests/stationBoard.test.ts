@@ -1,5 +1,5 @@
 import {it,expect,describe} from 'vitest';
-import {stationBoardRows,boardOffset} from '../src/services/stationBoard';
+import {stationBoardRows,stationCalls,boardOffset} from '../src/services/stationBoard';
 import {parseTimetables} from '../src/adapters/trainsApi';
 import {TrainTrackingService} from '../src/services/TrainTrackingService';
 import type {Timetable,TimetablePoint} from '../src/types/trains';
@@ -18,4 +18,15 @@ describe('passenger station board',()=>{
  it('uses the displayed train number at the given station',()=>{const t=train('1','12:00','12:01');t.points[0].displayedNumber='3501';expect(stationBoardRows([t],'Skierniewice',null).arrivals[0].number).toBe('3501');});
  it('reads actual API numeric tracks and preserves roman platform identifiers',()=>{const data=parseTimetables([{trainNoLocal:'1',timetable:[{nameForPerson:'A',stopType:'PH',platform:'II',track:6,displayedTrainNumber:3501}]}]);expect(data[0].points[0]).toMatchObject({platform:'II',track:'6',displayedNumber:'3501'});});
  it('exposes timetable staleness and an unavailable clock rather than pretending it is midnight',async()=>{let fail=false;const api=async(url:string)=>{if(fail)throw Error('offline');return {ok:true,status:200,text:async()=>url.includes('getTime')?'null':JSON.stringify([{trainNoLocal:'1',runId:'r',startStation:'A',endStation:'B',timetable:[{nameForPerson:'Skierniewice',arrivalTime:'12:40',departureTime:'12:42',stopType:'PH',platform:'II',track:6}]}])};};let now=1000;const service=new TrainTrackingService(api,()=>now);const first=await service.getStationDisplay('cz1','Skierniewice');expect(first).toMatchObject({serverSod:null,clockAt:null,stale:false});expect(first.notes).not.toHaveLength(0);expect(first.arrivals[0].platform).toBe('II');now+=301000;fail=true;const cached=await service.getStationDisplay('cz1','Skierniewice');expect(cached.stale).toBe(true);expect(cached.timetableAt).toBe(1000);expect(cached.arrivals).toHaveLength(1);});
+});
+
+it('keeps soon departures even when their arrivals fall outside the first 20 arrivals',()=>{
+ const soonArrivals=Array.from({length:20},(_,i)=>({
+  ...train(String(i),'12:'+String(i).padStart(2,'0'),'13:00'),
+  points:[point(0,'Start',null,'10:00'),point(1,'Katowice','12:'+String(i).padStart(2,'0'),'13:00'),point(2,'End','14:00',null)]
+ }));
+ const longStop={...train('long','11:30','12:05'),points:[point(0,'Start',null,'10:00'),point(1,'Katowice','11:30','12:05'),point(2,'End','14:00',null)]};
+ const calls=stationCalls([...soonArrivals,longStop],'Katowice',12*3600);
+ expect(calls).toHaveLength(21);
+ expect(calls.find(call=>call.number==='long')).toMatchObject({arrival:'11:30',departure:'12:05',previous:'Start',next:'End'});
 });
