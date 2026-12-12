@@ -84,6 +84,9 @@ function openDetachedPanel(kind:'map'|'radio',server:string|null,train:string|nu
 
 function createWindow(): void {
   const sz = /^--size=(\d+)x(\d+)$/.exec(process.argv.find((a) => a.startsWith('--size=')) ?? '');
+  const windowIcon = process.platform === 'win32' || runtimeIdentity.channel === 'test'
+    ? 'icon-christmas.png'
+    : 'icon.png';
   mainWindow = new BrowserWindow({
     width: sz ? Number(sz[1]) : 1280,
     height: sz ? Number(sz[2]) : 800,
@@ -93,7 +96,7 @@ function createWindow(): void {
     backgroundColor: '#0b1220',
     show: false,
     title: runtimeIdentity.name,
-    icon: join(__dirname, runtimeIdentity.channel==='test'?'../../build/icon-christmas.png':'../../build/icon.png'),
+    icon: join(__dirname, '../../build', windowIcon),
     webPreferences: WEB_PREFS
   });
   secureWindow(mainWindow);
