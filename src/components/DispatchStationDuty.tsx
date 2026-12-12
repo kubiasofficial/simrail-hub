@@ -35,6 +35,7 @@ export function DispatchStationDuty({station,server}:{station:string|null;server
    <p>{dialog.station} · {dialog.server.toUpperCase()}</p>
    {!dialog.end&&<label className="drive-field">Přezdívka výpravčího<input autoFocus required maxLength={80} value={nickname} onChange={e=>setNickname(e.target.value)}/></label>}
    <p>Služba se uloží místně. Evidence v Hubu nemění tvoji roli ve hře.</p>
+   <p>{status?.dryRun?'Oznámení se ověří nanečisto.':'Při ověřeném propojení s Discordem potvrzení odešle '+(dialog.end?'konec':'začátek')+' služby.'}</p>
    {error&&<p role="alert">{error}</p>}
    <div className="drive-dialog-actions"><button type="button" disabled={busy} onClick={()=>setDialog(null)}>Zrušit</button><button className="primary" disabled={busy}>{dialog.end?'Potvrdit konec služby':'Potvrdit nástup'}</button></div>
   </form></AppDialog>}

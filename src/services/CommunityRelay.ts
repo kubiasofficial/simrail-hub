@@ -26,7 +26,8 @@ export class CommunityRelay {
    const c={token:r.body.token,expires:r.body.expires};this.db.setKv('community.credential.v1',this.vault.encrypt(JSON.stringify(c)));this.credential=c;this.pending=null;this.error=null;
   }}catch{this.error='Čekám na spojení s ověřovací službou.';}}
  async status():Promise<CommunityConnection>{if(this.pending&&this.pending.expires<=this.now()){this.pending=null;this.error='Ověření vypršelo. Otevři ho znovu.';}if(this.pending&&this.now()>=this.nextPoll){if(!this.flight){this.nextPoll=this.now()+5000;this.flight=this.poll().finally(()=>{this.flight=null;});}await this.flight;}return this.snapshot();}
- ensureReady(){if(!this.snapshot().verified)throw Error('Nejdřív ověř propojení s komunitním Discordem.');}
+ isVerified(){return this.snapshot().verified;}
+ ensureReady(){if(!this.isVerified())throw Error('Nejdřív ověř propojení s komunitním Discordem.');}
  async send(payload:DiscordPayload,event:DeliveryContext):Promise<SendResult>{
   if(!this.snapshot().verified)return {kind:'failed',error:'Propojení Discordu vypršelo. Ověř ho znovu a zopakuj oznámení.'};
   try{const r=await this.request('/v1/events',{eventId:event.id,kind:event.kind,revision:event.manualRevision??0,payload},true);

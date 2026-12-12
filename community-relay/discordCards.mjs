@@ -2,6 +2,8 @@
 export const DISCORD_PRESENTATION='compact-cards-2026-11-28';
 const ICON='https://raw.githubusercontent.com/kubiasofficial/simrail-hub/main/build/icon.png';
 const LABELS={
+ 'duty-start':['Nástup do služby',0x54bd88],
+ 'duty-end':['Ukončení služby',0x61a5e8],
  'drive-start':['🚆 Převzetí vlaku',0x54bd88],
  'drive-end':['🏁 Ukončení jízdy',0x61a5e8],
  'shift-start':['🗓️ Zahájení směny',0xa48add],
@@ -11,6 +13,8 @@ const LABELS={
  'shift-end':['🗓️ Ukončení směny',0xa48add]
 };
 const ENDINGS={
+ 'duty-start':/^(.*) nastoupil do služby$/u,
+ 'duty-end':/^(.*) ukončil službu$/u,
  'drive-start':/^(.*) právě převzal vlak (\d+)$/u,
  'drive-end':/^(.*) ukončil řízení vlaku (\d+)$/u,
  'shift-start':/^(.*) zahájil směnu$/u,
@@ -45,6 +49,17 @@ export function formatDiscordCard(kind,title,sourceFields,now){
    add('Převzetí','Začátek řízení');add(manuallyEntered?'Ukončení · zadáno ručně':'Ukončení','Konec řízení');add('Čas evidence','Doba evidence',true,duration);
    addServer();add('Zpoždění · odhad','Zpoždění – odhad z launcheru');add('Poznámka','Poznámka',false);
   }
+ }else if(kind.startsWith('duty-')){
+  const timestamp=value=>'<t:'+Math.floor(Date.parse(value)/1000)+':F>';
+  add('Stanice','Stanice');addServer();add('Nástup','Nástup',true,timestamp);
+  if(kind==='duty-end'){
+   add('Konec','Konec',true,timestamp);
+   add('Délka služby','Délka služby',false,value=>{
+    const seconds=parseInt(value,10);
+    const parts=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60];
+    return '**'+parts.map(n=>String(n).padStart(2,'0')).join(':')+'**';
+   });
+  }
  }else if(kind==='shift-start'){
   add('Doprava','Doprava');addServer();add('Plánovaný konec','Plánovaný konec');
   add('Plán jízd','Plánované jízdy',false,value=>plain(value).split(' | ').map((line,i)=>(i+1)+'. '+escape(line)).join('\n'));
@@ -63,7 +78,7 @@ export function formatDiscordCard(kind,title,sourceFields,now){
  // Bound transformed text as well as input: escaping hostile markdown can expand values.
  let budget=5000;for(let i=0;i<fields.length;i++){const max=Math.min(1024,budget-(fields.length-i-1)*128);fields[i].value=limit(fields[i].value,max);budget-=fields[i].value.length;}
  return {username:'SimRail Hub',avatar_url:ICON,allowed_mentions:{parse:[]},embeds:[{
-  title:label+(train?' · '+train:''),description:(kind.startsWith('drive')?'Strojvůdce ':'')+'**'+nickname+'**',color,fields,
+  title:limit(label+(train?' · '+train:kind.startsWith('duty-')?' · '+escape(data.get('Stanice')):''),256),description:(kind.startsWith('drive')?'Strojvůdce ':kind.startsWith('duty-')?'Výpravčí ':'')+'**'+nickname+'**',color,fields,
   timestamp:new Date(now).toISOString(),footer:{text:footer}
  }]};
 }

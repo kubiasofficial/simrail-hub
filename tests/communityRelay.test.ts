@@ -18,6 +18,56 @@ it('respects Discord retry-after and quota limits using atomic SQL counters',asy
 it('rejects arbitrary embeds, invalid event kinds and oversized requests, and strips mention permissions',async()=>{const s=setup();try{const a=await s.enroll(),e=event();e.payload.embeds[0].image={url:'https://evil.invalid'} as any;expect((await s.request('/v1/events',e,a.headers)).status).toBe(400);expect((await s.request('/v1/events',{...event(),kind:'arbitrary-post'},a.headers)).status).toBe(400);expect((await s.request('/v1/events',{blob:'x'.repeat(17000)},a.headers)).status).toBe(413);const payload=validateEvent({...event(),payload:{...event().payload,allowed_mentions:{parse:['everyone']}}},NOW);expect(payload.allowed_mentions.parse).toEqual([]);expect(s.count()).toBe(0);}finally{s.sql.close();}});
 it('invalidates expired enrollment and device credentials',async()=>{const s=setup();try{const a=await s.enroll(),pending=await s.request('/v1/register',{clientId:randomUUID()});s.advance(600001);expect((await s.request('/v1/register-status',{code:pending.body.code,pollSecret:pending.body.pollSecret})).status).toBe(410);s.advance(31*86400000);expect((await s.request('/v1/events',event(),a.headers)).status).toBe(401);}finally{s.sql.close();}});
 it('keeps device credentials encrypted in the main-process store and never exposes them in connection status',async()=>{const s=setup(),storage=new Map<string,string>(),db={getKv:(k:string)=>storage.get(k)??null,setKv:(k:string,v:string)=>storage.set(k,v)},opened:string[]=[];const vault={encrypt:(v:string)=>'sealed:'+Buffer.from(v).toString('base64'),decrypt:(v:string)=>Buffer.from(v.slice(7),'base64').toString()};const fetcher=(async(url:any,init:any)=>handle(new Request(String(url),init),s.env,{now:s.now,fetch:s.fetcher})) as typeof fetch;const client=new CommunityRelay(db,vault,fetcher,async url=>{opened.push(url);},'https://relay.invalid',s.now);try{expect(()=>client.ensureReady()).toThrow();await client.connect();const code=new URL(opened[0]).searchParams.get('code');s.setSiteverify({success:true,hostname:'relay.invalid',action:'simrail-connect',cdata:code});await s.request('/v1/activate',{code,token:'ok'});s.advance(5100);const connected=await client.status();expect(connected.verified).toBe(true);expect(JSON.stringify(connected)).not.toContain('token');expect(storage.get('community.credential.v1')).toMatch(/^sealed:/);client.ensureReady();const again=new CommunityRelay(db,vault,fetcher,async()=>{},'https://relay.invalid',s.now);expect((await again.status()).verified).toBe(true);const e=event();expect((await client.send(e.payload,{id:e.eventId,kind:e.kind})).kind).toBe('sent');expect(s.count()).toBe(1);}finally{s.sql.close();}});
-it('covers every real journal event against the relay schema',async()=>{vi.useFakeTimers();const data=new Map<string,string>(),payloads:any[]=[],j=new DrivingJournal({getKv:k=>data.get(k)??null,setKv:(k,v)=>data.set(k,v)},true,async(p,event)=>{expect(()=>validateEvent({eventId:event.id,kind:event.kind,revision:event.manualRevision??0,payload:p},NOW)).not.toThrow();payloads.push(event.kind);return {kind:'sent',messageId:'123'};});try{const d=j.startDrive({nickname:'Test @everyone',server:'cz1',number:'16133',runId:'run',from:'A',to:'B',origin:'A',originVerified:true}).drive!;await vi.advanceTimersByTimeAsync(1600);j.endDrive(d.id,'B',true,'',null);await vi.advanceTimersByTimeAsync(1600);expect(payloads).toEqual(['drive-start','drive-end']);expect(j.status().deliveries.every(e=>e.state==='sent')).toBe(true);}finally{j.dispose();vi.useRealTimers();}});
+
+it('delivers each saved drive and station duty action once through the relay',async()=>{
+ const s=setup();
+ const enrolled=await s.enroll(),kv=new Map<string,string>([
+  ['community.client.v1',enrolled.client],
+  ['community.credential.v1',JSON.stringify({token:enrolled.token,expires:NOW+86400000})]
+ ]);
+ const db={getKv:(k:string)=>kv.get(k)??null,setKv:(k:string,v:string)=>{kv.set(k,v);}};
+ const events:{eventId:string;kind:string;revision:number;payload:unknown}[]=[];
+ const fetcher=(async(url:URL,init:RequestInit)=>handle(new Request(url,init),s.env,{now:s.now,fetch:s.fetcher})) as typeof fetch;
+ const relay=new CommunityRelay(db,{encrypt:v=>v,decrypt:v=>v},fetcher,async()=>{},'https://relay.invalid',s.now);
+ const send:ConstructorParameters<typeof DrivingJournal>[2]=(payload,e)=>{
+  events.push({eventId:e.id,kind:e.kind,revision:e.manualRevision??0,payload});
+  return relay.send(payload,e);
+ };
+ const train={nickname:'Test @everyone',server:'cz1',number:'16133',runId:'run',from:'A',to:'B',origin:'A',originVerified:true};
+ const duty={nickname:'Výpravčí QA',server:'cz1',station:'Katowice'};
+ const id=randomUUID();
+ vi.useFakeTimers();
+ let journal=new DrivingJournal(db,true,send,s.now);
+ try{
+  expect(relay.isVerified()).toBe(true);
+  const drive=journal.startDrive(train).drive!;
+  journal.startDrive(train);
+  await vi.waitFor(()=>expect(journal.status().deliveries.filter(e=>e.state==='sent')).toHaveLength(1));
+  journal.endDrive(drive.id,'B',true,'',null);
+  journal.endDrive(drive.id,'B',true,'',null);
+  await vi.waitFor(()=>expect(journal.status().deliveries.filter(e=>e.state==='sent')).toHaveLength(2));
+  journal.startDuty(duty,id);
+  journal.startDuty(duty,id);
+  await vi.waitFor(()=>expect(journal.status().deliveries.filter(e=>e.state==='sent')).toHaveLength(3));
+  journal.dispose();
+  journal=new DrivingJournal(db,true,send,s.now);
+  journal.startDuty(duty,id);
+  s.advance(63000);
+  journal.endDuty(id);
+  journal.endDuty(id);
+  await vi.waitFor(()=>expect(journal.status().deliveries.filter(e=>e.state==='sent')).toHaveLength(4));
+  expect(events.map(e=>e.kind)).toEqual(['drive-start','drive-end','duty-start','duty-end']);
+  expect(journal.status().deliveries.map(e=>e.state)).toEqual(['sent','sent','sent','sent']);
+  expect(s.delivered.map(p=>p.embeds[0].title)).toEqual([
+   '🚆 Převzetí vlaku · 16133','🏁 Ukončení jízdy · 16133','Nástup do služby · Katowice','Ukončení služby · Katowice'
+  ]);
+  expect(s.delivered[3].embeds[0].fields).toContainEqual({name:'Délka služby',value:'**00:01:03**',inline:false});
+  expect(s.delivered[3].embeds[0].color).toBe(0x61a5e8);
+  expect(s.delivered[2].embeds[0].color).toBe(0x54bd88);
+  for(const event of events)expect((await s.request('/v1/events',event,enrolled.headers)).body.kind).toBe('sent');
+  expect((await s.request('/v1/events',{...events[3],revision:1},enrolled.headers)).status).toBe(400);
+  expect(s.count()).toBe(4);
+ }finally{journal.dispose();vi.useRealTimers();s.sql.close();}
+});
 
 it('limits a connection probe to a fixed non-driving message once per device per day',async()=>{const s=setup();try{const a=await s.enroll(),e={eventId:randomUUID(),kind:'connection-test',revision:0,payload:{}};expect((await s.request('/v1/events',e,a.headers)).body.kind).toBe('sent');expect(s.delivered[0].embeds[0].description).toContain('Nejde o převzetí vlaku');expect((await s.request('/v1/events',e,a.headers)).body.kind).toBe('sent');expect(s.count()).toBe(1);expect((await s.request('/v1/events',{...e,eventId:randomUUID()},a.headers)).status).toBe(429);}finally{s.sql.close();}});

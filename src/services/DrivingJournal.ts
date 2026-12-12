@@ -19,10 +19,13 @@ export class DrivingJournal {
  }
  private persist(s:Stored){this.db.setKv(this.key,JSON.stringify(s));}
  private change(fn:(s:Stored)=>void){const next=structuredClone(this.state);fn(next);next.revision=this.state.revision+1;this.persist(next);this.state=next;this.kick();}
- private event(s:Stored,key:string,kind:string,title:string,fields:{name:string;value:string;inline?:boolean}[],color?:number){
+ private event(s:Stored,key:string,kind:string,title:string,fields:{name:string;value:string;inline?:boolean}[],color?:number,required=true){
   if(s.events.some(e=>e.key===key))return;
   if(s.events.length>=250)s.events=s.events.filter(e=>e.state!=='sent').concat(s.events.filter(e=>e.state==='sent').slice(-80));
-  if(s.events.length>=300)throw Error('Fronta oznámení je plná. Zkontroluj doručení zpráv.');
+  if(s.events.length>=300){
+   if(required)throw Error('Fronta oznámení je plná. Zkontroluj doručení zpráv.');
+   return;
+  }
   s.events.push({id:randomUUID(),key,kind,createdAt:this.now(),state:'queued',attempts:0,payload:discordPayload(title,fields,this.now(),color)});
  }
  status():DrivingStatus{const lastDuty=this.state.duties?.at(-1);return {duty:structuredClone(this.state.duty??null),lastDuty:lastDuty?{...lastDuty,durationSeconds:Math.floor((lastDuty.endedAt-lastDuty.startedAt)/1000)}:null,lastDrive:structuredClone(this.state.summaries?.at(-1)??null),revision:this.state.revision,configured:this.configured,nickname:this.state.nickname,drive:structuredClone(this.state.drive),shift:structuredClone(this.state.shift),interrupted:this.interrupted,deliveries:this.state.events.slice(-30).map(({payload:_,key:__,retryAt:___,...event})=>event)};}
@@ -41,22 +44,35 @@ export class DrivingJournal {
    s.summaries=[...(s.summaries??[]).slice(-99),summary];
    this.event(s,d.id+':end','drive-end',d.nickname+' ukončil řízení vlaku '+d.number,[field('Trasa',d.from+' → '+d.to),field('Začátek řízení',d.origin),field('Konec řízení',location),field('Místo',automaticEndAt!==undefined?'Konec přidělené trasy a předání AI':verified?'Potvrzená PH zastávka podle polohy':'Ručně uvedené strojvedoucím'),field('Doba evidence',Math.max(0,Math.floor((endedAt-d.startedAt)/60000))+' min'+(this.interrupted?' · zahrnuje přerušení aplikace':'')),field('Server',d.server.toUpperCase()),...(delay!==null?[field('Zpoždění – odhad z launcheru',(delay>0?'+':'')+delay+' min')]:[]),...(note?[field('Poznámka',note)]:[])],0x97d2b1);s.drive=null;});this.interrupted=false;return this.status();
  }
- startDuty(input:Omit<StationDuty,'id'|'startedAt'>,id:string){
+ startDuty(input:Omit<StationDuty,'id'|'startedAt'>,id:string,notify=this.configured){
   if(this.state.duty?.id===id||this.state.duties?.some(d=>d.id===id))return this.status();
   if(this.state.duty)throw Error('Už eviduješ službu na jiné nebo stejné stanici.');
   const duty={...input,id,startedAt:this.now()};
-  this.change(s=>{s.duty=duty;});
+  this.change(s=>{
+   s.duty=duty;
+   if(notify)this.event(s,'duty:'+id+':start','duty-start',duty.nickname+' nastoupil do služby',[
+    field('Stanice',duty.station),field('Server',duty.server.toUpperCase()),field('Nástup',new Date(duty.startedAt).toISOString())
+   ],0x54bd88,false);
+  });
   return this.status();
  }
- endDuty(id:string){
+ endDuty(id:string,notify=this.configured){
   const duty=this.state.duty;
   if(this.state.duties?.some(d=>d.id===id))return this.status();
   if(!duty||duty.id!==id)throw Error('Tato služba už není aktivní.');
   const endedAt=Math.max(duty.startedAt,this.now());
-  this.change(s=>{s.duties=[...(s.duties??[]).slice(-99),{...duty,endedAt}];s.duty=null;});
+  this.change(s=>{
+   s.duties=[...(s.duties??[]).slice(-99),{...duty,endedAt}];
+   s.duty=null;
+   if(notify)this.event(s,'duty:'+id+':end','duty-end',duty.nickname+' ukončil službu',[
+    field('Stanice',duty.station),field('Server',duty.server.toUpperCase()),
+    field('Nástup',new Date(duty.startedAt).toISOString()),field('Konec',new Date(endedAt).toISOString()),
+    field('Délka služby',Math.floor((endedAt-duty.startedAt)/1000)+' s')
+   ],0x61a5e8,false);
+  });
   return this.status();
  }
- retry(id:string,confirmed:boolean){const event=this.state.events.find(e=>e.id===id);if(!event||event.kind.startsWith('shift-')||!['failed','unknown'].includes(event.state))return this.status();if(event.state==='unknown'&&!confirmed)throw Error('Výsledek je nejasný. Nejdřív ověř zprávu na Discordu a potvrď riziko duplicity.');if(event.retryAt&&this.now()<event.retryAt)throw Error('Discord žádá chvíli počkat.');this.change(s=>{const e=s.events.find(e=>e.id===id)!;e.state='queued';e.error=undefined;e.retryAt=undefined;e.attempts=0;e.manualRevision=(e.manualRevision??0)+1;});return this.status();}
+ retry(id:string,confirmed:boolean){const event=this.state.events.find(e=>e.id===id);if(!event||event.kind.startsWith('shift-')||!['failed','unknown'].includes(event.state))return this.status();if(event.kind.startsWith('duty-')&&event.state==='unknown')return this.status();if(event.state==='unknown'&&!confirmed)throw Error('Výsledek je nejasný. Nejdřív ověř zprávu na Discordu a potvrď riziko duplicity.');if(event.retryAt&&this.now()<event.retryAt)throw Error('Discord žádá chvíli počkat.');this.change(s=>{const e=s.events.find(e=>e.id===id)!;e.state='queued';e.error=undefined;e.retryAt=undefined;e.attempts=0;if(!e.kind.startsWith('duty-'))e.manualRevision=(e.manualRevision??0)+1;});return this.status();}
  private kick(){if(this.closed||this.busy||!this.configured)return;if(this.timer)clearTimeout(this.timer);const queued=this.state.events.filter(e=>e.state==='queued'&&!e.kind.startsWith('shift-'));const event=queued.find(e=>(e.retryAt??0)<=this.now());if(!event){if(queued.length)this.timer=setTimeout(()=>this.kick(),Math.max(100,Math.min(...queued.map(e=>e.retryAt??this.now()))-this.now()));return;}this.busy=true;this.change(s=>{const e=s.events.find(e=>e.id===event.id)!;e.state='sending';e.attempts++;});
   void this.send(event.payload,{id:event.id,kind:event.kind,manualRevision:event.manualRevision??0}).catch(()=>({kind:'unknown',error:'Spojení skončilo bez potvrzení. Ověř doručení na Discordu.'} as SendResult)).then(result=>{if(this.closed)return;this.change(s=>{const e=s.events.find(e=>e.id===event.id)!;if(result.kind==='sent'){e.state='sent';e.messageId=result.messageId;e.error=undefined;}else if(result.kind==='failed'&&result.retryAfterMs!==undefined&&e.attempts<3){e.state='queued';e.retryAt=this.now()+Math.max(1000,Math.min(3600000,result.retryAfterMs));e.error='Discord omezuje rychlost; čekám na další pokus.';}else{e.state=result.kind;e.error=result.error;}});}).finally(()=>{this.busy=false;if(!this.closed)this.timer=setTimeout(()=>this.kick(),1500);});
  }

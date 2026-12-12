@@ -4,6 +4,8 @@ const TOKEN=/^[a-f0-9]{64}$/;
 const DAY=86400000;
 const RESPONSE_HEADERS={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const ALLOWED={
+ 'duty-start':['Stanice','Server','Nástup'],
+ 'duty-end':['Stanice','Server','Nástup','Konec','Délka služby'],
  'drive-start':['Trasa','Začátek řízení','Místo','Server','Součást směny'],
  'drive-end':['Trasa','Začátek řízení','Konec řízení','Místo','Doba evidence','Server','Zpoždění – odhad z launcheru','Poznámka'],
  'shift-start':['Doprava','Server','Plánovaný konec','Plánované jízdy','Přestávka'],
@@ -13,6 +15,8 @@ const ALLOWED={
  'shift-end':['Doprava','Server','Pozorované dokončené jízdy','Doba evidence','Vlaky']
 };
 const SUFFIX={
+ 'duty-start':/^.{1,180} nastoupil do služby$/u,
+ 'duty-end':/^.{1,180} ukončil službu$/u,
  'drive-start':/^.{1,180} právě převzal vlak \d{1,12}$/u,
  'drive-end':/^.{1,180} ukončil řízení vlaku \d{1,12}$/u,
  'shift-start':/^.{1,180} zahájil směnu$/u,
@@ -38,6 +42,13 @@ export function validateEvent(q,now){
  const fields=e.fields.map(f=>{if(!f||!ALLOWED[q.kind].includes(f.name)||names.has(f.name)||typeof f.value!=='string'||!f.value.length||f.value.length>1024||/[\x00-\x1f\x7f]/.test(f.value))throw new HttpError(400,'Neplatný údaj jízdy.');names.add(f.name);length+=f.value.length;return {name:f.name,value:f.value.replace(/@/g,'@\u200b'),inline:false};});
  if(length>4500||!names.has('Server'))throw new HttpError(400,'Chybí server nebo jsou údaje příliš dlouhé.');
  const server=fields.find(f=>f.name==='Server').value;if(!/^[\w-]{1,40}$/.test(server))throw new HttpError(400,'Neplatný server.');
+ if(q.kind.startsWith('duty-')){
+  if(q.revision!==0||fields.length!==ALLOWED[q.kind].length)throw new HttpError(400,'Neplatná evidence služby.');
+  const value=name=>fields.find(f=>f.name===name)?.value;
+  const start=Date.parse(value('Nástup')),end=q.kind==='duty-end'?Date.parse(value('Konec')):start;
+  if(!Number.isFinite(start)||!Number.isFinite(end)||end<start||
+     (q.kind==='duty-end'&&value('Délka služby')!==Math.floor((end-start)/1000)+' s'))throw new HttpError(400,'Neplatné časy služby.');
+ }
  return formatDiscordCard(q.kind,e.title,fields,now);
 }
 const activationJs=`const code=new URL(location.href).searchParams.get('code');const status=document.getElementById('status');window.onTurnstileReady=()=>{if(!code||!/^[a-f0-9-]{36}$/i.test(code)){status.textContent='Odkaz není platný. Otevři ověření z launcheru.';return;}turnstile.render('#challenge',{sitekey:document.body.dataset.sitekey,action:'simrail-connect',cData:code,callback:async token=>{status.textContent='Potvrzuji propojení…';try{const r=await fetch('/v1/activate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,token})});const data=await r.json();if(!r.ok)throw Error(data.error||'Ověření se nepodařilo.');status.textContent='Hotovo. Vrať se do launcheru a potvrď převzetí vlaku. Tuto záložku můžeš zavřít.';}catch(e){status.textContent=e.message;turnstile.reset();}}});};`;
