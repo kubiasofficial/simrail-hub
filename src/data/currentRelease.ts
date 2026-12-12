@@ -1,11 +1,11 @@
 export const CURRENT_RELEASE={
- version:'0.8.11',date:'5. 12. 2026',banner:'./assets/releases/0.8.11.png',
- title:'Sváteční cesta',subtitle:'Nová hlášení pro cestující a vánoční ikona launcheru.',
- url:'https://github.com/kubiasofficial/simrail-hub/releases/tag/v0.8.11',
+ version:'2.0.0',date:'12. 12. 2026',banner:'./assets/releases/2.0.0.png',
+ title:'SimRail Hub V2',subtitle:'Nové rozhraní Windows launcheru, přehlednější mapa a Výpravní pult.',
+ url:'https://github.com/kubiasofficial/simrail-hub/releases/tag/v2.0.0',
  features:[
-  {id:'display',title:'Vítejte na palubě',tag:'NOVÉ',text:'Uvítání skládá nácestnou a cílovou stanici z dostupných nahrávek. U ověřené nabídky zmíní i občerstvení.'},
-  {id:'dispatcher',title:'Hlášení za jízdy',text:'Nový hlas pro zpoždění, zastavení a pokračování v jízdě.'},
-  {id:'preview',title:'Štědrý den a Silvestr',text:'Speciální uvítání, přání během jízdy a rozloučení ve svátečních dnech.'}
+  {id:'display',tag:'V2',title:'Palubní PC',text:'Příští zastávka, plánované časy a dostupné zpoždění na jednom displeji.'},
+  {id:'dispatcher',title:'Výpravní pult',text:'Mapa okolí stanice a samostatné tabule příjezdů a odjezdů s plánovanou kolejí a nástupištěm.'},
+  {id:'preview',title:'Živá mapa',text:'V celkovém pohledu jsou jednotlivé vlaky. Vybraný vlak zůstane vidět i bez přiblížení.'}
  ],
- soundNote:'Cestujícím se hlášení přehrávají s odstupem. Příjezd má vždy přednost.'
+ soundNote:'Rádio sdílí ovládání mezi Palubním PC a Výpravním pultem a při hlášení se ztiší.'
 } as const;
