@@ -93,7 +93,7 @@ function createWindow(): void {
     backgroundColor: '#0b1220',
     show: false,
     title: runtimeIdentity.name,
-    icon: join(__dirname, '../../build/icon.png'),
+    icon: join(__dirname, runtimeIdentity.channel==='test'?'../../build/icon-christmas.png':'../../build/icon.png'),
     webPreferences: WEB_PREFS
   });
   secureWindow(mainWindow);
