@@ -6,7 +6,7 @@ import {handle,validateEvent} from '../community-relay/worker.mjs';
 import {CommunityRelay} from '../src/services/CommunityRelay';
 import {DrivingJournal,discordPayload} from '../src/services/DrivingJournal';
 const NOW=1806000000000;
-function setup(){const sql=new DatabaseSync(':memory:');sql.exec(readFileSync(new URL('../community-relay/schema.sql',import.meta.url),'utf8'));const db={prepare:(query:string)=>{const make=(values:any[])=>({bind:(...args:any[])=>make(args),first:async()=>sql.prepare(query).get(...values)??null,run:async()=>sql.prepare(query).run(...values)});return make([]);},batch:async(statements:any[])=>{for(const s of statements)await s.run();}};const env={DB:db,DISCORD_WEBHOOK:'https://discord.com/api/webhooks/123456789012345678/'+ 'x'.repeat(60),TURNSTILE_SECRET:'turnstile-private',SIGNING_SECRET:'signing-private',TURNSTILE_SITEKEY:'public-sitekey'};let clock=NOW;let discordCount=0;let siteverify:any=null;let discordResult:any={id:'123456789012345678'};let discordStatus=200;const delivered:any[]=[];
+function setup(){const sql=new DatabaseSync(':memory:');sql.exec(readFileSync(new URL('../community-relay/schema.sql',import.meta.url),'utf8'));const db={prepare:(query:string)=>{const make=(values:any[])=>({bind:(...args:any[])=>make(args),first:async()=>sql.prepare(query).get(...values)??null,run:async()=>sql.prepare(query).run(...values)});return make([]);},batch:async(statements:any[])=>{for(const s of statements)await s.run();}};const env={DB:db,DISCORD_WEBHOOK:'https://discord.com/api/webhooks/123456789012345678/'+ 'x'.repeat(60),DISCORD_TRAIN_WEBHOOK:'https://discord.com/api/webhooks/223456789012345678/mock-train',DISCORD_STATION_WEBHOOK:'https://discord.com/api/webhooks/323456789012345678/mock-station',TURNSTILE_SECRET:'turnstile-private',SIGNING_SECRET:'signing-private',TURNSTILE_SITEKEY:'public-sitekey'};let clock=NOW;let discordCount=0;let siteverify:any=null;let discordResult:any={id:'123456789012345678'};let discordStatus=200;const delivered:any[]=[];
 const fetcher=vi.fn(async(input:any,init:any)=>{if(init.redirect==='error')throw new TypeError('Unsupported redirect mode');if(String(input).includes('siteverify'))return new Response(JSON.stringify(siteverify??{success:false}),{status:200});discordCount++;delivered.push(JSON.parse(init.body));return new Response(JSON.stringify(discordResult),{status:discordStatus});});
 const request=async(path:string,data:any,headers:Record<string,string>={})=>{const req=new Request('https://relay.invalid'+path,{method:'POST',headers:{'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1',...headers},body:JSON.stringify(data)});const r=await handle(req,env,{now:()=>clock,fetch:fetcher});return {status:r.status,body:await r.json()};};
 const enroll=async()=>{const client=randomUUID(),r=await request('/v1/register',{clientId:client});expect(r.status).toBe(200);siteverify={success:true,hostname:'relay.invalid',action:'simrail-connect',cdata:r.body.code};expect((await request('/v1/activate',{code:r.body.code,token:'verified'})).status).toBe(200);const status=await request('/v1/register-status',{code:r.body.code,pollSecret:r.body.pollSecret});expect(status.body.state).toBe('ready');return {client,token:status.body.token,headers:{Authorization:'Bearer '+status.body.token,'X-SimRail-Client':client}};};return {sql,env,request,enroll,fetcher,delivered,now:()=>clock,advance:(ms:number)=>clock+=ms,setSiteverify:(v:any)=>siteverify=v,setDiscord:(status:number,result:any)=>{discordStatus=status;discordResult=result;},count:()=>discordCount};}
@@ -67,7 +67,21 @@ it('delivers each saved drive and station duty action once through the relay',as
   for(const event of events)expect((await s.request('/v1/events',event,enrolled.headers)).body.kind).toBe('sent');
   expect((await s.request('/v1/events',{...events[3],revision:1},enrolled.headers)).status).toBe(400);
   expect(s.count()).toBe(4);
+  expect(s.fetcher.mock.calls.filter(([url])=>new URL(String(url)).hostname==='discord.com').map(([url])=>new URL(String(url)).pathname.split('/')[3])).toEqual(['223456789012345678','223456789012345678','323456789012345678','323456789012345678']);
  }finally{journal.dispose();vi.useRealTimers();s.sql.close();}
 });
 
 it('limits a connection probe to a fixed non-driving message once per device per day',async()=>{const s=setup();try{const a=await s.enroll(),e={eventId:randomUUID(),kind:'connection-test',revision:0,payload:{}};expect((await s.request('/v1/events',e,a.headers)).body.kind).toBe('sent');expect(s.delivered[0].embeds[0].description).toContain('Nejde o převzetí vlaku');expect((await s.request('/v1/events',e,a.headers)).body.kind).toBe('sent');expect(s.count()).toBe(1);expect((await s.request('/v1/events',{...e,eventId:randomUUID()},a.headers)).status).toBe(429);}finally{s.sql.close();}});
+
+it('does not send to the legacy webhook when a split destination is missing',async()=>{
+ const s=setup();
+ try{
+  const a=await s.enroll(),e=event(),station=s.env.DISCORD_STATION_WEBHOOK;
+  s.env.DISCORD_STATION_WEBHOOK='';
+  expect((await s.request('/v1/events',e,a.headers)).status).toBe(503);
+  expect(s.count()).toBe(0);
+  s.env.DISCORD_STATION_WEBHOOK=station;
+  expect((await s.request('/v1/events',e,a.headers)).body.kind).toBe('sent');
+  expect(s.count()).toBe(1);
+ }finally{s.sql.close();}
+});

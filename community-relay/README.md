@@ -19,3 +19,11 @@ node scripts/verify-discord-cards-deployment.mjs <deployed-worker-version-id>
 ```
 
 No database migration or billing-plan change is required. Keep existing secrets and device credentials intact.
+
+## Discord destinations (2.0.0 relay)
+
+- `DISCORD_TRAIN_WEBHOOK`: **#jízdy**, for `drive-start` and `drive-end`.
+- `DISCORD_STATION_WEBHOOK`: **#stanice**, for `duty-start` and `duty-end`.
+- Keep `DISCORD_WEBHOOK` unchanged for older shift events and the connection test.
+
+Use two distinct Discord webhook URLs, stored as Cloudflare secrets. A missing or malformed routing secret blocks affected announcements before a delivery is claimed; there is no fallback to the legacy channel. Public `/health` reports `splitRouting: true` when the two destinations are configured in the expected format; it does not prove delivery. Record the active Worker version before publishing, and verify both destinations before enabling the new version. No launcher rebuild or D1 migration is needed.
