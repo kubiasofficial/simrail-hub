@@ -2,9 +2,10 @@
   "name": "simrail-hub-presence",
   "main": "worker.mjs",
   "compatibility_date": "2026-12-12",
+  "account_id": "394774490e425be71d8ba52c20ab5ce7",
   "workers_dev": true,
   "d1_databases": [
-    { "binding": "DB", "database_name": "simrail-hub-presence", "database_id": "REPLACE_WITH_PRESENCE_D1_ID" }
+    { "binding": "DB", "database_name": "simrail-hub-presence", "database_id": "26818be6-bca6-49d6-b99e-1b3ee38e7f9f", "jurisdiction": "eu" }
   ],
   "ratelimits": [
     { "name": "LIMITER", "namespace_id": "42101", "simple": { "limit": 60, "period": 60 } }
