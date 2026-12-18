@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import {FolderSearch,Play,RefreshCw} from 'lucide-react';
 import {useGame} from '@/stores/game';
+import {useAutomaticUpdates} from '@/stores/automaticUpdates';
 
 let startupShown=false;
 
@@ -8,18 +9,10 @@ export function HomePage() {
   const [startup]=useState(()=>!startupShown);
   useEffect(()=>{startupShown=true;},[]);
   const {detect,launch,pickFolder,result,error,loading,launching}=useGame();
-  const [update,setUpdate]=useState<{status:string;message:string}|null>(null);
+  const update=useAutomaticUpdates(s=>s.state);
+  const checkUpdates=useAutomaticUpdates(s=>s.check);
+  const busy=update?.status==='checking'||update?.status==='downloading'||update?.status==='ready';
   useEffect(()=>{void detect();},[detect]);
-
-  async function checkUpdates(){
-    setUpdate({status:'checking',message:'Kontroluji aktualizace launcheru…'});
-    try {
-      const result=await window.simrailHub!.call('update:check');
-      setUpdate(result);
-    } catch {
-      setUpdate({status:'error',message:'Kontrola aktualizací launcheru se nezdařila.'});
-    }
-  }
 
   return <section className="v2-home" data-startup={startup} aria-labelledby="v2-home-title">
     <div className="v2-home-content">
@@ -36,7 +29,7 @@ export function HomePage() {
         {result?.install
           ? <button className="v2-action v2-action-primary" disabled={loading||launching} onClick={()=>void launch()}><Play size={22} fill="currentColor"/>{launching?'Spouštím…':'Spustit hru'}</button>
           : <button className="v2-action v2-action-primary" disabled={loading||!result&&!error} onClick={()=>void pickFolder()}><FolderSearch size={22}/>{loading||!result&&!error?'Hledám SimRail…':'Vybrat složku SimRailu'}</button>}
-        <button className="v2-action" disabled={update?.status==='checking'} onClick={()=>void checkUpdates()}><RefreshCw size={22}/>Zkontrolovat aktualizace</button>
+        <button className="v2-action" disabled={busy} onClick={()=>void checkUpdates()}><RefreshCw size={22}/>Zkontrolovat aktualizace</button>
       </div>
       <a className="v2-home-discord" href="https://discord.gg/jg2rxtZ68W" target="_blank" rel="noreferrer">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.5 5.2a17 17 0 0 0-4-1.2l-.5 1a15 15 0 0 0-6 0l-.5-1a17 17 0 0 0-4 1.2A17 17 0 0 0 2 17a16 16 0 0 0 5 2.6l1-1.7-1.6-.8.4-.3a12 12 0 0 0 10.4 0l.4.3-1.6.8 1 1.7a16 16 0 0 0 5-2.6 17 17 0 0 0-2.5-11.8ZM8.7 14.8c-1 0-1.7-.8-1.7-1.8s.7-1.8 1.7-1.8 1.7.8 1.7 1.8-.7 1.8-1.7 1.8Zm6.6 0c-1 0-1.7-.8-1.7-1.8s.7-1.8 1.7-1.8 1.7.8 1.7 1.8-.7 1.8-1.7 1.8Z"/></svg>
@@ -44,7 +37,7 @@ export function HomePage() {
       </a>
       {!loading&&!result?.install&&(result||error)&&<p className="v2-home-status">SimRail nebyl nalezen. Vyber složku, ve které je hra nainstalovaná.</p>}
       {error&&<p className="v2-home-status" role="alert">{error}</p>}
-      {update&&<p className="v2-home-status" data-status={update.status} role="status">{update.message}</p>}
+      {update&&update.status!=='idle'&&update.status!=='downloading'&&update.status!=='ready'&&<p className="v2-home-status" data-status={update.status} role="status">{update.message}</p>}
     </div>
   </section>;
 }
