@@ -23,19 +23,23 @@ export function OnboardMap({train,trains,stations,route,alert,active,error,fetch
  useEffect(()=>{setBoardStation(null);setFollow(true);if(active)map?.setView([train.lat,train.lon],12,{animate:false});},[run]);
  useEffect(()=>{if(active&&fresh&&follow)map?.panTo([train.lat,train.lon],{animate:false});},[map,active,fresh,follow,train.lat,train.lon]);
  useEffect(()=>{if(!active){markers.current?.setActive(false);return;}if(!map)return;map.invalidateSize({animate:false});const sameServer=trains.filter(t=>t.serverCode===train.serverCode);const filtered=filterTrains(sameServer,settings.map.filters,train.serverCode,favorites);const visible=[train,...filtered.filter(t=>t.number!==train.number)];markers.current?.sync(visible,stations,{pcOverlap:positionMode,inlinePeople:positionMode,vehiclePreview:positionMode,train:train.number,station:null,trains:settings.map.showTrains,stations:settings.map.showStations,markerSize:settings.map.markerSize,clustering:positionMode?settings.map.pcOverlapGrouping:settings.map.clustering,fetchedAt,fresh,animate:settings.animations,railGeometry:route?.sections.map(s=>s.coordinates),routeStops:new Set(route?.stops.filter(s=>s.passengerStop).map(s=>s.name)??[])});},[map,train,trains,stations,route,active,follow,view,settings.map,settings.animations,fetchedAt,fresh,favorites,positionMode]);
- const routePaths=useRef<{line:L.Polyline;to:number;passed?:L.Polyline}[]>([]);
- useEffect(()=>{if(!map||!route||!active)return;const layers=L.layerGroup().addTo(map);routePaths.current=route.sections.map(s=>({passed:positionMode?L.polyline([],{color:PASSED_TRACK_COLOR,weight:4,interactive:false}).addTo(layers):undefined,line:L.polyline(positionMode?[]:s.coordinates,{color:positionMode?REMAINING_TRACK_COLOR:'#168d7d',weight:positionMode?4:3,opacity:positionMode?1:.7,interactive:false}).addTo(layers),to:s.toIndex}));return()=>{routePaths.current=[];layers.remove();};},[map,route,active,positionMode]);
+ const routePaths=useRef<{line:L.Polyline;passed:L.Polyline}[]>([]);
  useEffect(()=>{
-  if(!positionMode){
-   for(const p of routePaths.current)p.line.setStyle({color:train.timetableIndex!==null&&p.to<train.timetableIndex?'#7e929e':'#168d7d'});
-   return;
-  }
+  if(!map||!route||!active)return;
+  const layers=L.layerGroup().addTo(map);
+  routePaths.current=route.sections.map(()=>({
+   passed:L.polyline([],{color:PASSED_TRACK_COLOR,weight:positionMode?4:3,interactive:false}).addTo(layers),
+   line:L.polyline([],{color:positionMode?REMAINING_TRACK_COLOR:'#168d7d',weight:positionMode?4:3,opacity:positionMode?1:.7,interactive:false}).addTo(layers)
+  }));
+  return()=>{routePaths.current=[];layers.remove();};
+ },[map,route,active,positionMode]);
+ useEffect(()=>{
   if(!route||!active)return;
   const progress=fresh?locateRouteProgress(route,train):null;
   route.sections.forEach((section,index)=>{
    const path=routePaths.current[index];if(!path)return;
    const coords=section.coordinates;
-   path.passed?.setLatLngs(!progress||index>progress.section?[]:index<progress.section?coords:[...coords.slice(0,progress.vertex),progress.point]);
+   path.passed.setLatLngs(!progress||index>progress.section?[]:index<progress.section?coords:[...coords.slice(0,progress.vertex),progress.point]);
    path.line.setLatLngs(!progress||index>progress.section?coords:index<progress.section?[]:[progress.point,...coords.slice(progress.vertex)]);
   });
  },[map,route,train,active,fresh,positionMode]);

@@ -15,9 +15,9 @@ export function useSneakPeek(map:L.Map|null,enabled:boolean,active:boolean,onSel
  },[map]);
  useEffect(()=>{if(!enabled||!active)pendingFit.current=null;},[enabled,active]);
  const [catalog,setCatalog]=useState<SneakPeekCatalog|null>(null),[error,setError]=useState(''),[retry,setRetry]=useState(0);
- useEffect(()=>{if(!enabled||catalog)return;let alive=true;setError('');void loadSneakPeek().then(data=>{if(alive)setCatalog(data);}).catch(()=>{if(alive)setError('Náhled se nepodařilo načíst.');});return()=>{alive=false;};},[enabled,catalog,retry]);
+ useEffect(()=>{if(catalog)return;let alive=true;setError('');void loadSneakPeek().then(data=>{if(alive)setCatalog(data);}).catch(()=>{if(alive)setError('Náhled se nepodařilo načíst.');});return()=>{alive=false;};},[catalog,retry]);
  useEffect(()=>{
-  if(!map||!enabled||!active||!catalog)return;
+  if(!map||!enabled||!active||!catalog?.routes.length)return;
   if(!map.getPane('sneak-peek')){const pane=map.createPane('sneak-peek');pane.style.zIndex='420';}
   const renderer=L.svg({pane:'sneak-peek'}),group=L.layerGroup().addTo(map),stations=L.layerGroup().addTo(group);
   for(const route of catalog.routes){

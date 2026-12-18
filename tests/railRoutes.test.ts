@@ -40,3 +40,28 @@ it('bundled OSM network connects an actual available Katowice–Sosnowiec sectio
  const graph=new RailGraph(network),path=graph.path([50.2569,19.0192],[50.279,19.123]);
  expect(path?.length).toBeGreaterThan(10);
 });
+
+it('routes from the verified line 7 endpoint through Lublin onto line 68',async()=>{
+ const file=resolve('public/data/rail-network.json');
+ const stops=[
+  {pointId:'457',line:7,name:'Chełm Wschodni',km:250.459},
+  {pointId:'452',line:7,name:'Chełm',km:247.783},
+  {pointId:'2310',line:68,name:'Lublin Główny',km:0},
+  {pointId:'2329',line:68,name:'Lublin Zemborzyce',km:9.667},
+ ];
+ const tracking={getDetail:async(_code:string,number:string)=>({ok:true,data:{
+  train:{number,runId:number},
+  timetable:{points:stops.map((stop,index)=>({...stop,index,stopType:'CommercialStop',km:index===0&&number==='wrong-km'?250.5:stop.km}))},
+  stations:[],notes:[],
+ }})};
+ const service=new TrainRouteService(tracking as never,file);
+ const verified=await service.get('cz11','verified');
+ expect(verified.missingSections).toBe(0);
+ expect(verified.sections).toHaveLength(3);
+ expect(verified.sections.every(section=>section.coordinates.length>10)).toBe(true);
+ expect(verified.last).toBe('Lublin Zemborzyce');
+ const unknown=await service.get('cz11','wrong-km');
+ expect(unknown.missingSections).toBe(1);
+ expect(unknown.matchedPoints).toBe(3);
+ expect(unknown.sections.every(section=>section.fromIndex>0)).toBe(true);
+});

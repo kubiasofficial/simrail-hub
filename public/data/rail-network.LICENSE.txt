@@ -7,3 +7,13 @@ Bounding box and original OSM timestamp are embedded in rail-network.json.
 Prepared with scripts/prepare-rail-network.py from the Overpass API railway=rail extract.
 This data licence is independent of the application's source-code licence.
 Routing is an approximate railway path between known timetable points, not official SimRail track-level routing.
+
+Lublin graph extension (rail-network-lublin.json): OpenStreetMap contributors, ODbL 1.0.
+Sources: https://www.openstreetmap.org/relation/318953 and connected railway ways
+from the OpenStreetMap API 0.6 near Warsaw, Lublin Zemborzyce and Chelm.
+scripts/extend-lublin-rail-network.py attaches the source ways at shared vertices.
+The timetable anchors in src/data/lublin-route-points.json refer to named OSM
+railway nodes by ID. They are subject to the same attribution and licence.
+Chełm Wschodni: the reference position is independently verified in PKP PLK
+MILK: https://mapa.plk-sa.pl/ (WMS SILK, line 7, station axis km 250.459).
+Track geometry is still derived from OpenStreetMap.

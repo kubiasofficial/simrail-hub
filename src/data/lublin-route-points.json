@@ -1,0 +1,475 @@
+[
+  {
+    "id": "2310",
+    "line": 7,
+    "name": "Lublin Główny",
+    "osmNode": 9333162184,
+    "lat": 51.2320333,
+    "lon": 22.570099
+  },
+  {
+    "id": "2327",
+    "line": 7,
+    "name": "Lublin Zachodni",
+    "osmNode": 9334308046,
+    "lat": 51.2188811,
+    "lon": 22.5089461
+  },
+  {
+    "id": "2732",
+    "line": 7,
+    "name": "Motycz",
+    "osmNode": 9334308043,
+    "lat": 51.221373,
+    "lon": 22.4234618
+  },
+  {
+    "id": "3770",
+    "line": 7,
+    "name": "Sadurki",
+    "osmNode": 9244262889,
+    "lat": 51.2860792,
+    "lon": 22.2847673
+  },
+  {
+    "id": "2791",
+    "line": 7,
+    "name": "Nałęczów",
+    "osmNode": 9244186132,
+    "lat": 51.3180774,
+    "lon": 22.2120176
+  },
+  {
+    "id": "1734",
+    "line": 7,
+    "name": "Klementowice",
+    "osmNode": 9244021932,
+    "lat": 51.3632622,
+    "lon": 22.1089711
+  },
+  {
+    "id": "3451",
+    "line": 7,
+    "name": "Puławy",
+    "osmNode": 9243962571,
+    "lat": 51.4105174,
+    "lon": 22.0111865
+  },
+  {
+    "id": "3454",
+    "line": 7,
+    "name": "Puławy Miasto",
+    "osmNode": 1018857781,
+    "lat": 51.4271958,
+    "lon": 21.9848567
+  },
+  {
+    "id": "770",
+    "line": 7,
+    "name": "Dęblin",
+    "osmNode": 9139683485,
+    "lat": 51.579747,
+    "lon": 21.8317681
+  },
+  {
+    "id": "5429",
+    "line": 7,
+    "name": "Życzyn",
+    "osmNode": 9242910841,
+    "lat": 51.6467985,
+    "lon": 21.7612789
+  },
+  {
+    "id": "99999",
+    "line": 0,
+    "name": "Pilawa",
+    "osmNode": 9140336841,
+    "lat": 51.9545526,
+    "lon": 21.5339831
+  },
+  {
+    "id": "99998",
+    "line": 0,
+    "name": "Otwock",
+    "osmNode": 3040061941,
+    "lat": 52.1094693,
+    "lon": 21.2635137
+  },
+  {
+    "id": "99997",
+    "line": 0,
+    "name": "Warszawa Wschodnia",
+    "osmNode": 2009741351,
+    "lat": 52.2514158,
+    "lon": 21.0541461
+  },
+  {
+    "id": "99992",
+    "line": 0,
+    "name": "Warszawa Wschodnia",
+    "osmNode": 2009741351,
+    "lat": 52.2514158,
+    "lon": 21.0541461
+  },
+  {
+    "id": "99991",
+    "line": 0,
+    "name": "Otwock",
+    "osmNode": 3040061941,
+    "lat": 52.1094693,
+    "lon": 21.2635137
+  },
+  {
+    "id": "99990",
+    "line": 0,
+    "name": "Pilawa",
+    "osmNode": 9140336841,
+    "lat": 51.9545526,
+    "lon": 21.5339831
+  },
+  {
+    "id": "99994",
+    "line": 0,
+    "name": "Warszawa Wschodnia",
+    "osmNode": 2009741351,
+    "lat": 52.2514158,
+    "lon": 21.0541461
+  },
+  {
+    "id": "99993",
+    "line": 0,
+    "name": "Otwock",
+    "osmNode": 3040061941,
+    "lat": 52.1094693,
+    "lon": 21.2635137
+  },
+  {
+    "id": "99992",
+    "line": 0,
+    "name": "Pilawa",
+    "osmNode": 9140336841,
+    "lat": 51.9545526,
+    "lon": 21.5339831
+  },
+  {
+    "id": "99996",
+    "line": 0,
+    "name": "Otwock",
+    "osmNode": 3040061941,
+    "lat": 52.1094693,
+    "lon": 21.2635137
+  },
+  {
+    "id": "99995",
+    "line": 0,
+    "name": "Pilawa",
+    "osmNode": 9140336841,
+    "lat": 51.9545526,
+    "lon": 21.5339831
+  },
+  {
+    "id": "5532",
+    "line": 7,
+    "name": "Lublin Północny",
+    "osmNode": 9334421744,
+    "lat": 51.2422204,
+    "lon": 22.5994126
+  },
+  {
+    "id": "4401",
+    "line": 7,
+    "name": "Świdnik Miasto",
+    "osmNode": 9334421741,
+    "lat": 51.2237791,
+    "lon": 22.6949258
+  },
+  {
+    "id": "2660",
+    "line": 7,
+    "name": "Minkowice",
+    "osmNode": 9334421733,
+    "lat": 51.2173034,
+    "lon": 22.7640194
+  },
+  {
+    "id": "1459",
+    "line": 7,
+    "name": "Jaszczów",
+    "osmNode": 9334510021,
+    "lat": 51.2021111,
+    "lon": 22.9107299
+  },
+  {
+    "id": "4551",
+    "line": 7,
+    "name": "Trawniki",
+    "osmNode": 9334492216,
+    "lat": 51.1361285,
+    "lon": 22.9929254
+  },
+  {
+    "id": "5534",
+    "line": 7,
+    "name": "Kanie",
+    "osmNode": 9334492200,
+    "lat": 51.1246903,
+    "lon": 23.104169
+  },
+  {
+    "id": "3568",
+    "line": 7,
+    "name": "Rejowiec",
+    "osmNode": 9334492176,
+    "lat": 51.1177432,
+    "lon": 23.2383556
+  },
+  {
+    "id": "5256",
+    "line": 7,
+    "name": "Zawadówka",
+    "osmNode": 9334560269,
+    "lat": 51.1241373,
+    "lon": 23.3551669
+  },
+  {
+    "id": "454",
+    "line": 7,
+    "name": "Chełm Miasto",
+    "osmNode": 9334560267,
+    "lat": 51.1381321,
+    "lon": 23.4583879
+  },
+  {
+    "id": "452",
+    "line": 7,
+    "name": "Chełm",
+    "osmNode": 9334560264,
+    "lat": 51.1413655,
+    "lon": 23.4941956
+  },
+  {
+    "id": "2329",
+    "line": 68,
+    "name": "Lublin Zemborzyce",
+    "osmNode": 9337353909,
+    "lat": 51.1715115,
+    "lon": 22.5027878
+  },
+  {
+    "id": "4404",
+    "line": 7,
+    "name": "Świdnik Wschód",
+    "osmNode": 9334421739,
+    "lat": 51.221027,
+    "lon": 22.7143743
+  },
+  {
+    "id": "3277",
+    "line": 7,
+    "name": "Podzamcze",
+    "osmNode": 3408422808,
+    "lat": 51.2099526,
+    "lon": 22.7866157
+  },
+  {
+    "id": "830",
+    "line": 7,
+    "name": "Dominów",
+    "osmNode": 9334365406,
+    "lat": 51.2123576,
+    "lon": 22.843329
+  },
+  {
+    "id": "215",
+    "line": 7,
+    "name": "Biskupice",
+    "osmNode": 9334510019,
+    "lat": 51.1606307,
+    "lon": 22.9474722
+  },
+  {
+    "id": "5032",
+    "line": 7,
+    "name": "Wólka Kańska",
+    "osmNode": 9334492204,
+    "lat": 51.1284305,
+    "lon": 23.0664388
+  },
+  {
+    "id": "5224",
+    "line": 7,
+    "name": "Zalesie Krasieńskie",
+    "osmNode": 9334492178,
+    "lat": 51.1216774,
+    "lon": 23.1666036
+  },
+  {
+    "id": "2310",
+    "line": 68,
+    "name": "Lublin Główny",
+    "osmNode": 9333162184,
+    "lat": 51.2320333,
+    "lon": 22.570099
+  },
+  {
+    "id": "5527",
+    "line": 7,
+    "name": "Skoki-Borowa",
+    "osmNode": 9243108412,
+    "lat": 51.5411468,
+    "lon": 21.8477539
+  },
+  {
+    "id": "1137",
+    "line": 7,
+    "name": "Gołąb",
+    "osmNode": 9333190602,
+    "lat": 51.5061626,
+    "lon": 21.9085245
+  },
+  {
+    "id": "3453",
+    "line": 7,
+    "name": "Puławy Chemia",
+    "osmNode": 9243747085,
+    "lat": 51.4464971,
+    "lon": 21.9682075
+  },
+  {
+    "id": "3355",
+    "line": 7,
+    "name": "Końskowola",
+    "osmNode": 9334280491,
+    "lat": 51.3982257,
+    "lon": 22.0492206
+  },
+  {
+    "id": "2401",
+    "line": 7,
+    "name": "Łopatki",
+    "osmNode": 3406106091,
+    "lat": 51.3302536,
+    "lon": 22.1502855
+  },
+  {
+    "id": "672",
+    "line": 7,
+    "name": "Czesławice",
+    "osmNode": 1914548030,
+    "lat": 51.3076803,
+    "lon": 22.2630039
+  },
+  {
+    "id": "2655",
+    "line": 7,
+    "name": "Miłocin Lubelski",
+    "osmNode": 9334280509,
+    "lat": 51.2686361,
+    "lon": 22.3126915
+  },
+  {
+    "id": "2733",
+    "line": 7,
+    "name": "Motycz Leśny",
+    "osmNode": 9334308034,
+    "lat": 51.2380931,
+    "lon": 22.3715816
+  },
+  {
+    "id": "4095",
+    "line": 7,
+    "name": "Stasin Polny",
+    "osmNode": 9236652306,
+    "lat": 51.2131543,
+    "lon": 22.4728179
+  },
+  {
+    "id": "99987",
+    "line": 0,
+    "name": "Sobolew",
+    "osmNode": 9242789236,
+    "lat": 51.7416754,
+    "lon": 21.6725147
+  },
+  {
+    "id": "99986",
+    "line": 0,
+    "name": "Pilawa",
+    "osmNode": 9140336841,
+    "lat": 51.9545526,
+    "lon": 21.5339831
+  },
+  {
+    "id": "99985",
+    "line": 0,
+    "name": "Otwock",
+    "osmNode": 3040061941,
+    "lat": 52.1094693,
+    "lon": 21.2635137
+  },
+  {
+    "id": "99984",
+    "line": 0,
+    "name": "Warszawa Wschodnia",
+    "osmNode": 2009741351,
+    "lat": 52.2514158,
+    "lon": 21.0541461
+  },
+  {
+    "id": "99995",
+    "line": 0,
+    "name": "Warszawa Wschodnia",
+    "osmNode": 2009741351,
+    "lat": 52.2514158,
+    "lon": 21.0541461
+  },
+  {
+    "id": "99994",
+    "line": 0,
+    "name": "Otwock",
+    "osmNode": 3040061941,
+    "lat": 52.1094693,
+    "lon": 21.2635137
+  },
+  {
+    "id": "99993",
+    "line": 0,
+    "name": "Pilawa",
+    "osmNode": 9140336841,
+    "lat": 51.9545526,
+    "lon": 21.5339831
+  },
+  {
+    "id": "99992",
+    "line": 0,
+    "name": "Sobolew",
+    "osmNode": 9242789236,
+    "lat": 51.7416754,
+    "lon": 21.6725147
+  },
+  {
+    "id": "99994",
+    "line": 0,
+    "name": "Pilawa",
+    "osmNode": 9140336841,
+    "lat": 51.9545526,
+    "lon": 21.5339831
+  },
+  {
+    "id": "99997",
+    "line": 0,
+    "name": "Warszawa Wawer",
+    "osmNode": 8256765211,
+    "lat": 52.222673,
+    "lon": 21.1501893
+  },
+  {
+    "id": "457",
+    "line": 7,
+    "name": "Chełm Wschodni",
+    "km": 250.459,
+    "lat": 51.14133814,
+    "lon": 23.52293896,
+    "source": "https://mapa.plk-sa.pl:8443/geoserver/SILK/wms"
+  }
+]
