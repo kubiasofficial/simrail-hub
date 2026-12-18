@@ -1,7 +1,8 @@
 import type {GameNotice} from '@/types/gameNotice';
 import {APP_LOCALES,LANGUAGE_NAMES,type AppLocale} from '@/types/locale';
 import { useEffect, useState, useRef, useCallback, createContext, useContext, type ReactNode } from 'react';
-import { Download, FileDown, FolderSearch, Loader2, RefreshCw, Trash2, Volume2, Undo2 } from 'lucide-react';
+import { Download, FileDown, FolderSearch, Loader2, Trash2, Volume2, Undo2, SlidersHorizontal, Map, Layers, Speaker, CircleArrowDown, ChevronRight } from 'lucide-react';
+import './settings-page.css';
 import { useSettings } from '@/stores/settings';
 import { useGame } from '@/stores/game';
 import { useServers } from '@/stores/servers';
@@ -14,15 +15,22 @@ const NA = 'Nedostupné';
 const field = 'rounded-lg border border-line bg-ink-800 px-3 py-1.5 text-sm text-slate-200 outline-none focus:border-sky-brand';
 const btn = 'flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm text-slate-200 hover:bg-white/5 disabled:opacity-40';
 
-type SettingsTab='Obecné'|'Mapa'|'Hlášení'|'Aktualizace';
+const TABS = [
+  { id: 'Obecné', label: 'Obecné', hint: 'Hra, vzhled a servery', icon: SlidersHorizontal },
+  { id: 'Mapa', label: 'Mapa', hint: 'Podklad, koleje a značky', icon: Map },
+  { id: 'Nad hrou', label: 'Nad hrou', hint: 'Oznámení a minimapa', icon: Layers },
+  { id: 'Hlášení', label: 'Hlášení a zvuk', hint: 'Hlas, nahrávky a výslovnost', icon: Speaker },
+  { id: 'Aktualizace', label: 'Aktualizace', hint: 'Verze aplikace a diagnostika', icon: CircleArrowDown },
+] as const;
+type SettingsTab = typeof TABS[number]['id'];
 const SettingsTabContext=createContext<SettingsTab>('Obecné');
-const SECTION_TABS:Record<string,SettingsTab>={'Hra':'Obecné','Aplikace':'Obecné','Data a servery':'Obecné','Mapa':'Mapa','Hlášení a hlas':'Hlášení','Editor výslovnosti':'Hlášení','Mezipaměť hlášení':'Hlášení','Diagnostika':'Obecné'};
+const SECTION_TABS:Record<string,SettingsTab>={'Hra':'Obecné','Aplikace':'Obecné','Data a servery':'Obecné','Mapa':'Mapa','Hlášení a hlas':'Hlášení','Editor výslovnosti':'Hlášení','Mezipaměť hlášení':'Hlášení','Oznámení':'Nad hrou','Minimapa':'Nad hrou','Diagnostika':'Aktualizace'};
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const tab=useContext(SettingsTabContext);if(SECTION_TABS[title]!==tab)return null;
-  return <section className="panel rounded-2xl p-5"><h3 className="mb-4 font-medium text-white">{title}</h3><div className="flex flex-col gap-3.5">{children}</div></section>;
+  return <section className="panel hub-settings-card"><h3>{title}</h3><div className="hub-settings-card-body">{children}</div></section>;
 }
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return <div className="flex items-center justify-between gap-6"><div className="min-w-0"><div className="text-sm text-slate-200">{label}</div>{hint && <div className="text-xs text-slate-500">{hint}</div>}</div><div className="flex shrink-0 items-center gap-2">{children}</div></div>;
+  return <div className="hub-settings-row"><div className="min-w-0"><div className="hub-settings-label">{label}</div>{hint && <div className="hub-settings-hint">{hint}</div>}</div><div className="hub-settings-control">{children}</div></div>;
 }
 const mb = (b: number) => `${(b / 1048576).toFixed(1)} MB`;
 
@@ -45,9 +53,9 @@ function MinimapSettings(){
   }).catch(()=>undefined);
   return()=>{active=false;};
  },[]);
- return <div className="space-y-2 border-t border-slate-700 pt-3">
-  <strong>Minimapa nad hrou</strong>
-  <p className="text-sm text-slate-300">Kolejová data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">© OpenStreetMap</a> · ODbL</p>
+ return <div className="hub-settings-tools">
+  <p className="hub-settings-description">Průhledná mapa s živou trasou a okolními vlaky. Zamčené okno propouští kliknutí do hry.</p>
+  <p className="hub-settings-hint">Kolejová data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">© OpenStreetMap</a> · ODbL</p>
   <div className="flex flex-wrap gap-2">
    {state==='closed'?<button className={btn} disabled={busy} onClick={()=>void command('pin')}>Připnout minimapu nad hru</button>:<>
     {state==='moving'?<button className={btn} disabled={busy} onClick={()=>void command('lock')}>Zamknout minimapu</button>
@@ -115,10 +123,16 @@ export function SettingsPage() {
   const voice = tts?.voices.find((v) => v.id === s.announcements.voiceId);
   const install = game.result?.install ?? null;
 
+  const activeTab = TABS.find(t => t.id === tab)!;
   return (
-    <SettingsTabContext.Provider value={tab}><div className="settings-layout mx-auto flex max-w-3xl flex-col gap-5 pb-10">
-      <h2 className="text-xl font-semibold text-white">Nastavení</h2>
-      <div className="settings-tabs" aria-label="Kategorie nastavení">{(['Obecné','Mapa','Hlášení','Aktualizace'] as SettingsTab[]).map((t)=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>
+    <SettingsTabContext.Provider value={tab}><div className="hub-settings">
+      <header className="hub-settings-header"><h2>Nastavení</h2><p>SimRail Hub</p></header>
+      <div className="hub-settings-grid">
+        <nav className="hub-settings-nav" aria-label="Kategorie nastavení">
+          {TABS.map(({id,label,hint,icon:Icon}) => <button key={id} type="button" aria-pressed={tab===id} onClick={()=>setTab(id)}><Icon size={18} aria-hidden="true"/><span>{label}</span><ChevronRight size={14} className="hub-settings-nav-arrow" aria-hidden="true"/></button>)}
+        </nav>
+        <div className="hub-settings-content" role="region" aria-label={activeTab.label}>
+          <div className="hub-settings-section-head"><h3>{activeTab.label}</h3><p>{activeTab.hint}</p></div>
       {tab==='Aktualizace'&&<UpdatePanel/>}
       {error && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">{error}</div>}
 
@@ -161,17 +175,7 @@ export function SettingsPage() {
         <Row label="Sledovat vybraný vlak"><input type="checkbox" checked={s.map.followSelected} onChange={(e) => void update({ map: { followSelected: e.target.checked } })} /></Row>
       </Section>
 
-      {tab==='Hlášení'&&<RecordingPanel/>}
-      <Section title="Hlášení a hlas">
-        <Row label="Uvítání po odjezdu" hint="Jednou po odjezdu ze stanice, ve které jsi začal sledovat; bez uvítání při připojení k jedoucímu vlaku."><input type="checkbox" checked={s.announcements.welcome} onChange={e=>void update({announcements:{welcome:e.target.checked}})}/></Row>
-        <Row label="Zavazadla a volné uličky" hint="Automaticky během jízdy, postupně a s odstupem alespoň 10 minut. Mimo blízkost zastávek."><input type="checkbox" checked={s.announcements.luggage} onChange={e=>void update({announcements:{luggage:e.target.checked}})}/></Row>
-        <Row label="Informace během cesty" hint="Ohleduplnost / sluchátka a pomoc při závadě. Jednou za jízdu, mezi doplňkovými zprávami alespoň 10 minut. Kontrola jízdenek zůstává ruční."><input type="checkbox" checked={s.announcements.journeyInfo} onChange={e=>void update({announcements:{journeyInfo:e.target.checked}})}/></Row>
-        <Row label="Vystupování a dveře" hint="Obecné upozornění u PH zastávky, nejdříve po 10 minutách od předchozí doplňkové zprávy. Nejde o údaj o skutečném zavření dveří."><input type="checkbox" checked={s.announcements.exit} onChange={e=>void update({announcements:{exit:e.target.checked}})}/></Row>
-        <Row label="Vánoční hlášení" hint="Pouze 24. prosince podle českého data. Uvítání a rozloučení na doloženém řiditelném úseku, pokud máš nahrávky."><input type="checkbox" checked={s.announcements.seasonal} onChange={e=>void update({announcements:{seasonal:e.target.checked}})}/></Row>
-        <Row label="Čekání na odjezd" hint="Po 5 minutách souvislého stání před návěstí Stůj; mimo potvrzenou PH zastávku naváže Nevystupujte."><input type="checkbox" checked={s.announcements.waiting} onChange={e=>void update({announcements:{waiting:e.target.checked}})}/></Row>
-        <Row label="Mezera mezi automatickými hlášeními" hint="Od konce hlášení do začátku dalšího. Omluva od 5 minut potvrzeného zpoždění, opakování nejdříve po 15 minutách."><select className={field} value={s.announcements.gapSeconds} onChange={e=>void update({announcements:{gapSeconds:Number(e.target.value)}})}>{[10,15,20,30,45,60].map(n=><option key={n} value={n}>{n} s</option>)}</select></Row>
-        <Row label="Automatická hlášení" hint="Podle jízdního řádu, polohy a rychlosti"><input type="checkbox" checked={s.announcements.auto} onChange={(e) => void update({ announcements: { auto: e.target.checked } })} /></Row>
-        {gameOverlayAvailable&&<>
+      {gameOverlayAvailable&&<Section title="Oznámení">
           <Row label="Oznámení nad hrou" hint="Příští zastávka a zpoždění při automatickém hlášení. Určeno pro SimRail v bezrámečkovém režimu.">
             <input aria-label="Oznámení nad hrou" type="checkbox" checked={s.announcements.gameOverlay} onChange={event=>{
               const enabled=event.target.checked;
@@ -185,8 +189,20 @@ export function SettingsPage() {
             <button type="button" className={btn} disabled={gameNoticeTest?.busy} onClick={testNoticeInGame}>Vyzkoušet nad SimRailem</button>
           </div>
           {gameNoticeTest&&<p role="status" className="text-sm text-slate-300">{gameNoticeTest.status}</p>}
-        </>}
-        {minimapAvailable&&<MinimapSettings/>}
+      </Section>}
+      {minimapAvailable&&<Section title="Minimapa"><MinimapSettings/></Section>}
+      {tab==='Nad hrou'&&!gameOverlayAvailable&&!minimapAvailable&&<p className="hub-settings-description">Oznámení a minimapa nad SimRailem jsou dostupné ve Windows.</p>}
+
+      {tab==='Hlášení'&&<RecordingPanel/>}
+      <Section title="Hlášení a hlas">
+        <Row label="Uvítání po odjezdu" hint="Jednou po odjezdu ze stanice, ve které jsi začal sledovat; bez uvítání při připojení k jedoucímu vlaku."><input type="checkbox" checked={s.announcements.welcome} onChange={e=>void update({announcements:{welcome:e.target.checked}})}/></Row>
+        <Row label="Zavazadla a volné uličky" hint="Automaticky během jízdy, postupně a s odstupem alespoň 10 minut. Mimo blízkost zastávek."><input type="checkbox" checked={s.announcements.luggage} onChange={e=>void update({announcements:{luggage:e.target.checked}})}/></Row>
+        <Row label="Informace během cesty" hint="Ohleduplnost / sluchátka a pomoc při závadě. Jednou za jízdu, mezi doplňkovými zprávami alespoň 10 minut. Kontrola jízdenek zůstává ruční."><input type="checkbox" checked={s.announcements.journeyInfo} onChange={e=>void update({announcements:{journeyInfo:e.target.checked}})}/></Row>
+        <Row label="Vystupování a dveře" hint="Obecné upozornění u PH zastávky, nejdříve po 10 minutách od předchozí doplňkové zprávy. Nejde o údaj o skutečném zavření dveří."><input type="checkbox" checked={s.announcements.exit} onChange={e=>void update({announcements:{exit:e.target.checked}})}/></Row>
+        <Row label="Vánoční hlášení" hint="Pouze 24. prosince podle českého data. Uvítání a rozloučení na doloženém řiditelném úseku, pokud máš nahrávky."><input type="checkbox" checked={s.announcements.seasonal} onChange={e=>void update({announcements:{seasonal:e.target.checked}})}/></Row>
+        <Row label="Čekání na odjezd" hint="Po 5 minutách souvislého stání před návěstí Stůj; mimo potvrzenou PH zastávku naváže Nevystupujte."><input type="checkbox" checked={s.announcements.waiting} onChange={e=>void update({announcements:{waiting:e.target.checked}})}/></Row>
+        <Row label="Mezera mezi automatickými hlášeními" hint="Od konce hlášení do začátku dalšího. Omluva od 5 minut potvrzeného zpoždění, opakování nejdříve po 15 minutách."><select className={field} value={s.announcements.gapSeconds} onChange={e=>void update({announcements:{gapSeconds:Number(e.target.value)}})}>{[10,15,20,30,45,60].map(n=><option key={n} value={n}>{n} s</option>)}</select></Row>
+        <Row label="Automatická hlášení" hint="Podle jízdního řádu, polohy a rychlosti"><input type="checkbox" checked={s.announcements.auto} onChange={(e) => void update({ announcements: { auto: e.target.checked } })} /></Row>
         <Row label="Jazyk hlášení"><select className={field} value={s.announcements.language} onChange={(e) => void update({ announcements: { language: e.target.value as 'cs' | 'pl' | 'cs-pl' } })}><option value="cs">Česky</option><option value="pl">Polsky</option><option value="cs-pl">Česky + polsky</option></select></Row>
         <Row label="Hlasový engine" hint="Piper = offline, přirozenější; systémový hlas = bez stahování, jen pokud je ve Windows český hlas">
           <select className={field} value={s.announcements.engine} onChange={(e) => void update({ announcements: { engine: e.target.value as 'piper' | 'system' } })}><option value="piper">Piper TTS (offline)</option><option value="system">Systémový hlas</option></select>
@@ -244,9 +260,11 @@ export function SettingsPage() {
         </Row>
       </Section>
 
-<Section title="Diagnostika">
+{tab==='Aktualizace'&&<details className="panel hub-settings-card hub-settings-diagnostics">
+        <summary><span>Technické údaje</span><ChevronRight size={16} aria-hidden="true"/></summary>
+        <div className="hub-settings-card-body">
         {diag ? (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
+          <dl className="hub-settings-diag-table text-xs">
             {([['Verze aplikace', diag.appVersion], ['Electron / Chrome / Node', `${diag.electron} / ${diag.chrome} / ${diag.node}`], ['Systém', `${diag.platform} ${diag.arch}`], ['Data aplikace', diag.userData], ['Databáze', diag.dbFile], ['Složka modifikací', diag.modsDir], ['Log', diag.logFile]] as [string, string][]).map(([k, v]) => (
               <><dt key={k} className="text-slate-500">{k}</dt><dd key={`${k}v`} className="break-all text-slate-300">{v}</dd></>
             ))}
@@ -258,7 +276,9 @@ export function SettingsPage() {
           <button className={btn} onClick={async () => { const r = await api.call('diag:export-logs'); setDiagMsg(r.ok ? (r.data ? `Uloženo: ${r.data}` : 'Export zrušen.') : r.error); }}><FileDown size={14} /> Exportovat logy</button>
           {diagMsg && <span className="text-xs text-slate-400">{diagMsg}</span>}
         </div>
-      </Section>
-    </div></div></SettingsTabContext.Provider>
+        </div>
+      </details>}
+    </div>
+        </div></div></div></SettingsTabContext.Provider>
   );
 }

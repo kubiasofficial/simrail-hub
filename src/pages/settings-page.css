@@ -1,0 +1,39 @@
+.hub-settings{width:min(100%,1080px);margin:0 auto;color:#edf5fb;padding:8px 0 42px}
+.hub-settings-header{border-bottom:1px solid #2e4657;display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:3px 0 15px;margin-bottom:20px}
+.hub-settings-header h2{color:#f4f9fd;font-size:30px;font-weight:720;letter-spacing:-.025em;line-height:1.15}
+.hub-settings-header p{color:#9eafbf;font-size:13px;font-weight:600}
+.hub-settings-grid{display:grid;grid-template-columns:212px minmax(0,760px);align-items:start;gap:24px}
+.hub-settings-nav{position:sticky;top:8px;display:grid;gap:4px;padding:7px;background:#101b25;border:1px solid #2b4254;border-radius:12px}
+.hub-settings-nav button{display:grid;grid-template-columns:19px minmax(0,1fr) 14px;align-items:center;text-align:left;gap:9px;min-height:44px;padding:8px 10px;border:1px solid transparent;border-radius:7px;color:#b5c6d6;font-size:13.5px;font-weight:560}
+.hub-settings-nav button:hover{background:#1b2b3a;color:#f0f7fd}
+.hub-settings-nav button[aria-pressed=true]{color:#eaf7ff;background:#21394a;border-color:#446c81;box-shadow:inset 3px 0 #83d2f3}
+.hub-settings-nav-arrow{opacity:0}
+.hub-settings-nav button[aria-pressed=true] .hub-settings-nav-arrow{opacity:.9}
+.hub-settings-content,.hub-settings-advanced,.hub-settings-content .settings-advanced{min-width:0;display:grid;align-content:start;gap:13px}
+.hub-settings-content .settings-advanced:empty{display:none}
+.hub-settings-section-head{padding:1px 2px 3px}
+.hub-settings-section-head h3{font-size:23px;font-weight:700;color:#f6fafc}
+.hub-settings-section-head p,.hub-settings-description{color:#a7bbc9;font-size:13px;line-height:1.45}
+.hub-settings .hub-settings-card{border:1px solid #2e4a5d;border-radius:12px;padding:17px 19px;background:linear-gradient(112deg,#152532,#111d28)}
+.hub-settings-card h3{font-size:16px;font-weight:680;line-height:1.35;color:#eef6fa;margin:0 0 8px}
+.hub-settings-card-body,.hub-settings-tools{display:grid;gap:11px;min-width:0}
+.hub-settings-row{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:42px}
+.hub-settings-row+.hub-settings-row{border-top:1px solid #2f4655;padding-top:10px}
+.hub-settings-label{color:#e7f0f7;font-size:14px;font-weight:560}
+.hub-settings-hint{margin-top:3px;color:#a6bacb;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.hub-settings-control{display:flex;align-items:center;justify-content:flex-end;gap:8px;max-width:48%;min-width:0}
+.hub-settings-control :is(select,input[type=range]){max-width:100%;min-width:0}
+.hub-settings-control select{min-height:34px}
+.hub-settings-control input[type=checkbox]{appearance:none;display:inline-grid;flex:none;width:36px;height:20px;align-items:center;padding:2px;border-radius:999px;border:1px solid #6a8498;background:#243444;cursor:pointer}
+.hub-settings-control input[type=checkbox]::before{content:'';display:block;width:14px;height:14px;border-radius:99px;background:#c4d2dd}
+.hub-settings-control input[type=checkbox]:checked{background:#82cde8;border-color:#82cde8}
+.hub-settings-control input[type=checkbox]:checked::before{transform:translateX(15px);background:#12304a}
+.hub-settings-control input[type=checkbox]:disabled{opacity:.5;cursor:default}
+.hub-settings-diagnostics summary{display:flex;justify-content:space-between;align-items:center;color:#e5f1f8;font-size:14px;font-weight:670;cursor:pointer;list-style:none}
+.hub-settings-diagnostics summary::-webkit-details-marker{display:none}
+.hub-settings-diagnostics[open] summary{margin-bottom:13px}
+.hub-settings-diagnostics[open] summary svg{transform:rotate(90deg)}
+.hub-settings-diag-table{display:grid;grid-template-columns:minmax(0,145px) minmax(0,1fr);gap:5px 12px}
+.hub-settings-diag-table dd{overflow-wrap:anywhere}
+@media(max-width:800px){.hub-settings-grid{grid-template-columns:168px minmax(0,1fr);gap:14px}.hub-settings .hub-settings-card{padding:13px 15px}.hub-settings-nav button{padding-inline:7px}}
+@media(max-width:580px){.hub-settings-grid{grid-template-columns:minmax(0,1fr)}.hub-settings-nav{position:static;grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}.hub-settings-row{flex-wrap:wrap;gap:7px}.hub-settings-control{max-width:100%;justify-content:flex-start}.hub-settings-diag-table{grid-template-columns:minmax(0,110px) minmax(0,1fr)}}
