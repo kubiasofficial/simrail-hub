@@ -36,7 +36,7 @@ const str = (v: unknown, max: number, what: string): string => {
 const serverCode=(v:unknown)=>{const s=str(v,40,'server');if(!/^[\w-]+$/.test(s))throw Error('Neplatný server.');return s;};
 const trainNumber=(v:unknown)=>{const s=str(v,12,'vlak');if(!/^\d+$/.test(s))throw Error('Neplatné číslo vlaku.');return s;};
 
-export function registerCallIpc(ctx: AppContext, openDashboard: (server: string | null, train: string | null) => void, isTrusted: (e: Electron.IpcMainInvokeEvent) => boolean,stopDashboard:()=>void=()=>{}): void {
+export function registerCallIpc(ctx: AppContext, openDashboard: (server: string | null, train: string | null) => void, isTrusted: (e: Electron.IpcMainInvokeEvent) => boolean,stopDashboard:()=>void=()=>{}): TrainRouteService {
   const { settings, tracking, tts, mods, log } = ctx;
   const routes = new TrainRouteService(tracking,join(__dirname,'../../dist/data/rail-network.json'));
   const mobile = new MobileServer(tracking, join(__dirname, '../../dist'),undefined,undefined,(code,number)=>routes.get(code,number),{...runtimeIdentity,version:app.getVersion()});
@@ -233,4 +233,5 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
     return r.filePath;
   }));
   on('update:check', async () => testChannel?{status:'unconfigured',message:testUpdateMessage}:ctx.updates.check((await settings.get()).updates.repo));
+  return routes;
 }

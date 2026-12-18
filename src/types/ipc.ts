@@ -69,7 +69,7 @@ export interface UpdateInfoDto { status: 'unconfigured' | 'current' | 'available
 export interface IpcMap {
   'gameNotice:show': {args:[import('./gameNotice').GameNotice,(true|'game-test'|false)?,string?];result:Res<boolean>};
   'gameNotice:clear': {args:[];result:Res<null>};
-  'minimap:window':{args:['status'|'pin'|'move'|'lock'|'close'];result:Res<'closed'|'locked'|'moving'>};
+  'minimap:window':{args:['status'|'pin'|'move'|'lock'|'close', {server:string;number:string;id:string;runId:string|null;driver:string|null}?];result:Res<'closed'|'locked'|'moving'>};
   'panel:open':{args:['map'|'radio',string|null,string|null];result:Res<null>};
   'radio:remote':{args:[import('./radioRemote').RadioCommand|null];result:Res<import('./radioRemote').RadioRemoteState>};
   'radio:publish':{args:[import('./radioRemote').RadioRemoteState];result:Res<null>};

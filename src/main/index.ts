@@ -1,6 +1,7 @@
 import {validRadioCommand,radioSnapshot,EMPTY_RADIO_STATE,type RadioRemoteState} from '../types/radioRemote';
 import {GameNoticeWindow} from './GameNoticeWindow';
 import {MinimapWindow} from './MinimapWindow';
+import {MinimapFeed,type MinimapTarget} from './MinimapFeed';
 import {gameNotice,GameNoticeHistory} from '../types/gameNotice';
 import type {SettingsService} from '../services/SettingsService';
 import {runtimeIdentity} from './runtimeIdentity';
@@ -25,7 +26,8 @@ if(process.platform==='win32')app.setAppUserModelId(runtimeIdentity.appId);
 const isDev = !app.isPackaged && process.argv.includes('--dev');
 const DEV_URL = 'http://localhost:5173';
 const gameNoticeWindow=new GameNoticeWindow();
-const minimapWindow=new MinimapWindow();
+let minimapFeed:MinimapFeed|undefined;
+const minimapWindow=new MinimapWindow(()=>minimapFeed?.stop());
 const gameNoticeHistory=new GameNoticeHistory();
 let mainWindow: BrowserWindow | null = null;
 let dashboardWindow:BrowserWindow|null=null;
@@ -104,7 +106,7 @@ function createWindow(): void {
   secureWindow(mainWindow);
 
   mainWindow.once('ready-to-show', () => { if (!process.argv.includes('--verify-hidden')) mainWindow?.show(); });
-  mainWindow.on('closed', () => { mainWindow = null;minimapWindow.close();gameNoticeWindow.clear();gameNoticeHistory.clear();for(const panel of detachedPanels.values())if(!panel.isDestroyed())panel.close(); });
+  mainWindow.on('closed', () => { mainWindow = null;minimapFeed?.stop();minimapWindow.close();gameNoticeWindow.clear();gameNoticeHistory.clear();for(const panel of detachedPanels.values())if(!panel.isDestroyed())panel.close(); });
 
   // Testovací přepínač --hash=page=map otevře rovnou zvolenou stránku (používá se při ověřování vzhledu).
   const startHash = process.argv.find((a) => a.startsWith('--hash='))?.slice(7) ?? '';
@@ -113,16 +115,27 @@ function createWindow(): void {
 }
 
 function registerIpc(settings:SettingsService): void {
-  ipcMain.handle('minimap:window',async(e,action:unknown)=>{
+  ipcMain.handle('minimap:window',async(e,action:unknown,source:unknown)=>{
    if(!senderIsMain(e)||runtimeIdentity.channel!=='test'||process.platform!=='win32')
     return {ok:false,error:'Minimapa je dostupná v hlavním okně Windows TESTu.'};
    try{
     switch(action){
      case 'status':break;
-     case 'pin':await minimapWindow.pin();break;
+     case 'pin':{
+      const target=source as MinimapTarget|undefined;
+      if(target&&(typeof target.server!=='string'||!/^[\w-]{1,40}$/.test(target.server)||target.server==='demo'
+       ||typeof target.number!=='string'||!/^\d{1,12}$/.test(target.number)
+       ||typeof target.id!=='string'||!target.id||target.id.length>120
+       ||(target.runId!==null&&(typeof target.runId!=='string'||target.runId.length>120))
+       ||(target.driver!==null&&(typeof target.driver!=='string'||target.driver.length>32))))return {ok:false,error:'Neplatný výběr vlaku.'};
+      if(source!==undefined&&!target)return {ok:false,error:'Neplatný výběr vlaku.'};
+      await minimapWindow.pin();
+      if(minimapWindow.state()!=='closed')minimapFeed?.start(target);
+      break;
+     }
      case 'move':minimapWindow.move();break;
      case 'lock':minimapWindow.lock();break;
-     case 'close':minimapWindow.close();break;
+     case 'close':minimapFeed?.stop();minimapWindow.close();break;
      default:return {ok:false,error:'Neplatné ovládání minimapy.'};
     }
     return {ok:true,data:minimapWindow.state()};
@@ -193,12 +206,13 @@ if (!app.requestSingleInstanceLock()) {
     process.on('unhandledRejection', (e) => ctx.log.error('main', 'neošetřené odmítnutí', e));
     ctx.log.info('main', `SimRail Hub ${app.getVersion()} spuštěn`);
     registerGameIpc(() => mainWindow, ctx.settings, trustedFrame);
-    registerCallIpc(ctx, openDashboardWindow, trustedFrame,()=>{
+    const routes=registerCallIpc(ctx, openDashboardWindow, trustedFrame,()=>{
       if(dashboardWindow&&!dashboardWindow.isDestroyed()){
         const q=new URLSearchParams(dashboardWindow.webContents.getURL().split('?')[1]??'');
         const code=q.get('server');openDashboardWindow(code==='demo'?null:code,null,false);
       }
     });
+    if(runtimeIdentity.channel==='test'&&process.platform==='win32')minimapFeed=new MinimapFeed(ctx.tracking,routes,(frame,message)=>minimapWindow.render(frame,message));
     registerServerIpc(() => mainWindow, ctx.fetchFn, trustedFrame);
     createWindow();
   }).catch(()=>{dialog.showErrorBox('SimRail Hub nelze spustit','Místní data se nepodařilo otevřít. Původní soubory zůstaly zachované. Zálohujte složku aplikace v AppData a kontaktujte podporu.');app.quit();});
