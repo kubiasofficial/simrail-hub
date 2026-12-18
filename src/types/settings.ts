@@ -19,6 +19,7 @@ export interface Settings {
   radio:RadioPreferences;
   theme: 'blue' | 'graphite';
   dataRefreshSeconds: number;
+  shareLauncherPresence: boolean;
   selectedServer: string | null;
   map: { overviewVersion:1; basemap: 'osm' | 'osm-dark' | 'light'; railwayOverlay: boolean; followSelected: boolean; sneakPeek:boolean; markerSize: 'small'|'medium'|'large'; clustering:boolean; pcOverlapGrouping:boolean; showTrains:boolean; showStations:boolean; filters:TrainFilter };
   announcements: {
@@ -55,6 +56,7 @@ export const DEFAULT_SETTINGS: Settings = {
   radio:structuredClone(DEFAULT_RADIO),
   theme: 'blue',
   dataRefreshSeconds: 30,
+  shareLauncherPresence: false,
   selectedServer: null,
   map: { overviewVersion:1,basemap: 'osm-dark', railwayOverlay: true, followSelected: false, sneakPeek:false, markerSize:'medium', clustering:false, pcOverlapGrouping:true, showTrains:true, showStations:true, filters:{category:'all',driver:'all',origin:'',destination:'',favoritesOnly:false} },
   announcements: { auto: true, gameOverlay:false, welcome:true, luggage:true, waiting:true, journeyInfo:true, exit:true, seasonal:true, gapSeconds:30, gong:true, gongEnd:true, gongVolume:0.8, recorded:true, language: 'cs', engine: 'piper', voiceId: 'cs_CZ-jirka-medium', volume: 0.8, rate: 1 },

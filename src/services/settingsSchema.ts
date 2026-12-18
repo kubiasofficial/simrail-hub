@@ -34,6 +34,7 @@ export function normalizeSettings(raw: unknown): Settings {
     ownedDlc:Array.isArray(r.ownedDlc)?[...new Set(r.ownedDlc.filter((x):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>0))].slice(0,50):[],
     theme: oneOf(r.theme, ['blue', 'graphite'] as const, d.theme),
     dataRefreshSeconds: clamp(r.dataRefreshSeconds, 15, 300, d.dataRefreshSeconds),
+    shareLauncherPresence: bool(r.shareLauncherPresence, d.shareLauncherPresence),
     selectedServer: strOrNull(r.selectedServer, 50),
     map: {
       overviewVersion:1,

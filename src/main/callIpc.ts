@@ -1,3 +1,4 @@
+import {LauncherPresence} from '../services/LauncherPresence';
 import {accountEndpoint} from '../services/accountEndpoint';
 import {RailWeatherService} from '../services/RailWeatherService';
 import {SteamAccountService} from '../services/SteamAccountService';
@@ -42,6 +43,17 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
   const dlc=new DlcService(async(url,init)=>{const r=await net.fetch(url,init);return {ok:r.ok,status:r.status,text:()=>r.text()};});
 
   const testChannel=runtimeIdentity.channel==='test';
+  const localPresenceUrl=!app.isPackaged&&ctx.fixtures?process.env.SIMRAIL_PRESENCE_DEV_URL:undefined;
+  const presenceFetch=net.fetch.bind(net) as typeof fetch;
+  const presence=localPresenceUrl&&/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/v1\/presence$/.test(localPresenceUrl)
+    ? new LauncherPresence(presenceFetch,localPresenceUrl)
+    : app.isPackaged&&!testChannel&&!ctx.fixtures?new LauncherPresence(presenceFetch):null;
+  let closing=false;
+  app.once('before-quit',()=>{closing=true;presence?.setEnabled(false);});
+  if(presence)void settings.get().then(saved=>{
+    if(!closing)presence.setEnabled(saved.shareLauncherPresence);
+  }).catch(()=>{});
+
   const testUpdateMessage='Testovací verze má vlastní data. Nové testovací sestavení připravujeme samostatně; veřejné aktualizace sem neinstalujeme.';
   const automaticUpdates=new AutomaticUpdates(testChannel?null:autoUpdater,!testChannel&&app.isPackaged&&!process.env.PORTABLE_EXECUTABLE_FILE,testChannel?testUpdateMessage:undefined);
   const updateTimer=setTimeout(()=>void automaticUpdates.check(),15000);
@@ -162,10 +174,13 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
 
   const weather=new RailWeatherService((url,init)=>net.fetch(url,init));
   on('weather:nearby',(lat,lon)=>safe('počasí',async()=>testChannel&&process.platform==='win32'?weather.get(lat,lon):null));
+  on('presence:count',()=>presence?.count()??null);
   on('settings:get', () => settings.get());
   on('settings:update', async (patch) => {
     if (typeof patch !== 'object' || patch === null) throw new Error('Neplatná nastavení.');
-    return settings.update(patch as never);
+    const updated=await settings.update(patch as never);
+    if(!closing)presence?.setEnabled(updated.shareLauncherPresence);
+    return updated;
   });
   on('stations:display',(code,name,operations)=>safe('station-display',()=>tracking.getStationDisplay(serverCode(code),str(name,200,'stanice'),operations===true)));
   on('stations:board', (code, name) => safe('stations', () => tracking.getStationBoard(serverCode(code),str(name,200,'stanice'))));

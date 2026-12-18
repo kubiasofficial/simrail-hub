@@ -96,6 +96,7 @@ export interface IpcMap {
   'recordings:choose':{args:[];result:Res<import('../services/localAudio').RecordingStatus|null>};
   'recordings:render':{args:[import('../services/localAudio').RecordingRequest,boolean];result:Res<Uint8Array|null>};
   'weather:nearby': {args:[number,number];result:Res<import('./railWeather').RailWeather|null>};
+  'presence:count': { args: []; result: number | null };
   'settings:get': { args: []; result: Settings };
   'settings:update': { args: [SettingsPatch]; result: Settings };
   'stations:display': {args:[string,string,boolean?];result:Res<import('./stationBoard').StationBoardSnapshot>};
@@ -136,7 +137,7 @@ export const CALL_CHANNELS: readonly CallChannel[] = [
   'account:refresh','account:status','account:connect','account:logout','account:visibility','account:ranking','account:end-active',
   'duty:start','duty:end','driving:connect','driving:status','driving:start','driving:end','driving:resume','driving:retry',
   'gameNotice:show','gameNotice:clear','panel:open','radio:remote','radio:publish','radio:now-playing','dlc:list','update:status','update:auto-check','update:install','audio:gong','audio:radio','recordings:status','recordings:choose','recordings:render',
-  'weather:nearby','stations:display', 'stations:board', 'stations:list', 'mobile:start', 'mobile:stop', 'settings:get', 'settings:update', 'trains:list', 'trains:detail', 'trains:route','dashboard:stop', 'tts:status', 'tts:install-piper', 'tts:install-voice', 'tts:synthesize',
+  'weather:nearby','stations:display', 'stations:board', 'stations:list', 'mobile:start', 'mobile:stop', 'presence:count', 'settings:get', 'settings:update', 'trains:list', 'trains:detail', 'trains:route','dashboard:stop', 'tts:status', 'tts:install-piper', 'tts:install-voice', 'tts:synthesize',
   'tts:clear-cache', 'dict:list', 'dict:set', 'dict:delete', 'mods:list', 'mods:import', 'mods:set-enabled', 'mods:uninstall', 'mods:backup',
   'mods:backups', 'mods:restore', 'mods:active', 'dashboard:open', 'diag:info', 'diag:export-logs', 'update:check'
 ];

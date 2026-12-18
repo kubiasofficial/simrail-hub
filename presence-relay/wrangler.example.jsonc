@@ -1,0 +1,14 @@
+{
+  "name": "simrail-hub-presence",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-12",
+  "workers_dev": true,
+  "d1_databases": [
+    { "binding": "DB", "database_name": "simrail-hub-presence", "database_id": "REPLACE_WITH_PRESENCE_D1_ID" }
+  ],
+  "ratelimits": [
+    { "name": "LIMITER", "namespace_id": "42101", "simple": { "limit": 60, "period": 60 } }
+  ],
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "observability": { "enabled": false }
+}

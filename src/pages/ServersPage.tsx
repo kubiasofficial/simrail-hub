@@ -41,6 +41,21 @@ export function ServersPage() {
   const [expiredAt,setExpiredAt]=useState<number|null>(null);
   const [auto, setAuto] = useState(true);
   const refreshSeconds = useSettings((st) => st.settings.dataRefreshSeconds);
+  const sharePresence=useSettings(st=>st.settings.shareLauncherPresence);
+  const [presenceCount,setPresenceCount]=useState<number|null>(null);
+  useEffect(()=>{
+    if(!sharePresence){setPresenceCount(null);return;}
+    let active=true;
+    const refreshPresence=async()=>{
+      try{
+        const count=await window.simrailHub?.call('presence:count');
+        if(active)setPresenceCount(count??null);
+      }catch{if(active)setPresenceCount(null);}
+    };
+    void refreshPresence();
+    const timer=setInterval(()=>void refreshPresence(),5000);
+    return()=>{active=false;clearInterval(timer);};
+  },[sharePresence]);
 
   const tick = useCallback(() => { void refresh(false); }, [refresh]);
   useAutoRefresh(tick, refreshSeconds * 1000, auto);
@@ -73,6 +88,7 @@ export function ServersPage() {
       <div className="v2-servers-head">
         <h1 id="v2-servers-title">Servery</h1>
         <div className="v2-server-tools">
+          {sharePresence&&presenceCount!==null&&<span className="self-center text-sm">Připojené launchery · <strong>{presenceCount}</strong></span>}
           <button onClick={()=>void refresh(true)} disabled={loading}><RefreshCw size={16}/> Obnovit</button>
           <details className="v2-server-filters">
           <summary><SlidersHorizontal size={16}/> Filtry</summary>
@@ -95,7 +111,6 @@ export function ServersPage() {
           </div></details>
         </div>
       </div>
-      <div className="v2-restart"><strong>Plánovaný restart</strong><span>Čas neznámý</span></div>
 
       {error && (
         <div role="alert" className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100">

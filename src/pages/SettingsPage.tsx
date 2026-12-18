@@ -104,6 +104,9 @@ export function SettingsPage() {
       </Section>
 
       <Section title="Data a servery">
+        <Row label="Přispívat do počtu připojených launcherů" hint="Hub jednou za minutu odešle náhodné ID této spuštěné relace. Počet uvidíš na stránce Servery.">
+          <input type="checkbox" checked={s.shareLauncherPresence} onChange={e=>void update({shareLauncherPresence:e.target.checked})}/>
+        </Row>
         <Row label="Aktualizace seznamu serverů" hint="Interval automatického obnovení (15–300 s)">
           <input type="number" min={15} max={300} className={`${field} w-24`} value={s.dataRefreshSeconds} onChange={(e) => void update({ dataRefreshSeconds: Number(e.target.value) })} /> s
         </Row>

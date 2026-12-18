@@ -18,8 +18,6 @@ main[data-page="servers"]:has(.v2-servers) { padding:0; scrollbar-gutter:auto; }
 .v2-server-filters { position:relative; }
 .v2-server-filter-fields { display:grid; gap:.55rem; width:220px; padding:.7rem; }
 .v2-server-filter-fields input:not([type=checkbox]) { width:100%; }
-.v2-restart { display:flex; align-items:center; gap:18px; min-height:44px; padding:.45rem 1rem; border:1px solid #8e9ba2a3; border-radius:6px; color:#e5ecee; background:#1b252bba; }
-.v2-restart strong { border-right:1px solid #89969b82; padding-right:18px; }
 .v2-server-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }
 .v2-server-tile { display:grid; align-content:start; gap:.55rem; border:1px solid #84969c96; border-radius:12px; background:linear-gradient(145deg,#45545f58,#151f2854); backdrop-filter:blur(4px) brightness(.85); padding:clamp(12px,1.5vw,22px); }
 .v2-server-tile header,.v2-server-identity,.v2-server-state { display:flex; align-items:center; }
