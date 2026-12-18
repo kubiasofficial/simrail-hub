@@ -91,3 +91,19 @@
 .v2-live-map .map-selected-journey small{font-size:.7rem}
 .v2-live-map .map-selected-destination strong{color:#dbe7eb}
 .v2-live-map .map-selected-train>button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:37px}
+
+/* Native Chromium popup must use the same contrast as the closed map control. */
+.v2-network-map .live-map-toolbar > select { color-scheme:dark; color:#f1f7fa; background:#142733; min-height:40px; font-size:14px; }
+.v2-network-map .live-map-toolbar > select option { color:#f1f7fa; background:#142733; }
+.v2-network-map .map-train-sidebar { display:flex; flex-direction:column; padding:0; width:min(360px, 42%); }
+.v2-network-map .live-map:has(.has-detail) .map-display-summary { right:calc(min(360px, 42%) + 16px); }
+.v2-network-map .map-train-sidebar > .map-selected-train { flex:none; padding-top:14px; }
+.v2-network-map .map-train-sidebar .map-train-list { position:static; flex:1 1 270px; min-height:140px; width:100%; max-width:none; border-left:0; border-radius:0; }
+.v2-network-map .map-train-sidebar .map-train-list-rows button[aria-pressed=true] { background:#234951; box-shadow:inset 3px 0 #53c9a8; }
+.v2-network-map .map-train-sidebar .map-route-status { position:static; max-width:none; margin:0; font-size:12px; }
+.v2-network-map .map-entity .rail-train.compact-train.is-muted:not(.data-stale),
+.v2-network-map .map-entity .map-station-symbol.is-muted:not(.data-stale) { opacity:1!important; }
+@media(max-width:850px) {
+ .v2-network-map .map-train-sidebar { width:min(340px, 58%); }
+ .v2-network-map .live-map:has(.has-detail) .map-display-summary { right:calc(min(340px, 58%) + 12px); top:86px; }
+}
