@@ -1,11 +1,11 @@
 export const CURRENT_RELEASE={
- version:'2.0.0',date:'12. 12. 2026',banner:'./assets/releases/2.0.0.png',
- title:'SimRail Hub V2',subtitle:'Nové rozhraní Windows launcheru, přehlednější mapa a Výpravní pult.',
- url:'https://github.com/kubiasofficial/simrail-hub/releases/tag/v2.0.0',
+ version:'2.0.1',date:'18. 12. 2026',banner:'./assets/releases/2.0.1.png',
+ title:'Lublin na živé mapě',subtitle:'Přehlednější mapa a kolejové trasy v Lublinském regionu.',
+ url:'https://github.com/kubiasofficial/simrail-hub/releases/tag/v2.0.1',
  features:[
-  {id:'display',tag:'V2',title:'Palubní PC',text:'Příští zastávka, plánované časy a dostupné zpoždění na jednom displeji.'},
-  {id:'dispatcher',title:'Výpravní pult',text:'Mapa okolí stanice a samostatné tabule příjezdů a odjezdů s plánovanou kolejí a nástupištěm.'},
-  {id:'preview',title:'Živá mapa',text:'V celkovém pohledu jsou jednotlivé vlaky. Vybraný vlak zůstane vidět i bez přiblížení.'}
+  {id:'display',tag:'CZ11',title:'Koleje v Lublinském regionu',text:'Trasy v detailu vlaku i v Palubním PC vedou po kolejích včetně odbočky do Lublin Zemborzyce.'},
+  {id:'preview',title:'Víc místa na živé mapě',text:'Po otevření detailu zůstá seznam vlaků po ruce a obnovení dat nehýbe výřezem.'},
+  {id:'dispatcher',title:'Připojené launchery',text:'Na stránce Servery se při zapnutém anonymním sdílení zobrazuje počet aktivních launcherů.'}
  ],
- soundNote:'Rádio sdílí ovládání mezi Palubním PC a Výpravním pultem a při hlášení se ztiší.'
+ soundNote:'Rádio se při hlášení ztiší a pak se vrátí na původní hlasitost.'
 } as const;
