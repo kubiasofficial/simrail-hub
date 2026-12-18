@@ -1,11 +1,10 @@
 export const CURRENT_RELEASE={
- version:'2.0.1',date:'18. 12. 2026',banner:'./assets/releases/2.0.1.png',
- title:'Lublin na živé mapě',subtitle:'Přehlednější mapa a kolejové trasy v Lublinském regionu.',
- url:'https://github.com/kubiasofficial/simrail-hub/releases/tag/v2.0.1',
+ version:'2.0.2',date:'18. 12. 2026',banner:'./assets/releases/2.0.2.png',
+ title:'Přehlednější mapa',subtitle:'Čitelnější živá mapa a přímá aktualizace z Domů.',
+ url:'https://github.com/kubiasofficial/simrail-hub/releases/tag/v2.0.2',
  features:[
-  {id:'display',tag:'CZ11',title:'Koleje v Lublinském regionu',text:'Trasy v detailu vlaku i v Palubním PC vedou po kolejích včetně odbočky do Lublin Zemborzyce.'},
-  {id:'preview',title:'Víc místa na živé mapě',text:'Po otevření detailu zůstá seznam vlaků po ruce a obnovení dat nehýbe výřezem.'},
-  {id:'dispatcher',title:'Připojené launchery',text:'Na stránce Servery se při zapnutém anonymním sdílení zobrazuje počet aktivních launcherů.'}
+  {id:'preview',tag:'MAPA',title:'Větší značky a popisky',text:'Živé mapy lépe využívají výřez po přepnutí serveru.'},
+  {id:'display',title:'Aktualizace z Domů',text:'Tlačítko Zkontrolovat aktualizace spustí stažení dostupné verze.'}
  ],
  soundNote:'Rádio se při hlášení ztiší a pak se vrátí na původní hlasitost.'
 } as const;
