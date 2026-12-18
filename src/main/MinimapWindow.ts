@@ -8,7 +8,7 @@ type Position={x:number;y:number};
 
 const documentHtml=`<!doctype html><html lang="cs"><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-minimap'; style-src 'unsafe-inline'">
-<title>Minimapa SimRail Hub TEST</title><style>
+<title>Minimapa SimRail Hub</title><style>
 *{box-sizing:border-box}body{margin:0;color:#f4faf6;font:12px "Segoe UI",sans-serif;background:transparent}
 svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 text{font-family:"Segoe UI",sans-serif;font-weight:650;paint-order:stroke;stroke:#0b141a;stroke-width:3px;stroke-linejoin:round}

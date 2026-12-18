@@ -116,8 +116,8 @@ function createWindow(): void {
 
 function registerIpc(settings:SettingsService): void {
   ipcMain.handle('minimap:window',async(e,action:unknown,source:unknown)=>{
-   if(!senderIsMain(e)||runtimeIdentity.channel!=='test'||process.platform!=='win32')
-    return {ok:false,error:'Minimapa je dostupná v hlavním okně Windows TESTu.'};
+   if(!senderIsMain(e)||!['test','stable'].includes(runtimeIdentity.channel)||process.platform!=='win32')
+    return {ok:false,error:'Minimapa je dostupná v hlavním okně SimRail Hubu ve Windows.'};
    try{
     switch(action){
      case 'status':break;
@@ -212,7 +212,7 @@ if (!app.requestSingleInstanceLock()) {
         const code=q.get('server');openDashboardWindow(code==='demo'?null:code,null,false);
       }
     });
-    if(runtimeIdentity.channel==='test'&&process.platform==='win32')minimapFeed=new MinimapFeed(ctx.tracking,routes,(frame,message)=>minimapWindow.render(frame,message));
+    if(['test','stable'].includes(runtimeIdentity.channel)&&process.platform==='win32')minimapFeed=new MinimapFeed(ctx.tracking,routes,(frame,message)=>minimapWindow.render(frame,message));
     registerServerIpc(() => mainWindow, ctx.fetchFn, trustedFrame);
     createWindow();
   }).catch(()=>{dialog.showErrorBox('SimRail Hub nelze spustit','Místní data se nepodařilo otevřít. Původní soubory zůstaly zachované. Zálohujte složku aplikace v AppData a kontaktujte podporu.');app.quit();});

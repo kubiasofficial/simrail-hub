@@ -69,7 +69,7 @@ export function DashboardPage({ standalone = false, active = true, presentation=
   const [workspace,setWorkspace]=useState(false),[showPicker,setShowPicker]=useState(false),[showTools,setShowTools]=useState(false),[instrumentPanel,setInstrumentPanel]=useState<'announcements'|'map'|'radio'|'schedule'|'dispatcher'|'technical'|null>(null);
   const radio=useMusicRadio();
   const [minimapAvailable,setMinimapAvailable]=useState(false);
-  useEffect(()=>{let alive=true;void window.simrailHub!.getAppInfo().then(info=>{if(alive){setWorkspace(info.channel==='test'||info.channel==='stable');setMinimapAvailable(info.channel==='test'&&info.platform==='win32');}}).catch(()=>undefined);return()=>{alive=false;};},[]);
+  useEffect(()=>{let alive=true;void window.simrailHub!.getAppInfo().then(info=>{if(alive){setWorkspace(info.channel==='test'||info.channel==='stable');setMinimapAvailable((info.channel==='test'||info.channel==='stable')&&info.platform==='win32');}}).catch(()=>undefined);return()=>{alive=false;};},[]);
   const activeDrive=useDriving(s=>s.data?.interrupted?null:s.data?.drive);
   const steamId=useSteamAccount(s=>s.data?.connected?s.data.profile?.steamId:null);
   const { snapshot, refresh } = useServers();

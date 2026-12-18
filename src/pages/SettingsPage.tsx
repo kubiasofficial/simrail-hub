@@ -46,7 +46,7 @@ function MinimapSettings(){
   return()=>{active=false;};
  },[]);
  return <div className="space-y-2 border-t border-slate-700 pt-3">
-  <strong>Minimapa nad hrou · TEST</strong>
+  <strong>Minimapa nad hrou</strong>
   <p className="text-sm text-slate-300">Kolejová data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">© OpenStreetMap</a> · ODbL</p>
   <div className="flex flex-wrap gap-2">
    {state==='closed'?<button className={btn} disabled={busy} onClick={()=>void command('pin')}>Připnout minimapu nad hru</button>:<>
@@ -67,11 +67,12 @@ export function SettingsPage() {
   const ann = useAnnouncer();
   const api = window.simrailHub!;
   const [gameOverlayAvailable,setGameOverlayAvailable]=useState(false);
+  const [minimapAvailable,setMinimapAvailable]=useState(false);
   const [gameNoticeTest,setGameNoticeTest]=useState<{status:string;busy:boolean}|null>(null);
   const gameNoticeTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
   useEffect(()=>{
     let mounted=true;
-    void api.getAppInfo().then(info=>{if(mounted)setGameOverlayAvailable(info.channel==='test'&&info.platform==='win32');}).catch(()=>undefined);
+    void api.getAppInfo().then(info=>{if(mounted){setGameOverlayAvailable(info.channel==='test'&&info.platform==='win32');setMinimapAvailable((info.channel==='test'||info.channel==='stable')&&info.platform==='win32');}}).catch(()=>undefined);
     return()=>{mounted=false;if(gameNoticeTimer.current)clearTimeout(gameNoticeTimer.current);};
   },[api]);
   const previewNotice=(notice:GameNotice)=>{void api.call('gameNotice:show',notice,true).catch(()=>undefined);};
@@ -184,8 +185,8 @@ export function SettingsPage() {
             <button type="button" className={btn} disabled={gameNoticeTest?.busy} onClick={testNoticeInGame}>Vyzkoušet nad SimRailem</button>
           </div>
           {gameNoticeTest&&<p role="status" className="text-sm text-slate-300">{gameNoticeTest.status}</p>}
-          <MinimapSettings/>
         </>}
+        {minimapAvailable&&<MinimapSettings/>}
         <Row label="Jazyk hlášení"><select className={field} value={s.announcements.language} onChange={(e) => void update({ announcements: { language: e.target.value as 'cs' | 'pl' | 'cs-pl' } })}><option value="cs">Česky</option><option value="pl">Polsky</option><option value="cs-pl">Česky + polsky</option></select></Row>
         <Row label="Hlasový engine" hint="Piper = offline, přirozenější; systémový hlas = bez stahování, jen pokud je ve Windows český hlas">
           <select className={field} value={s.announcements.engine} onChange={(e) => void update({ announcements: { engine: e.target.value as 'piper' | 'system' } })}><option value="piper">Piper TTS (offline)</option><option value="system">Systémový hlas</option></select>
