@@ -239,7 +239,7 @@ export class MapMarkers {
   const numberRect=(p:L.Point,number:string)=>{const w=Math.max(37,number.length*7+12);return {x:p.x-w/2,y:p.y-38,w,h:20};};
   const placeStationLabels=(major:boolean)=>{
    const ranked=visibleStations.map(s=>({s,rank:pcStationRank(s.name),priority:s.name===o.station||!!o.routeStops?.has(s.name)}))
-    .filter(x=>major?(x.priority||x.rank>0&&zoom>=PC_REGIONAL_ZOOM):(!x.priority&&x.rank===0&&zoom>=11))
+    .filter(x=>major?(x.priority||x.rank>0&&zoom>=PC_REGIONAL_ZOOM||o.pcNetwork&&x.rank>=2):(!x.priority&&x.rank===0&&zoom>=11))
     .sort((a,b)=>Number(b.s.name===o.station)-Number(a.s.name===o.station)||b.rank-a.rank||Number(b.priority)-Number(a.priority)||a.s.name.localeCompare(b.s.name));
    const stationIcons=visibleStations.map(s=>{const p=this.map.latLngToContainerPoint([s.lat,s.lon]);const size=o.inlinePeople?stationSize(s)*(o.markerSize==='small'?.82:o.markerSize==='large'?1.2:1):22;return {x:p.x-size/2,y:p.y-size/2,w:size,h:size};});
    for(const {s,rank} of ranked){
@@ -331,7 +331,7 @@ export class MapMarkers {
    e.train=t;e.preview=!!o.vehiclePreview;e.fresh=fresh;
    const selected=priority(t)>0,category=trainCategory(t),bearing=bearings.get(identity(t))??null,p=displayPoint(t);
    const size=o.markerSize??'medium',placement=o.pcOverlap?{dx:individual?offset?.x??0:0,dy:individual?offset?.y??0:0,crowded:false}:this.placements.get(t.number)??{dx:0,dy:0,crowded:false};
-   const compactOverview=pcOverview&&!selected;
+   const compactOverview=pcOverview&&!o.pcNetwork&&!selected;
    const botLabel=!o.pcOverlap;
    let label:boolean;
    if(o.pcOverlap){

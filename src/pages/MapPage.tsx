@@ -42,7 +42,7 @@ export function MapPage({dispatch=false}:{dispatch?:boolean}){
  const {snapshot,refresh}=useServers(),settings=useSettings(s=>s.settings),update=useSettings(s=>s.update),selection=useSelection(),demo=useDemo();
  const filter=settings.map.filters,setFilter=(value:TrainFilter)=>void update({map:{filters:value}}),showTrains=settings.map.showTrains,showStations=settings.map.showStations;
  const server=(dispatch?dispatchServer??selection.server:selection.server)??pickDefaultServer((snapshot?.servers??[]).filter(s=>s.active),settings.selectedServer);
- const [trains,setTrains]=useState<Train[]>([]),[stations,setStations]=useState<StationCoord[]>([]),[error,setError]=useState(''),[updated,setUpdated]=useState(0);
+ const [trains,setTrains]=useState<Train[]>([]),[stations,setStations]=useState<StationCoord[]>([]),[error,setError]=useState(''),[updated,setUpdated]=useState(0),[feedServer,setFeedServer]=useState<string|null>(null);
  const [selectedTrain,setSelectedTrain]=useState<string|null>(dispatch?null:selection.train),[selectedStation,setSelectedStation]=useState<StationCoord|null>(dispatch?dispatchContext?.station??null:null);
  const [query,setQuery]=useState(''),[layers,setLayers]=useState(false),[demoOn,setDemoOn]=useState(restored?.demo??false),[view,setView]=useState(0),[now,setNow]=useState(Date.now());
  const [selectedPreview,setSelectedPreview]=useState<SneakPeekRoute|null>(null);
@@ -52,7 +52,7 @@ export function MapPage({dispatch=false}:{dispatch?:boolean}){
  useEffect(()=>{void refresh(false);const id=setInterval(()=>{if(visual)setNow(Date.now());},1000);return()=>clearInterval(id);},[refresh,visual]);
  useEffect(()=>{
   if(!canvas.current)return;
-  const m=L.map(canvas.current,{center:restored?.center??[51.2,19.6],zoom:restored?.zoom??7,preferCanvas:true,zoomControl:false,zoomAnimation:false,...(!dispatch?{zoomSnap:.25}:{})});map.current=m;L.control.zoom({position:'bottomleft'}).addTo(m);
+  const m=L.map(canvas.current,{center:restored?.center??[51.2,19.6],zoom:restored?.zoom??7,preferCanvas:true,zoomControl:false,zoomAnimation:false,...(!dispatch?{zoomSnap:0}:{})});map.current=m;L.control.zoom({position:'bottomleft'}).addTo(m);
   markers.current=new MapMarkers(m,t=>{if(dispatch)setListOpen(false);if(!dispatch){setTrainToReveal(t);void update({map:{followSelected:false}});setSelectedStation(null);}setSelectedTrain(t.number);setSelectedPreview(null);},s=>{setSelectedStation(s);setSelectedTrain(null);setSelectedPreview(null);if(dispatch){fitted.current=true;m.setView([s.lat,s.lon],Math.max(10,m.getZoom()),{animate:false});}});
   let timer:ReturnType<typeof setTimeout>;const change=()=>{clearTimeout(timer);timer=setTimeout(()=>setView(v=>v+1),80);};m.on('zoomend moveend',change);
   let mapAlive=true;const observer=new ResizeObserver(()=>{if(mapAlive)m.invalidateSize({animate:false});});observer.observe(canvas.current);
@@ -76,8 +76,8 @@ export function MapPage({dispatch=false}:{dispatch?:boolean}){
   const entry=initial&&dispatch&&dispatchContext?.server===server?dispatchContext:null;
   fitted.current=!!entry||initial&&restored?.server===server;
   if(entry)map.current?.setView([entry.station.lat,entry.station.lon],11,{animate:false});
-  markers.current?.clear();setTrains([]);setStations([]);setSelectedStation(entry?.station??null);setSelectedPreview(null);setError('');setUpdated(0);if(demoOn||!server)return;
-  let alive=true,busy=false;const run=async()=>{if(busy)return;busy=true;try{const [t,s]=await Promise.all([window.simrailHub!.call('trains:list',server),window.simrailHub!.call('stations:list',server)]);if(!alive)return;if(t.ok){setTrains(t.data.trains);setUpdated(t.data.fetchedAt);setError('');}else setError(t.error);if(s.ok){setStations(s.data);if(!s.data.length)setError('API nevrátilo souřadnice stanic.');}else setError(s.error);}catch(e){if(alive)setError((e as Error).message);}finally{busy=false;}};
+  markers.current?.clear();setTrains([]);setStations([]);setSelectedStation(entry?.station??null);setSelectedPreview(null);setError('');setUpdated(0);setFeedServer(null);if(demoOn||!server)return;
+  let alive=true,busy=false;const run=async()=>{if(busy)return;busy=true;try{const [t,s]=await Promise.all([window.simrailHub!.call('trains:list',server),window.simrailHub!.call('stations:list',server)]);if(!alive)return;setFeedServer(server);if(t.ok){setTrains(t.data.trains);setUpdated(t.data.fetchedAt);setError('');}else setError(t.error);if(s.ok){setStations(s.data);if(!s.data.length)setError('API nevrátilo souřadnice stanic.');}else setError(s.error);}catch(e){if(alive)setError((e as Error).message);}finally{busy=false;}};
   void run();const id=setInterval(run,5000);return()=>{alive=false;clearInterval(id);};
  },[server,demoOn]);
  useEffect(()=>{if(!demoOn||selection.mode==='demo')return;const id=setInterval(()=>useDemo.getState().tick(.25),250);return()=>clearInterval(id);},[demoOn,selection.mode]);
@@ -89,15 +89,16 @@ export function MapPage({dispatch=false}:{dispatch?:boolean}){
   return [...visible,...allTrains.filter(t=>!shown.has(t.number)&&(t.number===selection.train||t.number===selectedTrain))];
  },[visible,allTrains,selection.train,selectedTrain]);
  const fitNetwork=(items:readonly {lat:number;lon:number}[], maxZoom=11)=>{
-  const coordinates=items.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)).map(p=>L.latLng(p.lat,p.lon));
+  const coordinates=items.filter(p=>Number.isFinite(p.lat)&&Math.abs(p.lat)<=85&&Number.isFinite(p.lon)&&Math.abs(p.lon)<=180&&(p.lat!==0||p.lon!==0)).map(p=>L.latLng(p.lat,p.lon));
   if(!coordinates.length||!map.current)return false;
-  map.current.fitBounds(L.latLngBounds(coordinates),{paddingTopLeft:[48,115],paddingBottomRight:[48,48],maxZoom,animate:false});return true;
+  map.current.fitBounds(L.latLngBounds(coordinates),{paddingTopLeft:[40,64],paddingBottomRight:[40,30],maxZoom,animate:false});return true;
  };
+ const fitCurrentNetwork=()=>{const liveStations=points.filter(p=>p.dispatchStatus!=='unknown');return fitNetwork(demoOn?allTrains:liveStations.length>1?liveStations:allTrains.length?allTrains:points);};
  const selected=protectedVisible.find(t=>t.number===selectedTrain)??null;
  const rail=useRailRoute(map.current,server,dispatch?null:selected,demoOn,mapActive,!error&&!!updated&&now-updated<15000);
  const routeStops=useMemo(()=>new Set(rail.show?rail.route?.stops.filter(s=>s.passengerStop).map(s=>s.name)??[]:[]),[rail.route,rail.show]);
  useEffect(()=>{if(dispatch)return;setSelectedTrain(selection.train);setSelectedStation(null);setSelectedPreview(null);},[selection.train,dispatch]);
- useEffect(()=>{const m=map.current;if(!m)return;if(!fitted.current&&visible.length&&!selectedPreview&&(dispatch||demoOn||allTrains.every(t=>t.serverCode.toLowerCase()===server?.toLowerCase()))){if(dispatch){m.fitBounds(L.latLngBounds(visible.map(t=>[t.lat,t.lon] as [number,number])),{padding:[55,55],maxZoom:9});fitted.current=true;}else{const liveStations=points.filter(p=>p.dispatchStatus!=='unknown');fitted.current=fitNetwork(!demoOn&&liveStations.length>1?liveStations:allTrains);}}if(!mapActive){markers.current?.setActive(false);return;}markers.current?.sync(protectedVisible,points,{pcOverlap:true,dispatch,pcNetwork:!dispatch,inlinePeople:true,vehiclePreview:true,ownTrain:selection.train,train:selectedTrain,station:selectedStation?.name??null,trains:showTrains,stations:showStations,railGeometry:rail.route?.sections.map(s=>s.coordinates),routeStops,markerSize:!dispatch&&settings.map.markerSize==='medium'&&m.getZoom()>=9?'large':settings.map.markerSize,clustering:settings.map.pcOverlapGrouping,fetchedAt:demoOn?Date.now():updated,fresh:demoOn||(!error&&!!updated&&now-updated<15000),animate:settings.animations});},[dispatch,visible,protectedVisible,selection.train,points,selectedTrain,selectedStation,showTrains,showStations,view,mapActive,routeStops,selectedPreview,settings.map.markerSize,settings.map.pcOverlapGrouping,settings.animations,updated,error,demoOn,!!updated&&now-updated<15000]);
+ useEffect(()=>{const m=map.current;if(!m)return;if(!fitted.current&&!selectedPreview&&(demoOn||!!server&&feedServer===server&&allTrains.every(t=>t.serverCode.toLowerCase()===server.toLowerCase()))){if(dispatch&&visible.length){m.fitBounds(L.latLngBounds(visible.map(t=>[t.lat,t.lon] as [number,number])),{padding:[55,55],maxZoom:9});fitted.current=true;}else if(!dispatch){fitted.current=fitCurrentNetwork();}}if(!mapActive){markers.current?.setActive(false);return;}markers.current?.sync(protectedVisible,points,{pcOverlap:true,dispatch,pcNetwork:!dispatch,inlinePeople:true,vehiclePreview:true,ownTrain:selection.train,train:selectedTrain,station:selectedStation?.name??null,trains:showTrains,stations:showStations,railGeometry:rail.route?.sections.map(s=>s.coordinates),routeStops,markerSize:!dispatch&&settings.map.markerSize==='medium'&&m.getZoom()>=9?'large':settings.map.markerSize,clustering:settings.map.pcOverlapGrouping,fetchedAt:demoOn?Date.now():updated,fresh:demoOn||(!error&&!!updated&&now-updated<15000),animate:settings.animations});},[dispatch,server,feedServer,visible,protectedVisible,selection.train,points,selectedTrain,selectedStation,showTrains,showStations,view,mapActive,routeStops,selectedPreview,settings.map.markerSize,settings.map.pcOverlapGrouping,settings.animations,updated,error,demoOn,!!updated&&now-updated<15000]);
  useEffect(()=>{if(!dispatch&&mapActive&&selected&&settings.map.followSelected)map.current?.panTo([selected.lat,selected.lon],{animate:true,duration:.7});},[selected?.lat,selected?.lon,settings.map.followSelected,mapActive,dispatch]);
  useEffect(()=>{
   const m=map.current,detail=trainDetail.current;
@@ -111,7 +112,7 @@ export function MapPage({dispatch=false}:{dispatch?:boolean}){
  },[dispatch,mapActive,trainToReveal]);
  const q=normName(query),matches=q?[...visible.filter(t=>normName(t.number+' '+t.name).includes(q)).slice(0,5).map(t=>({name:'Vlak '+t.number,lat:t.lat,lon:t.lon,train:t,station:null})),...points.filter(s=>normName(s.name).includes(q)).slice(0,5).map(s=>({name:s.name,lat:s.lat,lon:s.lon,train:null,station:s}))]:[];
  const listedTrains=listOpen&&q?visible.filter(t=>normName(t.number+' '+t.name).includes(q)):visible;
- const fitAll=()=>{setSelectedTrain(null);setSelectedStation(null);setListOpen(false);setLayers(false);setSelectedPreview(null);void update({map:{filters:{...EMPTY_FILTER},showTrains:true,followSelected:false}});if(!dispatch){fitted.current=fitNetwork(allTrains)||fitted.current;return;}if(allTrains.length){fitted.current=true;map.current?.fitBounds(L.latLngBounds(allTrains.map(t=>[t.lat,t.lon] as [number,number])),{padding:[65,65],maxZoom:9});}};
+ const fitAll=()=>{setSelectedTrain(null);setSelectedStation(null);setListOpen(false);setLayers(false);setSelectedPreview(null);void update({map:{filters:{...EMPTY_FILTER},showTrains:true,followSelected:false}});if(!dispatch){fitted.current=fitNetwork(allTrains)||fitCurrentNetwork()||fitted.current;return;}if(allTrains.length){fitted.current=true;map.current?.fitBounds(L.latLngBounds(allTrains.map(t=>[t.lat,t.lon] as [number,number])),{padding:[65,65],maxZoom:9});}};
  const pickTrain=(t:Train)=>{if(!dispatch){setTrainToReveal(t);void update({map:{followSelected:false}});setSelectedStation(null);}setSelectedTrain(t.number);setSelectedPreview(null);if(dispatch)setListOpen(false);fitted.current=true;
   if(dispatch)map.current?.panTo([t.lat,t.lon],{animate:false});
  };
