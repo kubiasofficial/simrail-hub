@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
-import {X,ArrowUpRight,Radio,TrainFront,Map,Volume2,Download} from 'lucide-react';
+import {X,ArrowUpRight,Radio,TrainFront,Map,Volume2,Download,Layers} from 'lucide-react';
 import {CURRENT_RELEASE as release} from '@/data/currentRelease';
 import {useReleaseHighlights} from '@/stores/releaseHighlights';
 import {useSettings} from '@/stores/settings';
@@ -31,7 +31,7 @@ export function ReleaseHighlights(){
 function ReleaseDialog({prompt,onClose,onInstall}:{prompt:Prompt;onClose:()=>void;onInstall:()=>void}){
  const ref=useRef<HTMLDialogElement>(null),known=prompt.version===release.version;
  useLayoutEffect(()=>{const dialog=ref.current!,opener=document.activeElement as HTMLElement|null;dialog.showModal();const close=()=>onClose();dialog.addEventListener('close',close);return()=>{dialog.removeEventListener('close',close);dialog.close();opener?.focus({preventScroll:true});};},[onClose]);
- const icons={display:TrainFront,dispatcher:Radio,preview:Map};
+ const icons={display:TrainFront,dispatcher:Radio,preview:Map,overlay:Layers};
  return createPortal(<dialog ref={ref} className="release-dialog" aria-labelledby="release-dialog-title" onClick={e=>{if(e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)onClose();}}}>
   <div className="release-dialog-art"><img src={known?release.banner:'./assets/wiki/hero.jpg'} alt={known?'SimRail Hub '+release.version+' – '+release.title:'SimRail – snímek ze hry'}/><button className="release-dialog-close" aria-label="Zavřít novinky aktualizace" onClick={onClose}><X size={19}/></button></div>
   <div className="release-dialog-copy"><div className="release-dialog-kicker"><span>{prompt.kind==='ready'?'AKTUALIZACE JE PŘIPRAVENÁ':'CO JE NOVÉHO'}</span><span>VERZE {prompt.version}</span></div><h2 id="release-dialog-title">{prompt.kind==='ready'?'Nová verze čeká na restart.':release.subtitle}</h2>

@@ -1,3 +1,7 @@
+export function cabWeatherAvailable(platform: string): boolean {
+ return platform === 'win32';
+}
+
 export interface RailWeather {
  temperature:number;
  weatherCode:number;

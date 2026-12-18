@@ -1,9 +1,14 @@
 import {describe,expect,it,vi} from 'vitest';
 import {RailWeatherService} from '../src/services/RailWeatherService';
-import {icingRisk,weatherAppearance,weatherCell,type RailWeather} from '../src/types/railWeather';
+import {cabWeatherAvailable,icingRisk,weatherAppearance,weatherCell,type RailWeather} from '../src/types/railWeather';
 
 const sample:RailWeather={temperature:-2,weatherCode:66,isDay:false,measuredAt:0,stale:false};
 describe('cab weather',()=>{
+ it('enables both Windows builds without enabling unsupported platforms',()=>{
+  expect(cabWeatherAvailable('win32')).toBe(true);
+  expect(cabWeatherAvailable('linux')).toBe(false);
+  expect(cabWeatherAvailable('darwin')).toBe(false);
+ });
  it('flags only fresh freezing precipitation, never fog, dry frost or stale data',()=>{
   expect(icingRisk(sample)).toBe('track-and-wire');
   expect(icingRisk({...sample,weatherCode:56})).toBe('track-and-wire');

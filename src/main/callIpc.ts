@@ -1,3 +1,4 @@
+import {cabWeatherAvailable} from '../types/railWeather';
 import {LauncherPresence} from '../services/LauncherPresence';
 import {accountEndpoint} from '../services/accountEndpoint';
 import {RailWeatherService} from '../services/RailWeatherService';
@@ -173,7 +174,7 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
 
 
   const weather=new RailWeatherService((url,init)=>net.fetch(url,init));
-  on('weather:nearby',(lat,lon)=>safe('počasí',async()=>testChannel&&process.platform==='win32'?weather.get(lat,lon):null));
+  on('weather:nearby',(lat,lon)=>safe('počasí',async()=>cabWeatherAvailable(process.platform)?weather.get(lat,lon):null));
   on('presence:count',()=>presence?.count()??null);
   on('settings:get', () => settings.get());
   on('settings:update', async (patch) => {

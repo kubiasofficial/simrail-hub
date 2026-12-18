@@ -6,8 +6,8 @@ import {LocalRecordings,recordingNames,decodeWav} from '../src/services/localAud
 import {AnnouncementTrigger} from '../src/services/announcements';
 it('resolves every station on arbitrary passenger train numbers, while keeping freight silent',async()=>{
  const manifest=JSON.parse(await readFile('assets/recordings/manifest.json','utf8')),files=new Set(manifest.files.map((e:{file:string})=>e.file));
- expect(Object.keys(STATION_RECORDINGS)).toHaveLength(162);
- expect(new Set(Object.values(STATION_RECORDINGS)).size).toBe(162);
+ expect(Object.keys(STATION_RECORDINGS)).toHaveLength(171);
+ expect(new Set(Object.values(STATION_RECORDINGS)).size).toBe(171);
  const phrase={'next-station':'pristi_stanice',approaching:'prijizdime_do_stanice',arrived:'stanice'} as const;
  for(const [station,file] of Object.entries(STATION_RECORDINGS)){
   expect(files.has(file+'.wav')).toBe(true);
@@ -22,15 +22,17 @@ it('resolves every station on arbitrary passenger train numbers, while keeping f
   expect(bytes).not.toBeNull();expect(decodeWav(bytes!).length).toBeGreaterThan(4800);
  }
 });
-it('prepares all nine confirmed Lublin names without enabling or packaging them for current services',async()=>{
- const upcoming=JSON.parse(await readFile('assets/upcoming-recordings/lublin-region/manifest.json','utf8'));
- expect(upcoming.files).toHaveLength(9);expect(upcoming.automaticPlayback).toBe(false);
+it('activates the nine approved Lublin recordings without guessing missing names',async()=>{
+ const archive=JSON.parse(await readFile('assets/upcoming-recordings/lublin-region/manifest.json','utf8'));
  const bundled=JSON.parse(await readFile('assets/recordings/manifest.json','utf8'));
- for(const clip of upcoming.files){
-  expect(recordingNames({kind:'arrived',station:clip.station,trainNumber:'53103',isFreight:false})).toBeNull();
-  expect(bundled.files.some((e:{file:string})=>e.file===clip.file)).toBe(false);
-  expect(decodeWav(await readFile(join('assets/upcoming-recordings/lublin-region',clip.file))).length).toBeGreaterThan(4800);
+ expect(archive.files).toHaveLength(9);
+ for(const clip of archive.files){
+  expect(STATION_RECORDINGS[clip.station]+'.wav').toBe(clip.file);
+  expect(recordingNames({kind:'arrived',station:clip.station,trainNumber:'6207',isFreight:false})).toEqual(['stanice.wav',clip.file]);
+  expect(bundled.files.find((row:{file:string})=>row.file===clip.file)?.sha256).toBe(clip.sha256);
+  expect(await readFile(join('assets/recordings',clip.file))).toEqual(await readFile(join('assets/upcoming-recordings/lublin-region',clip.file)));
  }
+ expect(recordingNames({kind:'arrived',station:'Lublin Zachodni',trainNumber:'6207',isFreight:false})).toBeNull();
 });
 it('a newly recorded name never turns a transit or technical point into a passenger announcement',()=>{
  const point={index:0,name:'Sędziszów',pointId:'1',arrival:'12:00',departure:'12:01',isStop:true,maxSpeed:120,km:1,platform:null,track:null};

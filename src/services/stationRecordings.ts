@@ -1,4 +1,4 @@
-// Shared across all passenger services; confirmed upcoming DLC is stored separately.
+// Shared station clips for passenger announcements, including Lublin Region.
 export const STATION_RECORDINGS:Readonly<Record<string,string>> = {
   "Warszawa Wschodnia": "warszawa_wschodnia",
   "Warszawa Centralna": "warszawa_centralna",
@@ -162,4 +162,13 @@ export const STATION_RECORDINGS:Readonly<Record<string,string>> = {
   "Sosnowiec Kazimierz": "sosnowiec_kazimierz",
   "Zgierz Północ": "zgierz_polnoc",
   "Łódź Marysin": "lodz_marysin",
+  "Chełm": "chelm",
+  "Dęblin": "deblin",
+  "Gołąb": "golab",
+  "Jaszczów": "jaszczow",
+  "Klementowice": "klementowice",
+  "Lublin Główny": "lublin_glowny",
+  "Minkowice": "minkowice",
+  "Rejowiec": "rejowiec",
+  "Sadurki": "sadurki"
 };

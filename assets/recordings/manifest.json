@@ -100,6 +100,12 @@
       "seconds": 1.7493333333333334
     },
     {
+      "file": "chelm.wav",
+      "bytes": 172110,
+      "sha256": "fee009134e75ff430233a082daea15c308eda5c0f7a5796240df6d2ae3421efb",
+      "seconds": 1.792
+    },
+    {
       "file": "chociszew.wav",
       "bytes": 188494,
       "sha256": "da8862db959919a22ad981dc0175d94bb8e6552b206b8fc9c9d1fc771657e84d",
@@ -166,6 +172,12 @@
       "seconds": 3.498666666666667
     },
     {
+      "file": "deblin.wav",
+      "bytes": 176206,
+      "sha256": "2abdd0260514b35459e0a14242c680116c1dfbbb38a951bc537e4f35a2cd7583",
+      "seconds": 1.8346666666666667
+    },
+    {
       "file": "dobron.wav",
       "bytes": 206926,
       "sha256": "850dec95a6d8a5591a9248a5c0dd5cde4659f664ef32e81a568179116746578a",
@@ -226,6 +238,12 @@
       "seconds": 2.7306666666666666
     },
     {
+      "file": "golab.wav",
+      "bytes": 157774,
+      "sha256": "d23b86423f3748d5019fc053cced14a65aabbceb19e0a8b23a203e649edf4abf",
+      "seconds": 1.6426666666666667
+    },
+    {
       "file": "goszcza.wav",
       "bytes": 231502,
       "sha256": "98094237587d171ff181bf6efb43c0e95d4ea057e78200aef26be670ad44df1c",
@@ -272,6 +290,12 @@
       "bytes": 354382,
       "sha256": "10353adc9d4467c5d519908bddcbb2194f9ba2ab7b45d7ac95ca710b17291394",
       "seconds": 3.6906666666666665
+    },
+    {
+      "file": "jaszczow.wav",
+      "bytes": 157774,
+      "sha256": "036b8cf6cb4ca729a672a824e32c260d84338fd7cee1484a4129eb6b861d25f6",
+      "seconds": 1.6426666666666667
     },
     {
       "file": "jedlicze_kolo_zgierza.wav",
@@ -326,6 +350,12 @@
       "bytes": 491598,
       "sha256": "9fb6c9d97ff558eadc1930ebf101f061897855b95d5e1ca8c26358bd0ea3ec2a",
       "seconds": 5.12
+    },
+    {
+      "file": "klementowice.wav",
+      "bytes": 249934,
+      "sha256": "7b12fc9683c76d7a1402ea05af73e887ddba49f20f8a047ff97cfc3de490f5cf",
+      "seconds": 2.6026666666666665
     },
     {
       "file": "klimontow.wav",
@@ -502,6 +532,12 @@
       "seconds": 2.752
     },
     {
+      "file": "lublin_glowny.wav",
+      "bytes": 288846,
+      "sha256": "7e5c78b25f5bd376bc02f5977c7382a0c0b19b6f03aef071b1507310eb50d129",
+      "seconds": 3.008
+    },
+    {
       "file": "luczyce.wav",
       "bytes": 194638,
       "sha256": "a6fb0dec2ff6f833f96aeec002eb4098af13d0e0c21c129a73d7a4d98baab8e0",
@@ -536,6 +572,12 @@
       "bytes": 200782,
       "sha256": "2b01031b288b3880733a8b4b6ec1d4641033f9079c6d4f88c33cae5baa073381",
       "seconds": 2.0906666666666665
+    },
+    {
+      "file": "minkowice.wav",
+      "bytes": 194638,
+      "sha256": "f0ac093a4da5479e54d6c55071e074b9ccdd3ce8db2c8431057ff28904a1312a",
+      "seconds": 2.026666666666667
     },
     {
       "file": "mokra.wav",
@@ -700,6 +742,12 @@
       "seconds": 3.264
     },
     {
+      "file": "rejowiec.wav",
+      "bytes": 153678,
+      "sha256": "44c51ec242de7eadc2c4818d6b89041a0039b707f64fa1df91546d0f17a983ee",
+      "seconds": 1.6
+    },
+    {
       "file": "rogow.wav",
       "bytes": 200782,
       "sha256": "1f1ff2f16cd9f9986f4704e5170104a86c70880bc6f2b0d2350a501efdebb909",
@@ -716,6 +764,12 @@
       "bytes": 1161294,
       "sha256": "4d8a213746ac4d54e819a172ec43724563141759de28a6086af324033e9eaa42",
       "seconds": 12.096
+    },
+    {
+      "file": "sadurki.wav",
+      "bytes": 200782,
+      "sha256": "d991f7af145c3e79a901e980d971c27e8de97c97e338e620ad22370c03e24511",
+      "seconds": 2.0906666666666665
     },
     {
       "file": "sedziszow.wav",

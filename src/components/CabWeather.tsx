@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {weatherCell,weatherAppearance,weatherIsStale,icingRisk,type RailWeather,type WeatherIconKind} from '@/types/railWeather';
+import {cabWeatherAvailable,weatherCell,weatherAppearance,weatherIsStale,icingRisk,type RailWeather,type WeatherIconKind} from '@/types/railWeather';
 
 function WeatherIcon({kind}:{kind:WeatherIconKind}){
  const cloud=<path d="M7 17a4 4 0 1 1 0-8 5 5 0 0 1 9.5 1.5A3.5 3.5 0 1 1 17 17H7Z"/>;
@@ -19,17 +19,17 @@ function WeatherIcon({kind}:{kind:WeatherIconKind}){
 }
 
 export function CabWeather({lat,lon,active,live}:{lat:number;lon:number;active:boolean;live:boolean}){
- const [test,setTest]=useState(false);
+ const [available,setAvailable]=useState(false);
  const [result,setResult]=useState<{key:string;weather:RailWeather|null}|null>(null);
  const cell=weatherCell(lat,lon),cellLat=cell?.lat,cellLon=cell?.lon;
  const key=cell?cell.lat+':'+cell.lon:'';
  useEffect(()=>{
   let mounted=true;
-  void window.simrailHub?.getAppInfo().then(info=>{if(mounted)setTest(info.channel==='test'&&info.platform==='win32');}).catch(()=>undefined);
+  void window.simrailHub?.getAppInfo().then(info=>{if(mounted)setAvailable(cabWeatherAvailable(info.platform));}).catch(()=>undefined);
   return()=>{mounted=false;};
  },[]);
  useEffect(()=>{
-  if(!test||!active||!live||cellLat===undefined||cellLon===undefined)return;
+  if(!available||!active||!live||cellLat===undefined||cellLon===undefined)return;
   let alive=true,busy=false;
   function keepStale(){setResult(previous=>({key,weather:previous?.key===key&&previous.weather?{...previous.weather,stale:true}:null}));}
   async function load(){
@@ -48,8 +48,8 @@ export function CabWeather({lat,lon,active,live}:{lat:number;lon:number;active:b
   void load();
   const refresh=setInterval(load,60_000);
   return()=>{alive=false;clearInterval(refresh);};
- },[test,active,live,key,cellLat,cellLon]);
- if(!test)return null;
+ },[available,active,live,key,cellLat,cellLon]);
+ if(!available)return null;
  const reading=result?.key===key?result.weather:null;
  const weather=reading&&(!live||weatherIsStale(reading))?{...reading,stale:true}:reading;
  const visual=weather?weatherAppearance(weather.weatherCode,weather.isDay):null;
@@ -59,10 +59,10 @@ export function CabWeather({lat,lon,active,live}:{lat:number;lon:number;active:b
  return <section className="v2-cab-weather" aria-label="Počasí v okolí vlaku" data-stale={!!weather?.stale}>
   <span className="cab-weather-icon" data-kind={visual?.icon??'unknown'} key={visual?.icon??'unknown'}><WeatherIcon kind={visual?.icon??'unknown'}/></span>
   <div className="cab-weather-description">
-   <h2>Počasí v okolí vlaku</h2>
+   <h2>Skutečné počasí v okolí vlaku</h2>
    <div>{temperature&&<strong className="cab-weather-temperature">{temperature}</strong>}<span>{visual?.label??(live&&key&&result?.key!==key?'Načítám počasí…':'Počasí nedostupné')}</span></div>
   </div>
-  {risk&&<strong className="cab-weather-risk" role="status">Riziko námrazy na troleji a kolejnicích</strong>}
+  {risk&&<strong className="cab-weather-risk" role="status">Možná námraza podle skutečného počasí</strong>}
   <div className="cab-weather-source">{time&&<span>{weather?.stale?'Zastaralý údaj z ':'Údaj v '}{time}</span>}<a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo ↗</a></div>
  </section>;
 }
