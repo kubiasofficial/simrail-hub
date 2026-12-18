@@ -26,6 +26,39 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
 }
 const mb = (b: number) => `${(b / 1048576).toFixed(1)} MB`;
 
+function MinimapSettings(){
+ const [state,setState]=useState<'closed'|'locked'|'moving'>('closed');
+ const [error,setError]=useState('');
+ const [busy,setBusy]=useState(false);
+ const command=async(action:'pin'|'move'|'lock'|'close')=>{
+  setBusy(true);setError('');
+  try{
+   const result=await window.simrailHub!.call('minimap:window',action);
+   if(result.ok)setState(result.data);else setError(result.error);
+  }catch{setError('Minimapa není dostupná.');}
+  finally{setBusy(false);}
+ };
+ useEffect(()=>{
+  let active=true;
+  void window.simrailHub!.call('minimap:window','status').then(result=>{
+   if(active&&result.ok)setState(result.data);
+  }).catch(()=>undefined);
+  return()=>{active=false;};
+ },[]);
+ return <div className="space-y-2 border-t border-slate-700 pt-3">
+  <strong>Minimapa nad hrou · TEST</strong>
+  <div className="flex flex-wrap gap-2">
+   {state==='closed'?<button className={btn} disabled={busy} onClick={()=>void command('pin')}>Připnout minimapu nad hru</button>:<>
+    {state==='moving'?<button className={btn} disabled={busy} onClick={()=>void command('lock')}>Zamknout minimapu</button>
+     :<button className={btn} disabled={busy} onClick={()=>void command('move')}>Přesunout minimapu</button>}
+    <button className={btn} disabled={busy} onClick={()=>void command('close')}>Vypnout minimapu</button>
+   </>}
+  </div>
+  {state==='moving'&&<p className="text-sm text-slate-300">Přetáhni okno za záhlaví k levému nebo pravému okraji a zamkni ho.</p>}
+  {error&&<p role="status" className="text-sm text-slate-300">{error}</p>}
+ </div>;
+}
+
 export function SettingsPage() {
   const { settings: s, update, error } = useSettings();
   const game = useGame();
@@ -150,6 +183,7 @@ export function SettingsPage() {
             <button type="button" className={btn} disabled={gameNoticeTest?.busy} onClick={testNoticeInGame}>Vyzkoušet nad SimRailem</button>
           </div>
           {gameNoticeTest&&<p role="status" className="text-sm text-slate-300">{gameNoticeTest.status}</p>}
+          <MinimapSettings/>
         </>}
         <Row label="Jazyk hlášení"><select className={field} value={s.announcements.language} onChange={(e) => void update({ announcements: { language: e.target.value as 'cs' | 'pl' | 'cs-pl' } })}><option value="cs">Česky</option><option value="pl">Polsky</option><option value="cs-pl">Česky + polsky</option></select></Row>
         <Row label="Hlasový engine" hint="Piper = offline, přirozenější; systémový hlas = bez stahování, jen pokud je ve Windows český hlas">

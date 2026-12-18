@@ -1,5 +1,6 @@
 import {validRadioCommand,radioSnapshot,EMPTY_RADIO_STATE,type RadioRemoteState} from '../types/radioRemote';
 import {GameNoticeWindow} from './GameNoticeWindow';
+import {MinimapWindow} from './MinimapWindow';
 import {gameNotice,GameNoticeHistory} from '../types/gameNotice';
 import type {SettingsService} from '../services/SettingsService';
 import {runtimeIdentity} from './runtimeIdentity';
@@ -24,6 +25,7 @@ if(process.platform==='win32')app.setAppUserModelId(runtimeIdentity.appId);
 const isDev = !app.isPackaged && process.argv.includes('--dev');
 const DEV_URL = 'http://localhost:5173';
 const gameNoticeWindow=new GameNoticeWindow();
+const minimapWindow=new MinimapWindow();
 const gameNoticeHistory=new GameNoticeHistory();
 let mainWindow: BrowserWindow | null = null;
 let dashboardWindow:BrowserWindow|null=null;
@@ -102,7 +104,7 @@ function createWindow(): void {
   secureWindow(mainWindow);
 
   mainWindow.once('ready-to-show', () => { if (!process.argv.includes('--verify-hidden')) mainWindow?.show(); });
-  mainWindow.on('closed', () => { mainWindow = null;gameNoticeWindow.clear();gameNoticeHistory.clear();for(const panel of detachedPanels.values())if(!panel.isDestroyed())panel.close(); });
+  mainWindow.on('closed', () => { mainWindow = null;minimapWindow.close();gameNoticeWindow.clear();gameNoticeHistory.clear();for(const panel of detachedPanels.values())if(!panel.isDestroyed())panel.close(); });
 
   // Testovací přepínač --hash=page=map otevře rovnou zvolenou stránku (používá se při ověřování vzhledu).
   const startHash = process.argv.find((a) => a.startsWith('--hash='))?.slice(7) ?? '';
@@ -111,6 +113,21 @@ function createWindow(): void {
 }
 
 function registerIpc(settings:SettingsService): void {
+  ipcMain.handle('minimap:window',async(e,action:unknown)=>{
+   if(!senderIsMain(e)||runtimeIdentity.channel!=='test'||process.platform!=='win32')
+    return {ok:false,error:'Minimapa je dostupná v hlavním okně Windows TESTu.'};
+   try{
+    switch(action){
+     case 'status':break;
+     case 'pin':await minimapWindow.pin();break;
+     case 'move':minimapWindow.move();break;
+     case 'lock':minimapWindow.lock();break;
+     case 'close':minimapWindow.close();break;
+     default:return {ok:false,error:'Neplatné ovládání minimapy.'};
+    }
+    return {ok:true,data:minimapWindow.state()};
+   }catch{return {ok:false,error:'Minimapu se nepodařilo otevřít.'};}
+  });
   ipcMain.handle('gameNotice:show',async(e,raw:unknown,preview:unknown,key:unknown)=>{
    if(!senderIsMain(e)||runtimeIdentity.channel!=='test'||process.platform!=='win32')return {ok:false,error:'Oznámení je dostupné v hlavním okně Windows TESTu.'};
    const input=raw&&typeof raw==='object'?raw as Record<string,unknown>:null;
