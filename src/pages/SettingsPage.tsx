@@ -47,6 +47,7 @@ function MinimapSettings(){
  },[]);
  return <div className="space-y-2 border-t border-slate-700 pt-3">
   <strong>Minimapa nad hrou · TEST</strong>
+  <p className="text-sm text-slate-300">Kolejová data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">© OpenStreetMap</a> · ODbL</p>
   <div className="flex flex-wrap gap-2">
    {state==='closed'?<button className={btn} disabled={busy} onClick={()=>void command('pin')}>Připnout minimapu nad hru</button>:<>
     {state==='moving'?<button className={btn} disabled={busy} onClick={()=>void command('lock')}>Zamknout minimapu</button>

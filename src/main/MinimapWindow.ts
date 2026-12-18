@@ -13,82 +13,151 @@ const documentHtml=`<!doctype html><html lang="cs"><meta charset="utf-8">
 svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 text{font-family:"Segoe UI",sans-serif;font-weight:650;paint-order:stroke;stroke:#0b141a;stroke-width:3px;stroke-linejoin:round}
 .overlay-text{position:absolute;margin:0;font-weight:650;line-height:1.15;text-shadow:0 1px 2px #081016, 0 0 4px #081016;-webkit-text-stroke:2px #111b20;paint-order:stroke}
-.note{top:3px;left:5px;font-size:11px;color:#e5eee9}
-.credit{bottom:2px;right:4px;font-size:8px;color:#dee8e4}
+.credit{bottom:3px;right:5px;font-size:10px;color:#dee8e4}
 .status{inset:0;display:grid;place-items:center;text-align:center;padding:0 14px}
 .handle{top:0;left:0;right:0;text-align:center;padding:4px 0;color:#f2fbf6;background:#18262ded;border-radius:4px;z-index:1;-webkit-app-region:drag}
 [hidden]{display:none}
 </style>
 <svg viewBox="0 0 248 166" aria-hidden="true"></svg>
-<small class="note overlay-text" hidden></small><small class="credit overlay-text" hidden>© OpenStreetMap · ODbL</small>
+<small class="credit overlay-text" hidden>© OpenStreetMap · ODbL</small>
 <p class="status overlay-text">Čekám na živou polohu…</p>
 <p class="handle overlay-text" hidden>Přetáhni minimapu</p>
 <script nonce="minimap">
 const W=248,H=166,svg=document.querySelector('svg'),status=document.querySelector('.status');
-const note=document.querySelector('.note'),credit=document.querySelector('.credit'),handle=document.querySelector('.handle');
-let expiry;
-window.setMinimapMoving=moving=>{handle.hidden=!moving;note.style.visibility=moving?'hidden':'';};
-function element(type,attributes){
+const credit=document.querySelector('.credit'),handle=document.querySelector('.handle');
+let expiry,credited=false,lastFrame=null;
+function attributes(node,values){
+ for(const [name,value] of Object.entries(values)){
+  const next=String(value);
+  if(node.getAttribute(name)!==next)node.setAttribute(name,next);
+ }
+}
+function element(parent,type,values={}){
  const node=document.createElementNS('http://www.w3.org/2000/svg',type);
- for(const [name,value] of Object.entries(attributes))node.setAttribute(name,String(value));
- svg.append(node);
+ attributes(node,values);parent.append(node);
  return node;
 }
-function train(marker,own){
- const color=own?'#b4ffcb':'#b0e1ff';
- if(marker.direction===undefined)element('circle',{cx:marker.x,cy:marker.y,r:own?5:3.5,fill:color,stroke:'#111b21','stroke-width':1.8});
- else element('path',{d:own?'M0 -8L5.5 5L0 3L-5.5 5Z':'M0 -6L4.5 4L0 2.5L-4.5 4Z',fill:color,
-  stroke:'#111b21','stroke-width':1.8,'stroke-linejoin':'round',
-  transform:'translate('+marker.x+' '+marker.y+') rotate('+marker.direction+')'});
+const scene=element(svg,'g');
+const lines=element(scene,'g'),stations=element(scene,'g'),traffic=element(scene,'g'),ownLayer=element(scene,'g'),labels=element(scene,'g');
+const stroke={fill:'none','stroke-linecap':'round','stroke-linejoin':'round'};
+const outlines=['passed','ahead'].map(name=>[name,element(lines,'path',{...stroke,stroke:'#0b141a','stroke-width':4.4})]);
+const routes=[['passed','#98a3a4'],['ahead','#73ef9b']].map(([name,color])=>
+ [name,element(lines,'path',{...stroke,stroke:color,'stroke-width':1.9})]);
+function trainSymbol(parent,own){
+ const group=element(parent,'g',{fill:own?'#b4ffcb':'#b0e1ff',stroke:'#111b21','stroke-width':1.6});
+ const dot=element(group,'circle',{r:own?4.6:2.8});
+ const arrow=element(group,'path',{d:own?'M0 -8L5.5 5L0 3L-5.5 5Z':'M0 -5.6L3.8 3.8L0 2.4L-3.8 3.8Z','stroke-linejoin':'round'});
+ return {group,dot,arrow};
 }
+function positionTrain(symbol,marker){
+ const directional=marker.direction!==undefined;
+ const transform='translate('+marker.x.toFixed(1)+' '+marker.y.toFixed(1)+')'+(directional?' rotate('+Math.round(marker.direction)+')':'');
+ attributes(symbol.group,{transform});
+ attributes(symbol.dot,{display:directional?'none':'inline'});
+ attributes(symbol.arrow,{display:directional?'inline':'none'});
+}
+const ownSymbol=trainSymbol(ownLayer,true);
+const stationNodes=new Map(),trainNodes=new Map(),labelNodes=new Map(),measurements=new Map();
+const measure=document.createElement('canvas').getContext('2d');
 const markerBox=(marker,r)=>({x:marker.x-r,y:marker.y-r,w:2*r,h:2*r});
 const intersects=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
-function textLabel(value,marker,blocked,priority=false){
- if(!value)return;
- const node=element('text',{'font-size':priority?12:10.5,fill:priority?'#ffe89a':'#f1f8f6','dominant-baseline':'hanging'});
- node.textContent=value;
+function removeMissing(pool,keys,remove){
+ for(const [key,value] of pool)if(!keys.has(key)){remove(value);pool.delete(key);}
+}
+function metric(value,priority){
+ const id=String(priority)+':'+value;
+ const cached=measurements.get(id);
+ if(cached)return cached;
  const max=priority?W-16:W*.58;
- let short=value;
- while(node.getComputedTextLength()>max&&short.length>1){short=short.slice(0,-1);node.textContent=short+'…';}
- const w=Math.min(max,node.getComputedTextLength())+4,h=14,d=8;
+ measure.font='650 '+(priority?12:10.5)+'px "Segoe UI",sans-serif';
+ let text=value;
+ let width=measure.measureText(text).width;
+ if(width>max){
+  const chars=Array.from(value);
+  while(chars.length>1&&width>max){
+   chars.pop();text=chars.join('')+'…';width=measure.measureText(text).width;
+  }
+ }
+ const result={text,w:Math.min(max,width)+5};
+ if(measurements.size>=256)measurements.delete(measurements.keys().next().value);
+ measurements.set(id,result);
+ return result;
+}
+function textLabel(key,value,marker,blocked,used,priority=false){
+ if(!value)return false;
+ const {text,w}=metric(value,priority),h=15,d=8;
  const clamp=x=>Math.max(4,Math.min(W-w-4,x));
- const candidates=marker?[
+ const options=marker?[
   [marker.x+d,marker.y-h-d+4],[marker.x-w-d,marker.y-h-d+4],
   [marker.x+d,marker.y+d],[marker.x-w-d,marker.y+d],
   [clamp(marker.x-w/2),marker.y-h-d],[clamp(marker.x-w/2),marker.y+d]
  ]:[];
- if(priority)candidates.push([4,21],[4,H-30]);
- const fits=({x,y})=>x>=4&&y>=19&&x+w<=W-4&&y+h<=H-13;
- const options=candidates.map(([x,y])=>({x,y,w,h})).filter(fits);
- const box=options.find(candidate=>blocked.every(used=>!intersects(candidate,used)))??(priority?options.at(-1):undefined);
- if(!box){node.remove();return;}
- node.setAttribute('x',String(box.x+2));node.setAttribute('y',String(box.y+1));
- blocked.push(box);
+ if(priority)options.push([4,handle.hidden?5:23],[4,H-34]);
+ const boxes=options.map(([x,y])=>({x,y,w,h}));
+ const fits=box=>box&&box.x>=4&&box.y>=(handle.hidden?4:22)&&box.x+w<=W-4
+  &&box.y+h<=H-4&&blocked.every(other=>!intersects(box,other));
+ let entry=labelNodes.get(key);
+ let side=entry?.value===value&&fits(boxes[entry.side])?entry.side:boxes.findIndex(fits);
+ if(side<0&&priority)side=boxes.length-1;
+ if(side<0)return false;
+ const box=boxes[side];
+ if(!entry){
+  entry={node:element(labels,'text',{'font-size':priority?12:10.5,fill:priority?'#ffe89a':'#f1f8f6','dominant-baseline':'hanging'}),side,value:''};
+  labelNodes.set(key,entry);
+ }
+ if(entry.node.textContent!==text)entry.node.textContent=text;
+ attributes(entry.node,{x:Math.round(box.x+2),y:Math.round(box.y+1)});
+ entry.value=value;entry.side=side;
+ blocked.push(box);used.add(key);
+ return true;
 }
+window.setMinimapMoving=moving=>{
+ handle.hidden=!moving;
+ if(lastFrame)window.renderMinimap(lastFrame);
+};
 window.renderMinimap=(frame,message)=>{
- clearTimeout(expiry);svg.replaceChildren();
- credit.hidden=true;note.hidden=true;
+ clearTimeout(expiry);
  if(!frame||Date.now()>=frame.expiresAt){
+  lastFrame=null;scene.setAttribute('display','none');
   delete svg.dataset.position;status.hidden=false;status.textContent=message||'Poloha už není aktuální.';return;
  }
- note.textContent=frame.label;note.hidden=false;svg.dataset.position=frame.position.join(',');status.hidden=true;
+ lastFrame=frame;attributes(scene,{display:'inline'});
+ const position=frame.position.join(',');
+ if(svg.dataset.position!==position)svg.dataset.position=position;
+ status.hidden=true;
  expiry=setTimeout(()=>window.renderMinimap(null),frame.expiresAt-Date.now());
- const lines=[[frame.passed,'#a5afae'],[frame.ahead,'#76ef9f']].filter(([d])=>d);
- for(const [d] of lines)element('path',{d,stroke:'#0b151a',fill:'none','stroke-width':4.5,'stroke-linecap':'round','stroke-linejoin':'round'});
- for(const [d,stroke] of lines)element('path',{d,stroke,fill:'none','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round'});
- credit.hidden=!lines.length;
- for(const station of frame.stations){
-  const r=station.next?3.5:2.5;
-  element('rect',{x:station.x-r,y:station.y-r,width:2*r,height:2*r,rx:.5,fill:station.next?'#ffe89a':'#e0e9e4',stroke:'#132027','stroke-width':1.4});
+ for(const paths of [outlines,routes])for(const [name,node] of paths)attributes(node,{d:frame[name]});
+ if(!credited&&(frame.passed||frame.ahead)){
+  credited=true;credit.hidden=false;setTimeout(()=>{credit.hidden=true;},6500);
  }
- for(const marker of frame.trains)train(marker,false);
- train(frame.own,true);
+ const stationKeys=new Set();
+ for(const station of frame.stations){
+  stationKeys.add(station.id);
+  let node=stationNodes.get(station.id);
+  if(!node){node=element(stations,'rect',{rx:.5,stroke:'#132027','stroke-width':1.4});stationNodes.set(station.id,node);}
+  const r=station.next?3.5:2.3;
+  attributes(node,{x:(station.x-r).toFixed(1),y:(station.y-r).toFixed(1),width:2*r,height:2*r,fill:station.next?'#ffe89a':'#cbd7d1'});
+ }
+ removeMissing(stationNodes,stationKeys,node=>node.remove());
+ const trainKeys=new Set();
+ for(const marker of frame.trains){
+  trainKeys.add(marker.id);
+  let symbol=trainNodes.get(marker.id);
+  if(!symbol){symbol=trainSymbol(traffic,false);trainNodes.set(marker.id,symbol);}
+  positionTrain(symbol,marker);
+ }
+ removeMissing(trainNodes,trainKeys,symbol=>symbol.group.remove());
+ positionTrain(ownSymbol,frame.own);
  const blocked=[markerBox(frame.own,8),...frame.stations.map(s=>markerBox(s,s.next?5:4)),...frame.trains.map(t=>markerBox(t,5))];
+ if(!credit.hidden)blocked.push({x:113,y:H-15,w:135,h:15});
+ const used=new Set();
  const nextMarker=frame.stations.find(s=>s.next);
- if(frame.next)textLabel(nextMarker?frame.next:'Příští · '+frame.next,nextMarker,blocked,true);
- const distance=(marker)=>(marker.x-W/2)**2+(marker.y-H/2)**2;
- const labels=[...frame.stations.filter(s=>!s.next),...frame.trains].sort((a,b)=>distance(a)-distance(b));
- for(const marker of labels)textLabel(marker.text,marker,blocked);
+ if(frame.next)textLabel('next',nextMarker?frame.next:'Příští · '+frame.next,nextMarker,blocked,used,true);
+ const distance=marker=>(marker.x-W/2)**2+(marker.y-H/2)**2;
+ const nearby=frame.stations.filter(s=>!s.next).sort((a,b)=>distance(a)-distance(b));
+ let count=0;
+ for(const station of nearby)if(textLabel(station.id,station.text,station,blocked,used)&&++count>=4)break;
+ removeMissing(labelNodes,used,entry=>entry.node.remove());
 };
 </script>`;
 

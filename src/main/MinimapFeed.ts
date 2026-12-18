@@ -11,14 +11,28 @@ import {isPassengerStop} from '../services/passengerStops';
 export interface MinimapTarget {server:string;number:string;id:string;runId:string|null;driver:string|null}
 interface Marker {x:number;y:number;direction?:number}
 export interface MinimapFrame {
- label:string; expiresAt:number; position:RailCoord; next:string|null;
- stations:(Marker&{text:string;next:boolean})[]; trains:(Marker&{text:string})[];
+ expiresAt:number; position:RailCoord; next:string|null;
+ stations:(Marker&{id:string;text:string;next:boolean})[]; trains:(Marker&{id:string})[];
  own:Marker; passed:string; ahead:string;
 }
 
 const WIDTH=248, HEIGHT=166, METRES_PER_PIXEL=19;
 const key=(train:Train)=>JSON.stringify([train.id,train.runId,train.number]);
-const label=(t:Train)=>t.number+' · '+t.serverCode.toUpperCase()+(t.speedKmh===null?'':' · '+Math.round(t.speedKmh)+' km/h');
+const stationId=(station:{name:string;lat:number;lon:number})=>JSON.stringify([station.name,station.lat,station.lon]);
+const routeBounds=new WeakMap<TrainRoute,number[][]>();
+function sectionBounds(route:TrainRoute){
+ const cached=routeBounds.get(route);if(cached)return cached;
+ const bounds=route.sections.map(section=>{
+  const box=[Infinity,Infinity,-Infinity,-Infinity];
+  for(const [lat,lon] of section.coordinates){
+   box[0]=Math.min(box[0],lat);box[1]=Math.min(box[1],lon);
+   box[2]=Math.max(box[2],lat);box[3]=Math.max(box[3],lon);
+  }
+  return box;
+ });
+ routeBounds.set(route,bounds);
+ return bounds;
+}
 
 export function minimapFrame(own:Train,trains:Train[],stations:StationCoord[],route:TrainRoute|null,
  previous:readonly Train[],at:number,previousAt:number,timetable:Timetable|null=null):MinimapFrame {
@@ -48,13 +62,18 @@ export function minimapFrame(own:Train,trains:Train[],stations:StationCoord[],ro
  };
  let passed='',ahead='';
  const progress=route&&own.runId?locateRouteProgress(route,own):null;
- if(route&&progress)for(const [index,section] of route.sections.entries()){
-  const points=section.coordinates;
-  if(index<progress.section)passed+=geometry(points);
-  else if(index>progress.section)ahead+=geometry(points);
-  else{
-   passed+=geometry([...points.slice(0,progress.vertex),progress.point]);
-   ahead+=geometry([progress.point,...points.slice(progress.vertex)]);
+ if(route&&progress){
+  const bounds=sectionBounds(route),latMargin=HEIGHT/2/yScale,lonMargin=WIDTH/2/xScale;
+  for(const [index,section] of route.sections.entries()){
+   const [south,west,north,east]=bounds[index];
+   if(north<own.lat-latMargin||south>own.lat+latMargin||east<own.lon-lonMargin||west>own.lon+lonMargin)continue;
+   const points=section.coordinates;
+   if(index<progress.section)passed+=geometry(points);
+   else if(index>progress.section)ahead+=geometry(points);
+   else{
+    passed+=geometry([...points.slice(0,progress.vertex),progress.point]);
+    ahead+=geometry([progress.point,...points.slice(progress.vertex)]);
+   }
   }
  }
  const model=timetable?computeOnboard({train:own,timetable,stations,nowSod:null,tracker:new DelayTracker(),connection:'live'}):null;
@@ -67,17 +86,15 @@ export function minimapFrame(own:Train,trains:Train[],stations:StationCoord[],ro
   &&Math.abs(stop.lat-s.lat)<.005&&Math.abs(stop.lon-s.lon)<.009))];
  const mappedNext=nextPoint?(stops.find(stop=>stop.index===nextPoint.index)??findStation(nextPoint,stations)):null;
  const plotted=namedStations.filter(s=>!mappedNext||normName(s.name)!==normName(mappedNext.name)
-  ||Math.abs(s.lat-mappedNext.lat)>=.005||Math.abs(s.lon-mappedNext.lon)>=.009).map(s=>({...project([s.lat,s.lon]),text:s.name,next:false})).filter(visible);
+  ||Math.abs(s.lat-mappedNext.lat)>=.005||Math.abs(s.lon-mappedNext.lon)>=.009).map(s=>({...project([s.lat,s.lon]),id:stationId(s),text:s.name,next:false})).filter(visible);
  if(mappedNext&&next){
   const marker=project([mappedNext.lat,mappedNext.lon]);
-  if(visible(marker))plotted.push({...marker,text:next,next:true});
+  if(visible(marker))plotted.push({...marker,id:stationId(mappedNext),text:next,next:true});
  }
  return {
-  label:label(own),expiresAt:at+15000,position:[own.lat,own.lon],own:place(own),next,
+  expiresAt:at+15000,position:[own.lat,own.lon],own:place(own),next,
   stations:plotted,
-  trains:trains.filter(t=>t.serverCode===own.serverCode&&key(t)!==key(own)).map(t=>({
-   ...place(t),text:t.type==='user'&&t.steamId&&t.steamDisplayName?t.number+' · '+t.steamDisplayName:t.number
-  })).filter(visible),passed,ahead
+  trains:trains.filter(t=>t.serverCode===own.serverCode&&key(t)!==key(own)).map(t=>({...place(t),id:key(t)})).filter(visible),passed,ahead
  };
 }
 
