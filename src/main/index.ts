@@ -142,7 +142,7 @@ function registerIpc(settings:SettingsService): void {
    }catch{return {ok:false,error:'Minimapu se nepodařilo otevřít.'};}
   });
   ipcMain.handle('gameNotice:show',async(e,raw:unknown,preview:unknown,key:unknown)=>{
-   if(!senderIsMain(e)||runtimeIdentity.channel!=='test'||process.platform!=='win32')return {ok:false,error:'Oznámení je dostupné v hlavním okně Windows TESTu.'};
+   if(!senderIsMain(e)||!['test','stable'].includes(runtimeIdentity.channel)||process.platform!=='win32')return {ok:false,error:'Oznámení je dostupné v hlavním okně SimRail Hubu ve Windows.'};
    const input=raw&&typeof raw==='object'?raw as Record<string,unknown>:null;
    const notice=gameNotice(input?.kind,input?.station,input?.delayMin);
    if(!notice)return {ok:false,error:'Neplatné oznámení.'};

@@ -72,7 +72,7 @@ export function SettingsPage() {
   const gameNoticeTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
   useEffect(()=>{
     let mounted=true;
-    void api.getAppInfo().then(info=>{if(mounted){setGameOverlayAvailable(info.channel==='test'&&info.platform==='win32');setMinimapAvailable((info.channel==='test'||info.channel==='stable')&&info.platform==='win32');}}).catch(()=>undefined);
+    void api.getAppInfo().then(info=>{if(mounted){setGameOverlayAvailable((info.channel==='test'||info.channel==='stable')&&info.platform==='win32');setMinimapAvailable((info.channel==='test'||info.channel==='stable')&&info.platform==='win32');}}).catch(()=>undefined);
     return()=>{mounted=false;if(gameNoticeTimer.current)clearTimeout(gameNoticeTimer.current);};
   },[api]);
   const previewNotice=(notice:GameNotice)=>{void api.call('gameNotice:show',notice,true).catch(()=>undefined);};
