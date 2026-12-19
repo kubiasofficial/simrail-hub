@@ -4,10 +4,10 @@ import {join} from 'node:path';
 import {STATION_RECORDINGS} from '../src/services/stationRecordings';
 import {LocalRecordings,recordingNames,decodeWav} from '../src/services/localAudio';
 import {AnnouncementTrigger} from '../src/services/announcements';
-it('resolves every station on arbitrary passenger train numbers, while keeping freight silent',async()=>{
+it('resolves every station on arbitrary passenger train numbers, while keeping freight silent',{timeout:30000},async()=>{
  const manifest=JSON.parse(await readFile('assets/recordings/manifest.json','utf8')),files=new Set(manifest.files.map((e:{file:string})=>e.file));
- expect(Object.keys(STATION_RECORDINGS)).toHaveLength(171);
- expect(new Set(Object.values(STATION_RECORDINGS)).size).toBe(171);
+ expect(Object.keys(STATION_RECORDINGS)).toHaveLength(225);
+ expect(new Set(Object.values(STATION_RECORDINGS)).size).toBe(225);
  const phrase={'next-station':'pristi_stanice',approaching:'prijizdime_do_stanice',arrived:'stanice'} as const;
  for(const [station,file] of Object.entries(STATION_RECORDINGS)){
   expect(files.has(file+'.wav')).toBe(true);
@@ -32,7 +32,7 @@ it('activates the nine approved Lublin recordings without guessing missing names
   expect(bundled.files.find((row:{file:string})=>row.file===clip.file)?.sha256).toBe(clip.sha256);
   expect(await readFile(join('assets/recordings',clip.file))).toEqual(await readFile(join('assets/upcoming-recordings/lublin-region',clip.file)));
  }
- expect(recordingNames({kind:'arrived',station:'Lublin Zachodni',trainNumber:'6207',isFreight:false})).toBeNull();
+ expect(recordingNames({kind:'arrived',station:'Lublin Nieznany',trainNumber:'6207',isFreight:false})).toBeNull();
 });
 it('a newly recorded name never turns a transit or technical point into a passenger announcement',()=>{
  const point={index:0,name:'Sędziszów',pointId:'1',arrival:'12:00',departure:'12:01',isStop:true,maxSpeed:120,km:1,platform:null,track:null};

@@ -6,7 +6,7 @@ import type { TimetablePoint } from '../types/trains';
 
 export type AnnKind = 'next-station' | 'approaching' | 'arrived' | 'terminal' | 'delay';
 export interface Segment { lang: 'cs' | 'pl'; text: string; radio?:boolean; intro?:boolean; recording?:import('./localAudio').RecordingRequest }
-export interface AnnouncementEvent { key: string; kind: AnnKind; station: string | null; delayMin?: number }
+export interface AnnouncementEvent { pointId?:string; key: string; kind: AnnKind; station: string | null; delayMin?: number }
 export interface PronEntry { word: string; spoken: string }
 
 /** České exonyma a slova ve jménech stanic (klíče bez diakritiky, malými písmeny). */
@@ -84,7 +84,7 @@ export class AnnouncementTrigger {
   const disabled:string[]=[];
   if(!inp.points.length||inp.index===null||inp.speedKmh===null)return {events:[],disabled:['Chybí jízdní řád, index nebo rychlost vlaku. Použijte ruční režim.']};
   const events:AnnouncementEvent[]=[];
-  const emit=(key:string,kind:AnnKind,station:string)=>{if(!this.fired.has(key)){this.fired.add(key);events.push({key,kind,station});}};
+  const emit=(key:string,kind:AnnKind,station:string)=>{if(!this.fired.has(key)){this.fired.add(key);events.push({key,kind,station,...(stop?.pointId?{pointId:stop.pointId}:{})});}};
   const moving=inp.speedKmh>=this.cfg.movingKmh,stopped=inp.speedKmh<=this.cfg.stoppedKmh;
   const idx=Math.min(Math.max(inp.index,0),inp.points.length-1);
   const si=inp.points.findIndex((p,k)=>k>=idx&&isPassengerStop(p)),stop=si>=0?inp.points[si]:null;

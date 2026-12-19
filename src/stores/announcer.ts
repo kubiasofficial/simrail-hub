@@ -15,7 +15,7 @@ interface AnnouncerState {
   pending: number; playing: boolean; nextAllowedAt:number; lastText: string | null; lastError: string | null;
   pron: PronEntry[]; templates: TemplateOverrides;
   reloadContent: () => Promise<void>;
-  announce: (key: string, kind: AnnKind, params: { station?: string | null; delayMin?: number;trainNumber?:string;isFreight?:boolean;automatic?:boolean;gameOverlay?:boolean }) => boolean;
+  announce: (key: string, kind: AnnKind, params: { pointId?:string|null; station?: string | null; delayMin?: number;trainNumber?:string;isFreight?:boolean;automatic?:boolean;gameOverlay?:boolean }) => boolean;
   automaticService:(key:string,ids:ServiceAnnouncementId[],valid:()=>boolean,complete:()=>void,welcome?:WelcomeRoute,holiday?:Holiday|null,priority?:AnnKind)=>boolean;
   announceService:(key:string,id:ServiceAnnouncementId,isFreight:boolean)=>boolean;
   lastSource:'recorded'|'tts'|null;
@@ -105,7 +105,7 @@ export const useAnnouncer = create<AnnouncerState>((set, get) => {
       const segments = buildSegments(kind, params, language, get().pron, get().templates);
       if(params.isFreight||params.automatic&&kind==='delay'&&(params.delayMin===undefined||params.delayMin<5))return false;
       if(segments[0])segments[0].intro=true;
-      for(const segment of segments)if(segment.lang==='cs')segment.recording={kind,station:params.station??null,trainNumber:params.trainNumber??null,isFreight:false,delayMin:params.delayMin,holiday:useSettings.getState().settings.announcements.seasonal?announcementHoliday(Date.now()):null};
+      for(const segment of segments)if(segment.lang==='cs')segment.recording={kind,pointId:params.pointId,station:params.station??null,trainNumber:params.trainNumber??null,isFreight:false,delayMin:params.delayMin,holiday:useSettings.getState().settings.announcements.seasonal?announcementHoliday(Date.now()):null};
       if(!params.automatic)get().stop();
       return queue.enqueue({ key, kind, segments,automatic:!!params.automatic,station:params.station,notice:params.automatic&&params.gameOverlay?gameNotice(kind,params.station,params.delayMin)??undefined:undefined });
     },

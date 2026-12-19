@@ -1,4 +1,4 @@
-import {passengerStationLocation} from './passengerStationLocations';
+import {line7Stop,passengerStationLocation} from './passengerStationLocations';
 import { isPassengerStop } from './passengerStops';
 import { haversineM } from './geo';
 import { parseSod } from '../adapters/trainsApi';
@@ -13,6 +13,10 @@ export const normName = (s: string) =>
 /** Exact, unique matches only. A matching name on another line is not evidence. */
 export function findStation(point:string|Pick<TimetablePoint,'name'|'pointId'|'line'>,stations:StationCoord[]):StationCoord|null {
  const name=typeof point==='string'?point:point.name,n=normName(name);
+ if(typeof point!=='string'){
+  const stop=line7Stop(point);
+  if(stop)return stop;
+ }
  const valid=stations.filter(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lon)&&Math.abs(s.lat)<=90&&Math.abs(s.lon)<=180&&(s.lat!==0||s.lon!==0));
  const compatible=(s:StationCoord)=>typeof point==='string'||point.line==null||s.line==null||point.line===s.line;
  if(typeof point!=='string'&&point.pointId){
@@ -163,7 +167,7 @@ export function computeOnboard(i: { train: Train; timetable: Timetable | null; s
     distanceToCurrentStopM:currentDistance,
     distanceToFollowingStopM: (() => {
       const target = standingIdx !== null ? stops.find(p => p.index > standingIdx) : nextStop;
-      const coord = target ? findStation(target.name, stations) : null;
+      const coord = target ? findStation(target, stations) : null;
       return coord ? haversineM(train.lat, train.lon, coord.lat, coord.lon) : null;
     })(), connection, hasTimetable: points.length > 0 && idx !== null
   };

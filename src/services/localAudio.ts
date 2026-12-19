@@ -17,7 +17,7 @@ const STATIONS:Record<string,string>=Object.fromEntries(Object.entries(STATION_R
 const stationRecording=(name:string)=>{const key=norm(name);return Object.hasOwn(STATIONS,key)?STATIONS[key]:undefined;};
 const PHRASES:Partial<Record<AnnKind,string>>={'next-station':'pristi_stanice',approaching:'prijizdime_do_stanice',arrived:'stanice'};
 export const RECORDING_FILES=[...Object.values(PHRASES),...Object.values(STATIONS).slice(0,8)].map(s=>s+'.wav');
-export interface RecordingRequest {kind:AnnKind;station:string|null;trainNumber:string|null;isFreight:boolean;service?:ServiceAnnouncementId;delayMin?:number;welcome?:WelcomeRoute;holiday?:Holiday|null}
+export interface RecordingRequest {pointId?:string|null;kind:AnnKind;station:string|null;trainNumber:string|null;isFreight:boolean;service?:ServiceAnnouncementId;delayMin?:number;welcome?:WelcomeRoute;holiday?:Holiday|null}
 export interface RecordingStatus {directory:string;available:boolean;missing:string[];services:ServiceRecordingStatus[]}
 const welcomeEnd:Record<Holiday,string>={christmas:'vanoce_uvitani.wav','new-year':'silvestr_uvitani.wav'};
 const seasonalTerminal:Record<Holiday,string>={christmas:'vanoce_konecna.wav','new-year':'silvestr_konecna.wav'};
@@ -36,7 +36,10 @@ export function recordingNames(request:RecordingRequest):string[]|null {
  if(request.service!==undefined)return isServiceAnnouncementId(request.service)?[SERVICE_ANNOUNCEMENTS[request.service].file]:null;
  if(request.kind==='delay'||request.kind==='terminal')return [SERVICE_ANNOUNCEMENTS[request.kind].file];
  // Clips are shared by station across every passenger service, regardless of train number.
- const phrase=PHRASES[request.kind],station=stationRecording(request.station??'');
+ const name=request.station??'';
+ const canonical=request.pointId==='1263'&&norm(name)==='grudze'?'Stare Grudze':
+  request.pointId==='2310'&&norm(name)==='lublin'?'Lublin Główny':name;
+ const phrase=PHRASES[request.kind],station=stationRecording(canonical);
  return phrase&&station?[phrase+'.wav',station+'.wav']:null;
 }
 export function encodeWav(samples:Float32Array):Uint8Array {

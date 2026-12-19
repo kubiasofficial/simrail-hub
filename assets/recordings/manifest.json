@@ -1310,6 +1310,330 @@
       "bytes": 315470,
       "sha256": "1fc583affdfa36e39fc37111eb655947690499e467e101ff4ceacd1292ef1537",
       "seconds": 3.2853333333333334
+    },
+    {
+      "file": "biskupice.wav",
+      "bytes": 217132,
+      "sha256": "482e73e1a4aa41bf7debf7d08073997d65161167a6b94eafee808e9fe06f6bbf",
+      "seconds": 2.2613333333333334
+    },
+    {
+      "file": "bukowno_przymiarki.wav",
+      "bytes": 270380,
+      "sha256": "c6635857f5ab9fc3dc83544221870f9c38d10553b20ce732114f88db6baadea0",
+      "seconds": 2.816
+    },
+    {
+      "file": "charsznica.wav",
+      "bytes": 206892,
+      "sha256": "bcd76a5ffe7e0c975efeead579bc8ac964dc73dead43acefb7b31474f180339a",
+      "seconds": 2.1546666666666665
+    },
+    {
+      "file": "chelm_miasto.wav",
+      "bytes": 260140,
+      "sha256": "d7a5dde23f20cb1dbefcdb9f4529d4c28093dda113d94683db7da0f2a4a07275",
+      "seconds": 2.7093333333333334
+    },
+    {
+      "file": "chrzastowice_olkuskie.wav",
+      "bytes": 256044,
+      "sha256": "c7a1624fc949de4b0a24b1b87fec9b2585a9106314ea21dff916a700310505b3",
+      "seconds": 2.6666666666666665
+    },
+    {
+      "file": "czeslawice.wav",
+      "bytes": 190508,
+      "sha256": "c4ba9b9b28a7df3ee6c924efff9a2fa419cfcebc58c2346ed3a4491df897c9ec",
+      "seconds": 1.984
+    },
+    {
+      "file": "dabrowa_gornicza_strzemieszyce.wav",
+      "bytes": 368684,
+      "sha256": "596c47c3a4d097217e23dc0b05e549dadb78b992a0801b968de5da6c3a1b7e7d",
+      "seconds": 3.84
+    },
+    {
+      "file": "dominow.wav",
+      "bytes": 184364,
+      "sha256": "5cb2c7ada6d58985164d803877455d16fc167dced7a242a3e2abf32b7a478df8",
+      "seconds": 1.92
+    },
+    {
+      "file": "gajowka.wav",
+      "bytes": 176172,
+      "sha256": "0eeeb3d82b424e1a1a44b17720a872fe93e7d32def66cb7e45a8a2e80648c6fa",
+      "seconds": 1.8346666666666667
+    },
+    {
+      "file": "jaroszowiec_olkuski.wav",
+      "bytes": 268332,
+      "sha256": "b1ed8d10fbadec63ecd5cf8af3c72aef2dfa0f1137563de510c13941608aed99",
+      "seconds": 2.7946666666666666
+    },
+    {
+      "file": "jezowka.wav",
+      "bytes": 176172,
+      "sha256": "4098acdb2ac09c0ba7bd26aa7bf48e566b1720b08497f1424624c6306052894e",
+      "seconds": 1.8346666666666667
+    },
+    {
+      "file": "kanie.wav",
+      "bytes": 143404,
+      "sha256": "5a99d2251d065d603702b881b459aa381933d0fadcee06c40f8739549cd6e483",
+      "seconds": 1.4933333333333334
+    },
+    {
+      "file": "konskowola.wav",
+      "bytes": 194604,
+      "sha256": "9de384e033e62086ff417900ceca767b4d2895cc41252641f1d94e0284143e40",
+      "seconds": 2.026666666666667
+    },
+    {
+      "file": "lodz_andrzejow_szosa.wav",
+      "bytes": 282668,
+      "sha256": "4e2cefaa3e7160fe635b9630d2883f67c8e391eda160231901ab090335e8cc10",
+      "seconds": 2.944
+    },
+    {
+      "file": "lodz_arturowek.wav",
+      "bytes": 194604,
+      "sha256": "24d524a377c856a003326edcaedf2630f35fbe4b297e301f57e30dbb3e0dea21",
+      "seconds": 2.026666666666667
+    },
+    {
+      "file": "lodz_dabrowa.wav",
+      "bytes": 213036,
+      "sha256": "f4d6f6d4648490dca3296b585530556560b6b8d953818428260bc3021ccdb900",
+      "seconds": 2.2186666666666666
+    },
+    {
+      "file": "lodz_olechow_wiadukt.wav",
+      "bytes": 307244,
+      "sha256": "dd79a61ac95083f57ec09ad8e151520e5a091dc1884baa24a04ad219436526e9",
+      "seconds": 3.2
+    },
+    {
+      "file": "lodz_olechow_wschod.wav",
+      "bytes": 319532,
+      "sha256": "06a9e675e29482f448a66ae12ccd9b6131cd991c5fe1c9016c48eeee222409c6",
+      "seconds": 3.328
+    },
+    {
+      "file": "lodz_olechow_zachod.wav",
+      "bytes": 303148,
+      "sha256": "e76de97ec1678c2c58656c522acabeda1364229c677ce0e65d448faf7e179ee3",
+      "seconds": 3.1573333333333333
+    },
+    {
+      "file": "lodz_radogoszcz_wschod.wav",
+      "bytes": 290860,
+      "sha256": "c5fa811640fddc9c1efc97db909d2731b394b3274c35c6a0bf17faee87d3d33f",
+      "seconds": 3.029333333333333
+    },
+    {
+      "file": "lodz_radogoszcz_zachod.wav",
+      "bytes": 292908,
+      "sha256": "3076bf91f7c8d61e4df2201a0951abb73c526e264a2dd7fd1aae80d9bc0eb272",
+      "seconds": 3.050666666666667
+    },
+    {
+      "file": "lodz_stoki.wav",
+      "bytes": 245804,
+      "sha256": "7fd9defae1391b15ea2955c16fae917092b34677a358804dd0cf21c8ef24a071",
+      "seconds": 2.56
+    },
+    {
+      "file": "lodz_warszawska.wav",
+      "bytes": 233516,
+      "sha256": "1d2a4adeb206874188c7e5cdc637a1d577f6d84ad2ca1ddde43892b07accbc93",
+      "seconds": 2.432
+    },
+    {
+      "file": "lodz_zarzew.wav",
+      "bytes": 217132,
+      "sha256": "16c440034ff7dd3dfcde566d64585303d0695703d92d05a2e51f2ae94249ba6d",
+      "seconds": 2.2613333333333334
+    },
+    {
+      "file": "lopatki.wav",
+      "bytes": 182316,
+      "sha256": "5bbf29da912435efa5ba4ae4efb2c4994d87be44709d768a56df045d5aa1355c",
+      "seconds": 1.8986666666666667
+    },
+    {
+      "file": "lublin_polnocny.wav",
+      "bytes": 262188,
+      "sha256": "792b06bc6b8cddee3bfa6280531693b1f3384610e84fcc5ad41b87e4d85ce6f6",
+      "seconds": 2.7306666666666666
+    },
+    {
+      "file": "lublin_zachodni.wav",
+      "bytes": 256044,
+      "sha256": "bb6ce03fa86541dce1443ad61cfa92228fcfbb840b4e1038be9da2d13748e0ca",
+      "seconds": 2.6666666666666665
+    },
+    {
+      "file": "milejow.wav",
+      "bytes": 149548,
+      "sha256": "b6983236bb6a0266a612226258361ab9d784c664609d27f9893d5e74e8831f94",
+      "seconds": 1.5573333333333332
+    },
+    {
+      "file": "milocin_lubelski.wav",
+      "bytes": 249900,
+      "sha256": "bf4f55b519fd63117309ae8e388108cef268d24be1122dd0869878e7305b2412",
+      "seconds": 2.6026666666666665
+    },
+    {
+      "file": "motycz.wav",
+      "bytes": 153644,
+      "sha256": "8342b4b0702cb697bcb1b8c4e70b999e21c4c0c62ea806d597a92421fd68c821",
+      "seconds": 1.6
+    },
+    {
+      "file": "motycz_lesny.wav",
+      "bytes": 266284,
+      "sha256": "e2cce1a2d00d425f44ae39a80b50a2df5f7316f8a7e6bf3d5ab447f2c07a9181",
+      "seconds": 2.7733333333333334
+    },
+    {
+      "file": "myszkow.wav",
+      "bytes": 163884,
+      "sha256": "f5507ad3a22da59860fec049f5b1c81be3c69b5dbbe77e99aa4623c43970c8ee",
+      "seconds": 1.7066666666666668
+    },
+    {
+      "file": "naleczow.wav",
+      "bytes": 131116,
+      "sha256": "46914c96934a9e0113c3ad52f460f536408343dc50056b9813bf3bc4bfc80fe5",
+      "seconds": 1.3653333333333333
+    },
+    {
+      "file": "podzamcze.wav",
+      "bytes": 176172,
+      "sha256": "1b09cae4c773fc6f3d7784b02b1a52740e3d1311ce77c5626be9e3cb3605fa74",
+      "seconds": 1.8346666666666667
+    },
+    {
+      "file": "pulawy.wav",
+      "bytes": 186412,
+      "sha256": "2caa9e7422c32cbe690381d9d75e6431368bc5c5c13402ee83e0171492179dbc",
+      "seconds": 1.9413333333333334
+    },
+    {
+      "file": "pulawy_azoty.wav",
+      "bytes": 227372,
+      "sha256": "8221c68e21ec73c6a3f18c2d2049502c607caeab70c45931b929165dc040372d",
+      "seconds": 2.368
+    },
+    {
+      "file": "pulawy_chemia.wav",
+      "bytes": 202796,
+      "sha256": "abef0090286097618e0bda86af583ac429a268f057c9f4209b8e8f71d998fa1f",
+      "seconds": 2.112
+    },
+    {
+      "file": "pulawy_miasto.wav",
+      "bytes": 176172,
+      "sha256": "2d38e6248a348455c2399c06007ffc4d44c20ae3d421d0b7193f48ec411a5c92",
+      "seconds": 1.8346666666666667
+    },
+    {
+      "file": "rozprza.wav",
+      "bytes": 139308,
+      "sha256": "f4df846129d1b9f04505903271c2ae8a2521ceef5d062627091548466a2c9bcb",
+      "seconds": 1.4506666666666668
+    },
+    {
+      "file": "sedzice.wav",
+      "bytes": 163884,
+      "sha256": "f645ff6b3cb9046baa58909254e8c943202f23674aa8c0cd184456a41a0b59ef",
+      "seconds": 1.7066666666666668
+    },
+    {
+      "file": "sieradz_meka.wav",
+      "bytes": 266284,
+      "sha256": "410a1aa83331eda5e8971fdb28364936a7708cd8accb8cfaa511b22da7904f05",
+      "seconds": 2.7733333333333334
+    },
+    {
+      "file": "sieradz_warta.wav",
+      "bytes": 235564,
+      "sha256": "427be8dbd43dd56011de57ce9c39371411a5abdec97087659b04413c4ac4a8af",
+      "seconds": 2.453333333333333
+    },
+    {
+      "file": "skoki_borowa.wav",
+      "bytes": 194604,
+      "sha256": "e0a9ef121399c85cd4535bd85ae338610614fad82ed2d7fa1b7c7f916337fd41",
+      "seconds": 2.026666666666667
+    },
+    {
+      "file": "slotwiny.wav",
+      "bytes": 174124,
+      "sha256": "34ed042fdde75a81cc48662fb6f8628cae4af883ab56bffef3d5f788573f55cc",
+      "seconds": 1.8133333333333332
+    },
+    {
+      "file": "sosnowiec_dandowka.wav",
+      "bytes": 260140,
+      "sha256": "041294ab0313ee378ac2602981f306ef363dfe8ce8a41b4f6e45d67b8574c1cb",
+      "seconds": 2.7093333333333334
+    },
+    {
+      "file": "sosnowiec_porabka.wav",
+      "bytes": 284716,
+      "sha256": "9e496f26da1e984d1cfe6185938e999472c433b006547dfd535c6290336e833d",
+      "seconds": 2.965333333333333
+    },
+    {
+      "file": "stasin_polny.wav",
+      "bytes": 206892,
+      "sha256": "3de94bf1fbd5a03d6567cfe119a83111885a370b8e01b48f18ffb7f368a93a81",
+      "seconds": 2.1546666666666665
+    },
+    {
+      "file": "swidnik_miasto.wav",
+      "bytes": 217132,
+      "sha256": "7257a48423046ec0c86257bb6f5fe53dd5372c48cb9fd621a4b13310b6f5d81d",
+      "seconds": 2.2613333333333334
+    },
+    {
+      "file": "swidnik_wschod.wav",
+      "bytes": 202796,
+      "sha256": "01c9e2569440e488326feb23a02acd1cc7df74fd6d7806ffbbb1624749c3e116",
+      "seconds": 2.112
+    },
+    {
+      "file": "trawniki.wav",
+      "bytes": 163884,
+      "sha256": "fa596770aa0ee6987f3d290f630f9fcaf69399935df47b7316e541d889955afb",
+      "seconds": 1.7066666666666668
+    },
+    {
+      "file": "wolka_kanska.wav",
+      "bytes": 198700,
+      "sha256": "d81762ff0eacc1ba0f564308532db3c4623ecde7926f1cea7fe99c44b4679016",
+      "seconds": 2.0693333333333332
+    },
+    {
+      "file": "zalesie_krasienskie.wav",
+      "bytes": 243756,
+      "sha256": "35e5f308d9e6dd38bffd2a86838f060130640a612acbae9aa1e288f905cf74ff",
+      "seconds": 2.538666666666667
+    },
+    {
+      "file": "zarzecze.wav",
+      "bytes": 122924,
+      "sha256": "0423e93e34cc4979d48f44a3fd17274c915b06f8c8da5500ba06ed04464d41db",
+      "seconds": 1.28
+    },
+    {
+      "file": "zawadowka.wav",
+      "bytes": 188460,
+      "sha256": "8aa7147ae4477cf9f8e66b6844aeaba1876a7e198890528a9dea7733baf0592e",
+      "seconds": 1.9626666666666666
     }
   ],
   "optionalMissing": []

@@ -1,11 +1,11 @@
 export const CURRENT_RELEASE={
- version:'2.0.4',date:'18. 12. 2026',banner:'./assets/releases/2.0.4.png',
- title:'Počasí a hlášení pro Lublin',subtitle:'Skutečné počasí v Palubním PC a devět namluvených názvů stanic na lublinské trati.',
- url:'https://github.com/kubiasofficial/simrail-hub/releases/tag/v2.0.4',
+ version:'2.0.5',date:'19. 12. 2026',banner:'./assets/releases/2.0.5.png',
+ title:'54 nových nahrávek zastávek',subtitle:'Česká hlášení teď obsahují 225 namluvených názvů stanic a zastávek.',
+ url:'https://github.com/kubiasofficial/simrail-hub/releases/tag/v2.0.5',
  features:[
-  {id:'preview',tag:'NOVINKA',title:'Vlastní hlas na trati přes Lublin',text:'Při osobní jízdě na vybraných zastávkách zazní původní nahrávky místo syntetického názvu.'},
-  {id:'display',title:'Počasí v Palubním PC',text:'Skutečné počasí v okolí sledovaného vlaku, ne počasí uvnitř hry.'},
-  {id:'overlay',title:'Oznámení nad hrou',text:'Příští zastávku, zpoždění i minimapu najdeš v Nastavení → Nad hrou.'}
+  {id:'preview',tag:'NOVINKA',title:'Další stanice vlastním hlasem',text:'Nové nahrávky uslyšíš mimo jiné v okolí Lodže a Lublinu.'},
+  {id:'display',title:'Přesnější výběr nahrávek',text:'Pro zkrácené názvy Grudze a Lublin vybírá Hub podle ID nahrávky Stare Grudze a Lublin Główny.'},
+  {id:'overlay',title:'Hlášení na trati 7',text:'Gołąb, Klementowice a Sadurki mají doplněné polohy pro hlášení při přiblížení a příjezdu.'}
  ],
  soundNote:'Rádio se při hlášení ztiší a pak se vrátí na původní hlasitost.'
 } as const;
