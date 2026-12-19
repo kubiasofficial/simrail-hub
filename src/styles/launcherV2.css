@@ -21,7 +21,7 @@
 .launcher-v2 :is(.v2-titlebar,.v2-home) :is(button,a):focus-visible { outline:2px solid #5ae9a4; outline-offset:3px; }
 .v2-home { isolation:isolate; position:relative; }
 .v2-home::before,.v2-home::after { content:''; position:absolute; z-index:-1; inset:0; pointer-events:none; }
-.v2-home::before { background:#17252e url('./v2-train.webp') center 53%/cover no-repeat; filter:blur(4px); clip-path:inset(0); }
+.v2-home::before { background-color:#17252e; background-image:var(--home-background, none),url('./v2-train.webp'); background-position:center 53%; background-size:cover; background-repeat:no-repeat; filter:blur(4px); clip-path:inset(0); }
 .v2-home::after { background:linear-gradient(180deg,#0d1822a0,#10171bd9); }
 .v2-home { min-height:100%; display:grid; place-items:center; padding:clamp(36px,7vh,84px) 25px; text-align:center; }
 .v2-home::after { background:radial-gradient(ellipse at 50% 45%,#141c20a6,#10192395 86%),linear-gradient(180deg,#0e192477,#151617b9); }

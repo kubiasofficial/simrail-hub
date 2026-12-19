@@ -10,9 +10,10 @@ import {isPassengerStop} from '../services/passengerStops';
 
 export interface MinimapTarget {server:string;number:string;id:string;runId:string|null;driver:string|null}
 interface Marker {x:number;y:number;direction?:number}
+interface TrafficMarker extends Marker {id:string;number:string;type:Train['type'];nickname:string|null;avatar:string|null}
 export interface MinimapFrame {
  expiresAt:number; position:RailCoord; next:string|null;
- stations:(Marker&{id:string;text:string;next:boolean})[]; trains:(Marker&{id:string})[];
+ stations:(Marker&{id:string;text:string;next:boolean})[]; trains:TrafficMarker[];
  own:Marker; passed:string; ahead:string;
 }
 
@@ -20,6 +21,17 @@ const WIDTH=248, HEIGHT=166, METRES_PER_PIXEL=19;
 const key=(train:Train)=>JSON.stringify([train.id,train.runId,train.number]);
 const stationId=(station:{name:string;lat:number;lon:number})=>JSON.stringify([station.name,station.lat,station.lon]);
 const routeBounds=new WeakMap<TrainRoute,number[][]>();
+function trafficAvatar(raw:string|null|undefined):string|null {
+ if(!raw)return null;
+ try{
+  const url=new URL(raw);
+  if(url.protocol!=='https:'||url.port||url.username||url.password)return null;
+  return /^(avatars\.(steamstatic\.com|cloudflare\.steamstatic\.com|akamai\.steamstatic\.com|fastly\.steamstatic\.com)|steamcdn-a\.akamaihd\.net)$/.test(url.hostname)?url.href:null;
+ }catch{return null;}
+}
+function safeHudLabel(value:string|null|undefined,limit:number):string {
+ return Array.from((value??'').replace(/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,limit).join('');
+}
 function sectionBounds(route:TrainRoute){
  const cached=routeBounds.get(route);if(cached)return cached;
  const bounds=route.sections.map(section=>{
@@ -94,7 +106,11 @@ export function minimapFrame(own:Train,trains:Train[],stations:StationCoord[],ro
  return {
   expiresAt:at+15000,position:[own.lat,own.lon],own:place(own),next,
   stations:plotted,
-  trains:trains.filter(t=>t.serverCode===own.serverCode&&key(t)!==key(own)).map(t=>({...place(t),id:key(t)})).filter(visible),passed,ahead
+  trains:trains.filter(t=>t.serverCode===own.serverCode&&key(t)!==key(own)&&Number.isFinite(t.lat)&&Number.isFinite(t.lon))
+    .map(t=>({...place(t),id:key(t),number:safeHudLabel(t.number,14),type:t.type,
+      nickname:t.type==='user'?safeHudLabel(t.steamDisplayName,18)||null:null,
+      avatar:t.type==='user'?trafficAvatar(t.avatarUrl):null}))
+    .filter(visible).sort((a,b)=>Math.hypot(a.x-WIDTH/2,a.y-HEIGHT/2)-Math.hypot(b.x-WIDTH/2,b.y-HEIGHT/2)).slice(0,5),passed,ahead
  };
 }
 

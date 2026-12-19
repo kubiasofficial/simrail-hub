@@ -1,4 +1,5 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useState,type CSSProperties} from 'react';
+import {homePhoto} from '@/services/homeBackground';
 import {FolderSearch,Play,RefreshCw} from 'lucide-react';
 import {useGame} from '@/stores/game';
 import {useAutomaticUpdates} from '@/stores/automaticUpdates';
@@ -7,6 +8,12 @@ let startupShown=false;
 
 export function HomePage() {
   const [startup]=useState(()=>!startupShown);
+  const [background]=useState(()=>{
+    try{return homePhoto(window.localStorage);}catch{return homePhoto(null);}
+  });
+  // Custom-property URLs otherwise resolve relative to the bundled stylesheet, not Home.
+  const backgroundUrl=new URL('./assets/home/rotation/'+background+'.webp',window.location.href).href;
+  const backgroundStyle={'--home-background':'url('+JSON.stringify(backgroundUrl)+')'} as CSSProperties;
   useEffect(()=>{startupShown=true;},[]);
   const {detect,launch,pickFolder,result,error,loading,launching}=useGame();
   const update=useAutomaticUpdates(s=>s.state);
@@ -14,7 +21,7 @@ export function HomePage() {
   const busy=update?.status==='checking'||update?.status==='downloading'||update?.status==='ready';
   useEffect(()=>{void detect();},[detect]);
 
-  return <section className="v2-home" data-startup={startup} aria-labelledby="v2-home-title">
+  return <section className="v2-home" data-startup={startup} data-background={background} style={backgroundStyle} aria-labelledby="v2-home-title">
     <div className="v2-home-content">
       <svg className="v2-track-logo" viewBox="0 0 270 57" fill="none" aria-hidden="true">
         <defs><clipPath id="home-track-sweep"><rect className="v2-track-sweep" x="-38" width="38" height="57"/></clipPath></defs>

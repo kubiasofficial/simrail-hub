@@ -1,7 +1,8 @@
 import {useEffect,useState} from 'react';
 import {CategoryGuideButton} from '@/components/CategoryGuideButton';
 import type {StationBoardSnapshot,StationCall} from '@/types/stationBoard';
-import type {Train} from '@/types/trains';
+import type {StationCoord,Train} from '@/types/trains';
+import {observeStation,type StationMotion} from '@/services/stationMotion';
 import {boardOffset} from '@/services/stationBoard';
 import {parseSod} from '@/adapters/trainsApi';
 
@@ -27,8 +28,8 @@ function plannedLocation(row:StationCall){
  return [row.track&&'Kolej '+row.track,row.platform&&'Nást. '+row.platform].filter(Boolean);
 }
 
-export function DispatchBoard({name,server,active,trains,highlight,onTrain}:{
- name?:string;server:string|null;active:boolean;trains:Train[];highlight:string|null;onTrain:(train:Train)=>void;
+export function DispatchBoard({name,server,active,trains,highlight,onTrain,station,liveAt,motionEnabled}:{
+ name?:string;server:string|null;active:boolean;trains:Train[];highlight:string|null;onTrain:(train:Train)=>void;station:StationCoord|null;liveAt:number;motionEnabled:boolean;
 }){
  const [result,setResult]=useState<{key:string;data:StationBoardSnapshot|null;error:string}|null>(null);
  const key=server&&name?server+':'+name:'';
@@ -53,6 +54,24 @@ export function DispatchBoard({name,server,active,trains,highlight,onTrain}:{
  const current=result?.key===key?result:null;
  const snapshot=current?.data;
  const calls=snapshot?.calls;
+ const [motion,setMotion]=useState<Record<string,StationMotion>>({});
+ const liveMatch=(row:StationCall)=>trains.find(item=>item.number===row.liveNumber&&item.serverCode.toLowerCase()===server?.toLowerCase()&&(!row.runId||row.runId===item.runId));
+ useEffect(()=>{
+  if(!motionEnabled||!station||!calls||!liveAt)return;
+  const candidates=calls.flatMap(row=>{const train=liveMatch(row);return train?[{row,train}]:[]});
+  const runCounts=new Map<string,number>();
+  for(const {train} of candidates)runCounts.set(train.id,(runCounts.get(train.id)??0)+1);
+  setMotion(old=>{
+   let next=old;
+   for(const {row,train} of candidates){
+    if(runCounts.get(train.id)!==1)continue;
+    const sampled=observeStation(old[row.id],station,train,liveAt,row.kind);
+    if(sampled&&sampled!==old[row.id]){if(next===old)next={...old};next[row.id]=sampled;}
+   }
+   return next;
+  });
+ },[calls,liveAt,motionEnabled,server,station,trains]);
+ const phaseLabels={approaching:'Přijíždí',atStation:'Ve stanici',departing:'Odjíždí'} as const;
  return <section className="dispatch-timetable" aria-label="Jízdní řád stanice">
   {!name&&<p>Vyber stanici na mapě nebo v hledání.</p>}
   {name&&!active&&!current&&<p>Jízdní řád stanice není dostupný.</p>}
@@ -63,21 +82,22 @@ export function DispatchBoard({name,server,active,trains,highlight,onTrain}:{
    <div className="dispatch-tables">
     {directions.map(direction=>{
      const columns=['Čas','Vlak',direction.neighborLabel,'Kolej / nást.','Typ'];
-     const scheduled=scheduledRows(calls,direction.time,snapshot.serverSod);
+     const scheduled=scheduledRows(calls.filter(row=>motion[row.id]?.phase!=='left'||!!liveMatch(row)&&motion[row.id].identity!==server+':'+liveMatch(row)?.id+':'+(liveMatch(row)?.runId??'')),direction.time,snapshot.serverSod);
      return <table key={direction.time} aria-describedby="dispatch-planned-label">
       <caption>{direction.title}</caption>
       <thead><tr>{columns.map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
       <tbody>
        {scheduled.map(row=>{
-        const train=trains.find(item=>item.number===row.liveNumber&&(!row.runId||row.runId===item.runId));
+        const train=liveMatch(row);
+        const phase=motionEnabled&&train?motion[row.id]?.phase:null;
         const type=row.kind&&types[row.kind];
         const location=plannedLocation(row);
-        return <tr key={row.id} data-selected={!!train&&train.number===highlight} onClick={train?()=>onTrain(train):undefined}>
+        return <tr key={row.id} data-phase={phase??undefined} data-selected={!!train&&train.number===highlight} onClick={train?()=>onTrain(train):undefined}>
          <td className="dispatch-board-time">{row[direction.time]}</td>
          <th scope="row"><span className="dispatch-train">
           {train?<button aria-label={'Zvýraznit vlak '+row.number} onClick={event=>{event.stopPropagation();onTrain(train);}}>{row.number}</button>:row.number}
           {row.category&&<span onClick={event=>event.stopPropagation()}><CategoryGuideButton value={row.category}/></span>}
-         </span></th>
+         </span>{phase&&phase!=='left'&&<small className="dispatch-live-badge"><i aria-hidden="true"/>{phaseLabels[phase]}</small>}</th>
          <td data-no-translate={!row[direction.terminal]||undefined}>{row[direction.terminal]?direction.terminalLabel:row[direction.neighbor]??'—'}</td>
          <td>{location.length?location.map((part,index)=><span className="dispatch-board-location" key={part}>{index>0&&' · '}{part}</span>):'—'}</td>
          <td>{type?<span className="dispatch-stop-type" tabIndex={0} aria-label={type.hint}>{type.label}<span className="dispatch-stop-hint" aria-hidden="true">{type.hint}</span></span>:'—'}</td>
