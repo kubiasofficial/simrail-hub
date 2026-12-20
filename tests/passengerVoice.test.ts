@@ -101,6 +101,69 @@ describe('Czech onboard recordings',()=>{
   voice.update(sample(2,0,10,3600000));
   expect(voice.update(sample(3,20,14000))?.clips[0]).toBe('os_uvitani_nove_nastoupeni');
  });
+
+ it('plays only the greeting when the next-stop event preceded the confirmed departure',async()=>{
+  const {voice,sample}=fixture();
+  voice.update(sample(0,0,20));
+  const early=sample(1,17,12100);
+  early.model.current=points[0].name;
+  expect(early.events[0].key).toBe('next:1');
+  expect(voice.update(early)).toBeNull();
+  const confirmed=sample(1,24,12000);
+  expect(confirmed.events).toEqual([]);
+  const a=voice.update(confirmed)!;
+  expect(a.standaloneWelcome).toBe(true);
+  expect(a.stationEvent).toBeUndefined();
+  expect(a.clips[0]).toBe('os_uvitani_zacatek');
+  expect(a.clips).not.toContain('os_pristi_zastavka');
+  expect(voice.update(sample(1,35,11500))).toBeNull();
+  expect(voice.update(sample(1,40,10800,10000))).toBeNull();
+  expect(voice.update(sample(1,45,10300,10000))).toBeNull();
+  expect(a.valid()).toBe(true);
+  expect(voice.update(sample(1,55,1000,10000))).toBeNull();
+  expect(a.valid()).toBe(false);
+  const bytes=await new LocalRecordings('assets/recordings').render({personal:a.clips,kind:'delay',station:null,trainNumber:null,isFreight:false},false);
+  expect(decodeWav(bytes!).length).toBeGreaterThan(48000);
+ });
+ it('merges a next-stop event received in the following sample without adding a separate greeting',()=>{
+  const {voice,sample}=fixture();
+  voice.update(sample(0,0,20));
+  const s=sample(1,21,13000),event=s.events[0];
+  expect(voice.update({...s,events:[]})).toBeNull();
+  const later=sample(1,30,12500);
+  const a=voice.update({...later,events:[event]})!;
+  expect(a.stationEvent).toBe(event);
+  expect(a.standaloneWelcome).toBeUndefined();
+  expect(a.clips.filter(c=>c==='os_pristi_zastavka')).toHaveLength(1);
+  expect(voice.update(sample(1,40,12000))).toBeNull();
+ });
+ it('briefly waits for the next-stop event and can greet on its own without inventing a station announcement',()=>{
+  const {voice,sample}=fixture();
+  voice.update(sample(0,0,20));
+  expect(voice.update({...sample(1,23,13000),events:[]})).toBeNull();
+  expect(voice.update(sample(1,30,12500,5000))).toBeNull();
+  const a=voice.update(sample(1,37,12000,5000))!;
+  expect(a.standaloneWelcome).toBe(true);
+  expect(a.clips).not.toContain('os_pristi_zastavka');
+ });
+ it('drops the pending greeting when approaching, losing live data, or switching the next stop',()=>{
+  for(const reason of ['approaching','stale','different station','expired']){
+   const {voice,sample}=fixture();
+   voice.update(sample(0,0,20));
+   const first=sample(1,30,12500);
+   if(reason==='expired')first.model.distanceToNextStopM=null;
+   expect(voice.update({...first,events:[]})).toBeNull();
+   const s=sample(1,40,reason==='approaching'?1850:11000,10000);
+   if(reason==='stale')s.model.connection='stale';
+   if(reason==='different station')s.model.next='Klementowice';
+   if(reason==='expired')s.model.distanceToNextStopM=null;
+   expect(voice.update(s)).toBeNull();
+   const recovered=sample(1,50,10000,reason==='expired'?10000:5000);
+   if(reason==='expired')recovered.model.distanceToNextStopM=null;
+   expect(voice.update(recovered)).toBeNull();
+   expect(voice.update(sample(1,50,9500,10000))).toBeNull();
+  }
+ });
  it('waits for two independent delayed observations 120 seconds apart and never repeats',()=>{
   const {voice,sample}=fixture();
   const step=(index:number,sec:number)=>{

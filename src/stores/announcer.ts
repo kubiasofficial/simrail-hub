@@ -124,12 +124,12 @@ export const useAnnouncer = create<AnnouncerState>((set, get) => {
           const cs=segments.find(s=>s.lang==='cs');
           if(cs)cs.personal=params.personal;
         }else{
-          segments.splice(0,segments.length,{lang:'cs',text:params.personal.clips[0]==='os_jidelni_vuz'?'Jídelní vůz':'Omluva za zpoždění',personal:params.personal});
+          segments.splice(0,segments.length,{lang:'cs',text:params.personal.standaloneWelcome?'Uvítání':params.personal.clips[0]==='os_jidelni_vuz'?'Jídelní vůz':'Omluva za zpoždění',personal:params.personal});
         }
       }
       if(!params.automatic)get().stop();
       const optional=params.personal&&!params.personal.stationEvent?params.personal:null;
-      if(optional&&(get().playing||queue.pending||get().nextAllowedAt>Date.now()))return false;
+      if(optional&&!optional.standaloneWelcome&&(get().playing||queue.pending||get().nextAllowedAt>Date.now()))return false;
       return queue.enqueue({ key, kind, segments,service:!!optional,valid:optional?.valid,automatic:!!params.automatic,station:params.station,notice:params.automatic&&params.gameOverlay?gameNotice(kind,params.station,params.delayMin)??undefined:undefined });
     },
     automaticService:(key,ids,valid,complete,welcome,holiday,priority='delay')=>{
