@@ -5,7 +5,7 @@ import type { AnnouncementLang } from '../types/settings';
 import type { TimetablePoint } from '../types/trains';
 
 export type AnnKind = 'next-station' | 'approaching' | 'arrived' | 'terminal' | 'delay';
-export interface Segment { lang: 'cs' | 'pl'; text: string; radio?:boolean; intro?:boolean; recording?:import('./localAudio').RecordingRequest }
+export interface Segment { personal?:import("./passengerVoice").Personal; lang: 'cs' | 'pl'; text: string; radio?:boolean; intro?:boolean; recording?:import('./localAudio').RecordingRequest }
 export interface AnnouncementEvent { pointId?:string; key: string; kind: AnnKind; station: string | null; delayMin?: number }
 export interface PronEntry { word: string; spoken: string }
 

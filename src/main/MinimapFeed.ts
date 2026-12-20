@@ -93,7 +93,7 @@ export function minimapFrame(own:Train,trains:Train[],stations:StationCoord[],ro
  const standing=model?.rows.find(row=>row.standing)?.index;
  const nextPoint=next&&timetable?timetable.points.find(point=>point.name===next&&isPassengerStop(point)&&
   (standing!==undefined?point.index>standing:own.timetableIndex!==null&&point.index>=own.timetableIndex)):null;
- const stops=(route?.stops??[]).filter(s=>s.passengerStop);
+ const stops=(route?.stops??[]).filter(s=>s.passengerStop||s.hudStation);
  const namedStations=[...stops,...stations.filter(s=>!stops.some(stop=>normName(stop.name)===normName(s.name)
   &&Math.abs(stop.lat-s.lat)<.005&&Math.abs(stop.lon-s.lon)<.009))];
  const mappedNext=nextPoint?(stops.find(stop=>stop.index===nextPoint.index)??findStation(nextPoint,stations)):null;

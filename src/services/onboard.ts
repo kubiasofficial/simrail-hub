@@ -71,6 +71,7 @@ export class DelayTracker {
   }
 
   /** Zpoždění v celých minutách + zdroj hodnoty (pozorováno / odhad). */
+  observedIndex(){return this.observed?.index??null;}
   observedSeconds():number|null { return this.observed?.delaySec??null; }
 
   current(points: TimetablePoint[], index: number | null, nowSod: number | null): { min: number; kind: 'observed' | 'estimate' } | null {
@@ -96,6 +97,7 @@ export interface OnboardModel {
   rows: RowModel[];
   phase: 'standing' | 'moving' | 'standing-unknown' | 'unknown';
   speedKmh: number | null; lat: number; lon: number;
+  observedIndex?:number|null;
   delaySec?: number | null;
   delayMin: number | null; delayKind: 'observed' | 'estimate' | null; delayClass: DelayClass;
   distanceToNextStopM: number | null;
@@ -161,6 +163,7 @@ export function computeOnboard(i: { train: Train; timetable: Timetable | null; s
     current: standingIdx !== null ? points[standingIdx].name : null,
     next: standingIdx !== null ? (stops.find((p) => p.index > standingIdx) ?? null)?.name ?? null : nextStop?.name ?? null,
     rows, phase, speedKmh: speed, lat: train.lat, lon: train.lon,
+    observedIndex:tracker.observedIndex(),
     delaySec:d?.kind==='observed'?tracker.observedSeconds():null,
     delayMin: d?.min ?? null, delayKind: d?.kind ?? null, delayClass: delayClass(d?.min ?? null),
     distanceToNextStopM: dist,

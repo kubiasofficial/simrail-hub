@@ -17,7 +17,7 @@ const STATIONS:Record<string,string>=Object.fromEntries(Object.entries(STATION_R
 const stationRecording=(name:string)=>{const key=norm(name);return Object.hasOwn(STATIONS,key)?STATIONS[key]:undefined;};
 const PHRASES:Partial<Record<AnnKind,string>>={'next-station':'pristi_stanice',approaching:'prijizdime_do_stanice',arrived:'stanice'};
 export const RECORDING_FILES=[...Object.values(PHRASES),...Object.values(STATIONS).slice(0,8)].map(s=>s+'.wav');
-export interface RecordingRequest {pointId?:string|null;kind:AnnKind;station:string|null;trainNumber:string|null;isFreight:boolean;service?:ServiceAnnouncementId;delayMin?:number;welcome?:WelcomeRoute;holiday?:Holiday|null}
+export interface RecordingRequest {personal?:string[];pointId?:string|null;kind:AnnKind;station:string|null;trainNumber:string|null;isFreight:boolean;service?:ServiceAnnouncementId;delayMin?:number;welcome?:WelcomeRoute;holiday?:Holiday|null}
 export interface RecordingStatus {directory:string;available:boolean;missing:string[];services:ServiceRecordingStatus[]}
 const welcomeEnd:Record<Holiday,string>={christmas:'vanoce_uvitani.wav','new-year':'silvestr_uvitani.wav'};
 const seasonalTerminal:Record<Holiday,string>={christmas:'vanoce_konecna.wav','new-year':'silvestr_konecna.wav'};
@@ -33,6 +33,12 @@ function welcomeNames({via,destination,hospitality}:WelcomeRoute,holiday:Holiday
 }
 export function recordingNames(request:RecordingRequest):string[]|null {
  if(request.isFreight)return null;
+ if(request.personal!==undefined){
+  const clips=request.personal;
+  if(!Array.isArray(clips)||!clips.length||clips.length>22||!clips.every(id=>typeof id==='string'&&
+   (/^os_[a-z0-9_]{1,48}$/.test(id)||Object.values(STATIONS).includes(id))))return null;
+  return clips.map(id=>id+'.wav');
+ }
  if(request.service!==undefined)return isServiceAnnouncementId(request.service)?[SERVICE_ANNOUNCEMENTS[request.service].file]:null;
  if(request.kind==='delay'||request.kind==='terminal')return [SERVICE_ANNOUNCEMENTS[request.kind].file];
  // Clips are shared by station across every passenger service, regardless of train number.
@@ -111,12 +117,12 @@ export class LocalRecordings {
    variants.push(...welcomeNames(request.welcome,request.holiday));
   }
   const estimate=request.delayMin;
-  if(!request.service&&request.kind==='delay'&&estimate!==undefined&&Number.isFinite(estimate)&&estimate>=5){
+  if(!request.personal&&!request.service&&request.kind==='delay'&&estimate!==undefined&&Number.isFinite(estimate)&&estimate>=5){
    const minutes=delayMinutes.find(value=>value===Math.round(estimate))
     ??(estimate>30?delayMinutes.find(value=>Math.abs(value-estimate)<=2):undefined);
    if(minutes!==undefined)variants.push(['zpozdeni_priblizne.wav','zpozdeni_'+String(minutes).padStart(2,'0')+'_min.wav','zpozdeni_zaver.wav']);
   }
-  if(!request.service&&request.kind==='terminal'&&request.holiday)variants.push([seasonalTerminal[request.holiday]]);
+  if(!request.personal&&!request.service&&request.kind==='terminal'&&request.holiday)variants.push([seasonalTerminal[request.holiday]]);
   variants.push(names);
   let files:string[]=[];
   for(const variant of variants){
@@ -128,6 +134,17 @@ export class LocalRecordings {
   for(const file of files){
    const info=await stat(file);if(info.size>5*1024*1024)throw Error('Nahrávka je příliš velká.');
    audio.push(levelVoice(trimSilence(decodeWav(await readFile(file)))));
+  }
+  if(request.personal){
+   const parts:Float32Array[]=[];
+   for(const [i,sample] of audio.entries()){
+    const id=request.personal[i];
+    const numeric=id.startsWith('os_cislo_');
+    const pause=numeric?0:id==='os_uvitani_zaver'||id==='os_pristi_zastavka'||id==='os_konecna_podekovani'?240:80;
+    if(i&&pause)parts.push(new Float32Array(pause*48));
+    parts.push(sample);
+   }
+   return encodeWav(joinSamples(parts));
   }
   return encodeWav(joinSamples([...(gong?[gongSamples(),new Float32Array(4800)]:[]),...audio.flatMap((samples,index)=>index?[new Float32Array(4800),samples]:[samples])]));
  }

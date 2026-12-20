@@ -31,7 +31,7 @@ export class AnnouncementQueue {
    if(!failed&&generation===this.generation)try{await this.options.after?.(item);}catch{/* failed outro does not block the next item */}
    if(!failed&&generation===this.generation&&(!item.valid||item.valid()))item.onComplete?.();
    this.options.finished?.(item);
-   if(generation===this.generation){this.nextAutomaticAt=this.now()+Math.max(0,this.options.gapMs?.()??0);this.options.onCooldown?.(this.nextAutomaticAt);}
+   if(generation===this.generation&&!item.segments.some(seg=>seg.personal&&!seg.personal.stationEvent)){this.nextAutomaticAt=this.now()+Math.max(0,this.options.gapMs?.()??0);this.options.onCooldown?.(this.nextAutomaticAt);}
   }}finally{this.busy=false;}
  }
 }

@@ -9,6 +9,18 @@ import type {RailNetwork,TrainRoute} from '../types/route';
 import type {TrainTrackingService} from './TrainTrackingService';
 const pointKey = (point: TimetablePoint) => JSON.stringify([point.pointId, point.line, point.name]);
 const lublinAnchors = new Map(lublinPoints.map(point => [JSON.stringify([point.id, point.line, point.name]), point]));
+// The live station feed lists dispatch posts, not all timetable points. Fallbacks
+// here anchor the route only; do not make them station-board or announcement positions.
+const baseAnchors = [
+ {id:'3617',line:1,name:'Rozprza',km:156.555,lat:51.3015361,lon:19.6601825},
+ {id:'3223',line:1,name:'Piotrków Trybunalski',km:144.242,lat:51.4105617,lon:19.6848344},
+] as const; // Coordinates: PKP PLK Portal Pasażera station catalog.
+const baseAnchorByPoint = new Map(baseAnchors.map(point => [JSON.stringify([point.id, point.line, point.name]),point]));
+const verifiedBasePoint = (point:TimetablePoint) => {
+ const anchor=baseAnchorByPoint.get(pointKey(point));
+ return anchor&&point.km===anchor.km?anchor:null;
+};
+
 const verifiedLublinPoint = (point: TimetablePoint) => {
  const anchor=lublinAnchors.get(pointKey(point));
  return anchor&&(anchor.km===undefined||point.km===anchor.km)?anchor:null;
@@ -50,10 +62,12 @@ export class TrainRouteService {
   timetable.points.forEach((point,index)=>{
    const passengerStop=isPassengerStop(point);
    const endpoint=index===0||index===timetable.points.length-1;
+   const baseAnchor=lublin?null:verifiedBasePoint(point);
    const station=lublin
     ? verifiedLublinPoint(point)??findStation(point,stations)
-    : findStation(point.name,stations);
-   if(station)stops.push({name:point.name,index,lat:station.lat,lon:station.lon,passengerStop});
+    : findStation(point.name,stations)??baseAnchor;
+   if(station)stops.push({name:point.name,index,lat:station.lat,lon:station.lon,passengerStop,
+    ...(baseAnchor?{hudStation:true as const}:{})});
    else if(lublin&&(passengerStop||endpoint))unlocatedStops.add(index);
   });
   const sections:TrainRoute['sections']=[];

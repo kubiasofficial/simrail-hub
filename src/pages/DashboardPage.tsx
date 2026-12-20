@@ -11,14 +11,15 @@ import {fmtSod} from '@/services/onboard';
 import '../styles/instrumentDisplay.css';
 import {SteamDrivingNotice} from '@/components/SteamDrivingNotice';
 import {TrainTelemetry} from '@/components/TrainTelemetry';
-import type {ServiceAnnouncementId} from '@/services/serviceAnnouncements';
+
 import {takeoverOrigin} from '@/services/takeoverOrigin';
 import {DrivingButton} from '@/components/DrivingControls';
 import {useSteamAccount} from '@/stores/steamAccount';
 import {useDriving} from '@/stores/driving';
 import {MusicRadioButton} from '@/components/MusicRadio';
 import {playablePassengerStops} from '@/services/seasonalAnnouncements';
-import {AutomaticServices} from '@/services/automaticServices';
+import {passengerVoice} from '@/services/passengerVoice';
+import {gameNotice} from '@/types/gameNotice';
 import {useOnboardRoute} from '@/hooks/useOnboardRoute';
 import {useDispatcher} from '@/hooks/useDispatcher';
 import {useDispatcherState} from '@/stores/dispatcher';
@@ -136,12 +137,6 @@ export function DashboardPage({ standalone = false, active = true, presentation=
 
   // automatická hlášení
   const trigger = useRef(new AnnouncementTrigger());
-  const serviceTrigger=useRef(new AutomaticServices());
-  const [availableServices,setAvailableServices]=useState<ServiceAnnouncementId[]>([]);
-  useEffect(()=>{let alive=true;const refresh=()=>{void window.simrailHub!.call('recordings:status').then(r=>{if(alive)setAvailableServices(r.ok?r.data.services.filter(s=>s.available).map(s=>s.id):[]);}).catch(()=>{if(alive)setAvailableServices([]);});};
-    setAvailableServices([]);refresh();const timer=setInterval(refresh,60000);return()=>{alive=false;clearInterval(timer);};
-  },[settings.recordingsPath]);
-
   const [disabled, setDisabled] = useState<string[]>([]);
   useEffect(() => { trigger.current.reset(); }, [sel.mode, server, sel.train]);
   const auto = settings.announcements.auto;
@@ -156,26 +151,25 @@ export function DashboardPage({ standalone = false, active = true, presentation=
   const freight = !isDemo && isFreightTrain(detail?.train);
   useEffect(() => { ann.resetRun(); }, [sel.mode,server,sel.train,freight]); // stop queued speech when switching to freight
   useEffect(() => {
-    if (standalone || !auto || freight || !m || m.connection==='stale'||m.connection==='lost'||!detail?.train) { setDisabled([]); return; }
+    if (standalone || !auto || freight || !m || m.connection==='stale'||m.connection==='lost'||!detail?.train) { if(!standalone)passengerVoice.resetObservation(); setDisabled([]); return; }
     const runKey = `${isDemo ? 'demo' : server}:${detail.train.runId ?? detail.train.number}`;
     ann.reconcile(m.current??m.next,m.delayKind==='observed'?m.delayMin:null);
     const r = trigger.current.update({ runKey, index: m.rows.find(row=>row.standing)?.index??detail.train.timetableIndex, speedKmh: detail.train.speedKmh, distToNextStopM: m.current?(m.distanceToCurrentStopM??m.distanceToNextStopM):m.distanceToNextStopM, points: detail.timetable?.points ?? [], destination:detail.timetable?.endStation??detail.train.endStation, delayMin: m.delayKind === 'observed' ? m.delayMin : null });
     setDisabled(r.disabled);
-    for (const e of r.events) ann.announce(`${runKey}:${e.key}`, e.kind, { pointId:e.pointId, station: e.station, delayMin: e.delayMin, trainNumber:detail.train.number,isFreight:freight,automatic:true,gameOverlay:!isDemo });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [m, auto, freight]);
-
-  useEffect(()=>{
-    if(standalone)return;
-    const train=detail?.train;
-    if(!train||!m){serviceTrigger.current.reset();return;}
-    const manualDrive=activeDrive&&activeDrive.server===server&&activeDrive.number===train.number&&(!activeDrive.runId||activeDrive.runId===train.runId)?activeDrive:null;
-    const driver=isDemo||!!manualDrive||!!steamId&&steamId===train.steamId;
-    const run=`${isDemo?'demo':server}:${train.runId??train.number}:${manualDrive?.id??(driver?'driver':'watch')}`;
-    const events=serviceTrigger.current.update({run,train,points:detail.timetable?.points??[],model:m,serverSod:detail.serverSod,fetchedAt:detail.fetchedAt,enabled:auto&&settings.announcements.recorded,freight,options:{...settings.announcements,welcome:driver&&settings.announcements.welcome},availableServices,driver,destination:detail.timetable?.endStation,announcementEnd:manualDrive?.announcementEnd});
-    for(const event of events)ann.automaticService(run+':service:'+event.key,event.ids,event.valid,event.complete,event.welcome,event.holiday,event.priority);
-  },[standalone,detail,m,auto,freight,isDemo,server,settings.announcements,ann.automaticService,availableServices,activeDrive,steamId]);
-
+    const personal=passengerVoice.update({drive:isDemo?null:activeDrive,steamId,train:detail.train,model:m,
+      points:detail.timetable?.points??[],at:detail.fetchedAt,freight,events:r.events});
+    for(const e of r.events){
+      const key=runKey+':'+e.key;
+      if(e.kind==='delay'){
+        const notice=gameNotice(e.kind,null,e.delayMin);
+        if(!isDemo&&notice&&settings.announcements.gameOverlay)void window.simrailHub!.call('gameNotice:show',notice,false,key).catch(()=>undefined);
+        continue;
+      }
+      ann.announce(key,e.kind,{pointId:e.pointId,station:e.station,trainNumber:detail.train.number,isFreight:freight,
+        automatic:true,gameOverlay:!isDemo,personal:personal?.stationEvent===e?personal:undefined});
+    }
+    if(personal&&!personal.stationEvent)ann.announce(personal.key,'delay',{automatic:true,personal});
+  },[m,auto,freight,activeDrive,steamId,standalone,server,isDemo,detail,settings.announcements.gameOverlay,ann.announce,ann.reconcile]);
 
   const manual = useCallback((kind: AnnKind) => {
     if (!m || freight) return;

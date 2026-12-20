@@ -15,7 +15,7 @@ interface AnnouncerState {
   pending: number; playing: boolean; nextAllowedAt:number; lastText: string | null; lastError: string | null;
   pron: PronEntry[]; templates: TemplateOverrides;
   reloadContent: () => Promise<void>;
-  announce: (key: string, kind: AnnKind, params: { pointId?:string|null; station?: string | null; delayMin?: number;trainNumber?:string;isFreight?:boolean;automatic?:boolean;gameOverlay?:boolean }) => boolean;
+  announce: (key: string, kind: AnnKind, params: { personal?:import("../services/passengerVoice").Personal; pointId?:string|null; station?: string | null; delayMin?: number;trainNumber?:string;isFreight?:boolean;automatic?:boolean;gameOverlay?:boolean }) => boolean;
   automaticService:(key:string,ids:ServiceAnnouncementId[],valid:()=>boolean,complete:()=>void,welcome?:WelcomeRoute,holiday?:Holiday|null,priority?:AnnKind)=>boolean;
   announceService:(key:string,id:ServiceAnnouncementId,isFreight:boolean)=>boolean;
   lastSource:'recorded'|'tts'|null;
@@ -46,6 +46,19 @@ async function playSegment(seg: Segment): Promise<void> {
   const generation=playbackGeneration;
   const { engine, voiceId, rate, recorded } = useSettings.getState().settings.announcements;
   const volume=seg.radio?useSettings.getState().settings.dispatcher.volume:useSettings.getState().settings.announcements.volume;
+  if(seg.personal){
+    if(seg.personal.valid()){
+      const r=await api().call('recordings:render',{kind:'arrived',station:null,trainNumber:null,isFreight:false,personal:seg.personal.clips},false);
+      if(generation!==playbackGeneration)return;
+      if(r.ok&&r.data&&seg.personal.valid()){
+        useAnnouncer.setState({lastSource:'recorded'});
+        await playBytes(r.data,volume);
+        return;
+      }
+    }
+    // A missed optional slot is silent. Preserve a coincident station event.
+    if(!seg.personal.stationEvent)return;
+  }
   if(seg.recording&&recorded){const r=await api().call('recordings:render',seg.recording,false);if(generation!==playbackGeneration)throw new DOMException('Přehrávání zastaveno','AbortError');if(!r.ok)throw Error(r.error);if(r.data){useAnnouncer.setState({lastSource:'recorded',...(seg.recording.service||seg.recording.kind==='delay'||seg.recording.kind==='terminal'?{lastText:SERVICE_ANNOUNCEMENTS[seg.recording.service??seg.recording.kind as 'delay'|'terminal'].label}:{} )});await playBytes(r.data,volume);return;}if(seg.recording.service)throw Error('Chybí místní nahrávka '+SERVICE_ANNOUNCEMENTS[seg.recording.service].file);}
   useAnnouncer.setState({lastSource:'tts'});
   if(generation!==playbackGeneration)throw new DOMException('Přehrávání zastaveno','AbortError');
@@ -103,11 +116,21 @@ export const useAnnouncer = create<AnnouncerState>((set, get) => {
     announce: (key, kind, params) => {
       const { language } = useSettings.getState().settings.announcements;
       const segments = buildSegments(kind, params, language, get().pron, get().templates);
-      if(params.isFreight||params.automatic&&kind==='delay'&&(params.delayMin===undefined||params.delayMin<5))return false;
+      if(params.isFreight||params.automatic&&!params.personal&&kind==='delay'&&(params.delayMin===undefined||params.delayMin<5))return false;
       if(segments[0])segments[0].intro=true;
       for(const segment of segments)if(segment.lang==='cs')segment.recording={kind,pointId:params.pointId,station:params.station??null,trainNumber:params.trainNumber??null,isFreight:false,delayMin:params.delayMin,holiday:useSettings.getState().settings.announcements.seasonal?announcementHoliday(Date.now()):null};
+      if(params.personal){
+        if(params.personal.stationEvent){
+          const cs=segments.find(s=>s.lang==='cs');
+          if(cs)cs.personal=params.personal;
+        }else{
+          segments.splice(0,segments.length,{lang:'cs',text:params.personal.clips[0]==='os_jidelni_vuz'?'Jídelní vůz':'Omluva za zpoždění',personal:params.personal});
+        }
+      }
       if(!params.automatic)get().stop();
-      return queue.enqueue({ key, kind, segments,automatic:!!params.automatic,station:params.station,notice:params.automatic&&params.gameOverlay?gameNotice(kind,params.station,params.delayMin)??undefined:undefined });
+      const optional=params.personal&&!params.personal.stationEvent?params.personal:null;
+      if(optional&&(get().playing||queue.pending||get().nextAllowedAt>Date.now()))return false;
+      return queue.enqueue({ key, kind, segments,service:!!optional,valid:optional?.valid,automatic:!!params.automatic,station:params.station,notice:params.automatic&&params.gameOverlay?gameNotice(kind,params.station,params.delayMin)??undefined:undefined });
     },
     automaticService:(key,ids,valid,complete,welcome,holiday,priority='delay')=>{
       if(!useSettings.getState().settings.announcements.recorded||!valid())return false;

@@ -117,7 +117,8 @@ function textLabel(key,value,marker,blocked,used,priority=false){
   [marker.x+d,marker.y+d],[marker.x-w-d,marker.y+d],
   [clamp(marker.x-w/2),marker.y-h-d],[clamp(marker.x-w/2),marker.y+d]
  ]:[];
- if(priority){options.splice(0,4,options[1],options[3],options[0],options[2]);options.push([4,handle.hidden?5:23],[4,H-34]);}
+ if(marker&&!priority&&key.startsWith("s:"))options.push([clamp(marker.x-w/2),marker.y+15],[clamp(marker.x-w/2),marker.y-h-15]);
+ if(priority){if(marker)options.splice(0,4,options[1],options[3],options[0],options[2]);options.push([4,handle.hidden?5:23],[4,H-34]);}
  const boxes=options.map(([x,y])=>({x,y,w,h}));
  const oldIndex=blocked.findIndex(box=>box.label===key);
  const fits=box=>box&&box.x>=4&&box.y>=(handle.hidden?4:22)&&box.x+w<=W-4
@@ -163,7 +164,7 @@ window.renderMinimap=(frame,message)=>{
   stationKeys.add(station.id);
   let node=stationNodes.get(station.id);
   if(!node){node=element(stations,'rect',{rx:.5,stroke:'#132027','stroke-width':1.4});stationNodes.set(station.id,node);}
-  const r=station.next?3.5:2.3;
+  const r=station.next?3.5:2.8;
   attributes(node,{x:(station.x-r).toFixed(1),y:(station.y-r).toFixed(1),width:2*r,height:2*r,fill:station.next?'#ffe89a':'#cbd7d1'});
  }
  removeMissing(stationNodes,stationKeys,node=>node.remove());
@@ -183,8 +184,19 @@ window.renderMinimap=(frame,message)=>{
  const used=new Set();
  const nextMarker=frame.stations.find(s=>s.next);
  if(frame.next)textLabel('next',nextMarker?frame.next:'Příští · '+frame.next,nextMarker,blocked,used,true);
- // Reserve train numbers first; a longer player name must not push another number out.
+ // Keep the closest visible station ahead of optional traffic labels. Render at
+ // most three ordinary names, so a busy junction leaves room for train numbers.
+ const nearbyStations=frame.stations.filter(s=>!s.next).sort((a,b)=>
+  Math.hypot(a.x-frame.own.x,a.y-frame.own.y)-Math.hypot(b.x-frame.own.x,b.y-frame.own.y));
+ const labelStation=s=>textLabel('s:'+s.id,s.text,s,blocked,used);
+ let firstStation=nearbyStations.find(labelStation);
  for(const train of frame.trains)textLabel('t:'+train.id,train.number,train,blocked,used);
+ let stationCount=firstStation?1:0;
+ for(const station of nearbyStations){
+  if(stationCount>=3)break;
+  if(station!==firstStation&&labelStation(station))stationCount++;
+ }
+ // A nickname must not displace a station label or another train's number.
  for(const train of frame.trains){
   const k='t:'+train.id;
   if(train.type==='user'&&train.nickname&&used.has(k))

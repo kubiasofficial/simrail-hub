@@ -1,11 +1,10 @@
 export const CURRENT_RELEASE={
- version:'2.0.6',date:'19. 12. 2026',banner:'./assets/releases/2.0.6.png',
- title:'Přehlednější pult a minimapa',subtitle:'Lepší přehled ve stanici i v kabině.',
- url:'https://github.com/kubiasofficial/simrail-hub/releases/tag/v2.0.6',
+ version:'2.0.7',date:'20. 12. 2026',banner:'./assets/releases/2.0.7.png',
+ title:'Česká palubní hlášení a minimapa',subtitle:'Nové nahrávky pro cestující a lepší orientace na trati.',
+ url:'https://github.com/kubiasofficial/simrail-hub/releases/tag/v2.0.7',
  features:[
-  {id:'dispatcher',tag:'NOVINKA',title:'Výpravní pult',text:'Příjezdy a odjezdy vedle mapy. Při dostupné živé poloze tabule zvýrazní příjezd, pobyt a odjezd.'},
-  {id:'overlay',title:'Čitelnější minimapa',text:'Vlastní vlak, příští zastávka a okolní vlaky jsou lépe rozlišené. U hráče se zobrazí dostupný nick a profilovka.'},
-  {id:'preview',title:'Jiný snímek při spuštění',text:'Domů vybírá při spuštění jiný snímek než minule. Bez videa a bez připojení nutného pro pozadí.'}
+  {id:'preview',tag:'NOVINKA',title:'Hlášení za jízdy',text:'Uvítání, omluva při potvrzeném zpoždění a rozloučení před konečnou. Čísla vlaků se skládají z nahrávek přímo v počítači.'},
+  {id:'overlay',title:'Minimapa nad hrou',text:'Doplněné koleje u Piotrkówa a názvy blízkých projížděných stanic.'}
  ],
- soundNote:'Hlasová hlášení a rádio se v této verzi nemění.'
+ soundNote:'Hlasitost upravíš v Nastavení → Hlášení.'
 } as const;

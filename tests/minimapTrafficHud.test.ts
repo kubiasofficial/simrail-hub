@@ -40,12 +40,19 @@ describe('minimap traffic HUD',()=>{
   const window={} as {renderMinimap:(f:unknown)=>void};
   runInNewContext(inline!,{window,document,clearTimeout(){},setTimeout(){return 1;}});
   window.renderMinimap({position:[51,22],expiresAt:Date.now()+15000,passed:'',ahead:'',next:'Dęblin',
-   own:{x:124,y:83,direction:120},stations:[{id:'next',x:85,y:110,text:'Dęblin',next:true}],
+   own:{x:124,y:83,direction:120},stations:[{id:'next',x:85,y:110,text:'Dęblin',next:true},
+    {id:'pass',x:110,y:43,text:'Baby',next:false}],
    trains:[{id:'b',x:46,y:48,number:'12125',type:'bot',direction:45},{id:'u',x:150,y:128,number:'22362',type:'user',nickname:'Eidík',direction:280}]});
   const all=(n:Node):Node[]=>[n,...n.children.flatMap(all)];
   const labels=all(svg).filter(x=>x.tag==='text').map(x=>x.textContent);
   expect(labels[0]).toBe('Dęblin');
+  expect(labels).toContain('Baby');
   expect(labels).toContain('12125');
   expect(labels).toContain('22362 · Eidík');
+  window.renderMinimap({position:[51,22],expiresAt:Date.now()+15000,passed:'',ahead:'',next:'Baby',
+   own:{x:124,y:83,direction:120},stations:[{id:'p',x:124,y:83,text:'Piotrków Trybunalski',next:false}],trains:[]});
+  const after=all(svg).filter(x=>x.tag==='text').map(x=>x.textContent);
+  expect(after).toContain('Příští · Baby');
+  expect(after).toContain('Piotrków Trybunalski');
  });
 });

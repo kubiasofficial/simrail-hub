@@ -1634,6 +1634,324 @@
       "bytes": 188460,
       "sha256": "8aa7147ae4477cf9f8e66b6844aeaba1876a7e198890528a9dea7733baf0592e",
       "seconds": 1.9626666666666666
+    },
+    {
+      "file": "os_cislo_00.wav",
+      "bytes": 105644,
+      "sha256": "4c98c6a3768cb66ae4b8c6acd56805ae90fd6f8798deb78ccd0f388a1c4dd456",
+      "seconds": 1.1
+    },
+    {
+      "file": "os_cislo_01.wav",
+      "bytes": 103724,
+      "sha256": "9366f4d6598f1876c46f9025fa96de5f0090472c206e464a5e55f5d0b86e8d77",
+      "seconds": 1.08
+    },
+    {
+      "file": "os_cislo_02.wav",
+      "bytes": 95084,
+      "sha256": "5fd012c066b72a78e6d192f0c2587ab4f7954f74ddc2a1df3652a8ca79bf1321",
+      "seconds": 0.99
+    },
+    {
+      "file": "os_cislo_03.wav",
+      "bytes": 125804,
+      "sha256": "a6ed7887f6161c167c38ad23c9367ce13769140326e871e36b626a77ff6b04ea",
+      "seconds": 1.31
+    },
+    {
+      "file": "os_cislo_04.wav",
+      "bytes": 176684,
+      "sha256": "25d5ba97911ee91a08d7f8aee3374ae356709dca14d50eca4165d8ef014055ef",
+      "seconds": 1.84
+    },
+    {
+      "file": "os_cislo_05.wav",
+      "bytes": 161324,
+      "sha256": "d3fdfe770f9d89a1e4de725d4c727764786e12fa1ae846f43e9858ec0959ca3d",
+      "seconds": 1.68
+    },
+    {
+      "file": "os_cislo_06.wav",
+      "bytes": 154604,
+      "sha256": "65a364641fd73ea68a074ac196af5072b114410408343a03308adcec6a27e7df",
+      "seconds": 1.61
+    },
+    {
+      "file": "os_cislo_07.wav",
+      "bytes": 133484,
+      "sha256": "d2f14561c62c235e6988e5bbbef229fe0f9b1407d8825818b0d93ef76182d794",
+      "seconds": 1.39
+    },
+    {
+      "file": "os_cislo_08.wav",
+      "bytes": 122924,
+      "sha256": "c787266e04a506e5fa3708ec941ca170edf46718e4b86e4ad77c31ef96586077",
+      "seconds": 1.28
+    },
+    {
+      "file": "os_cislo_09.wav",
+      "bytes": 115244,
+      "sha256": "415743bddd3de33f93a5d194cef05830fc426192c3d6ea01dcd697772af5d252",
+      "seconds": 1.2
+    },
+    {
+      "file": "os_cislo_10.wav",
+      "bytes": 122924,
+      "sha256": "20016fb8b9d9c87e5f5a8bfca60f3b3c27ee86c8e673ceb7bb5d7a856aa16b36",
+      "seconds": 1.28
+    },
+    {
+      "file": "os_cislo_100.wav",
+      "bytes": 130604,
+      "sha256": "e70022684afd05472189a7229f54d75cfbb9182ffec8867c51b9a7b64d051fa8",
+      "seconds": 1.36
+    },
+    {
+      "file": "os_cislo_11.wav",
+      "bytes": 162220,
+      "sha256": "6cb8802f4294faf0fdc370c4fe883c4e6eab70f1f384c4ad4b329e6f5ccaa113",
+      "seconds": 1.6893333333333334
+    },
+    {
+      "file": "os_cislo_12.wav",
+      "bytes": 185324,
+      "sha256": "1d559387a162d9115799b2dc947256c5ad3f8983cf589c4fcf00608913332b0a",
+      "seconds": 1.93
+    },
+    {
+      "file": "os_cislo_13.wav",
+      "bytes": 182700,
+      "sha256": "0ff234d38934ba862a1c93d5fed4009fef418b910f8ac665e11c2dc4a7974d5e",
+      "seconds": 1.9026666666666667
+    },
+    {
+      "file": "os_cislo_14.wav",
+      "bytes": 160236,
+      "sha256": "0ae0886d963b0e973f49b9f4174cbaa8fa8fd834a5997eeacac8193a2608c45a",
+      "seconds": 1.6686666666666667
+    },
+    {
+      "file": "os_cislo_15.wav",
+      "bytes": 159404,
+      "sha256": "683eb4a056df00059d935a90a6755faef78caab29de2164079cb4a8127c1f7b1",
+      "seconds": 1.66
+    },
+    {
+      "file": "os_cislo_16.wav",
+      "bytes": 163244,
+      "sha256": "d25c9fd8b8ee0d6b2afa2168e347929566a188659153df384643675579ae7910",
+      "seconds": 1.7
+    },
+    {
+      "file": "os_cislo_17.wav",
+      "bytes": 201644,
+      "sha256": "2351aa0778409242591a2e7a934616f0d20aa641d11349955b68c892337dcdb8",
+      "seconds": 2.1
+    },
+    {
+      "file": "os_cislo_18.wav",
+      "bytes": 153708,
+      "sha256": "52bf5d0728bb07de84d4b19fd3ef05d8053c265f632351aa35ad4a5618ec18bd",
+      "seconds": 1.6006666666666667
+    },
+    {
+      "file": "os_cislo_19.wav",
+      "bytes": 173996,
+      "sha256": "65feb87a596dcbf6c9cb33e76f02b521adbcedbb898c513fd69b6b6f31230c14",
+      "seconds": 1.812
+    },
+    {
+      "file": "os_cislo_20.wav",
+      "bytes": 120044,
+      "sha256": "c397532240914b6ca22f98fac1ea550f84d6bf5a273428d15aa8bd9c37318419",
+      "seconds": 1.25
+    },
+    {
+      "file": "os_cislo_200.wav",
+      "bytes": 171884,
+      "sha256": "ef9a6ced23118fa1ddbc367141144d79e39c568b342421ee7bb3d87578094404",
+      "seconds": 1.79
+    },
+    {
+      "file": "os_cislo_30.wav",
+      "bytes": 141164,
+      "sha256": "b82bb7f9daecc17219d963fd68004c75597bb13dc3e0f42f6460595dc8dcc786",
+      "seconds": 1.47
+    },
+    {
+      "file": "os_cislo_300.wav",
+      "bytes": 143084,
+      "sha256": "162b36b0e96cb6e1d0a189e1ac2e77d0139652b3d01f1a22d4d10a72837823ab",
+      "seconds": 1.49
+    },
+    {
+      "file": "os_cislo_40.wav",
+      "bytes": 156524,
+      "sha256": "ae2834cbfc2e340819b4dc9f22b78a637903f226a249d8c60a84ab84fd89fe78",
+      "seconds": 1.63
+    },
+    {
+      "file": "os_cislo_400.wav",
+      "bytes": 144044,
+      "sha256": "b509407d9b7d915cba744418aafe82a2bcf133b0c65f8c44e00eb4f7b21b61ac",
+      "seconds": 1.5
+    },
+    {
+      "file": "os_cislo_50.wav",
+      "bytes": 118124,
+      "sha256": "7d53e05ce8ae7efec7c06bfe01c71737f442516d672f7367280e71dc48522e82",
+      "seconds": 1.23
+    },
+    {
+      "file": "os_cislo_500.wav",
+      "bytes": 121964,
+      "sha256": "dd64ded5c1cf3bdc4eb43ae69102b16569f1c61c18a118e0bd55b9ee219165f3",
+      "seconds": 1.27
+    },
+    {
+      "file": "os_cislo_60.wav",
+      "bytes": 143084,
+      "sha256": "5b4b9ad9cb1e8ee6152fbd5ecc7c98a797d88538e916c74087b47d3e3c3c5413",
+      "seconds": 1.49
+    },
+    {
+      "file": "os_cislo_600.wav",
+      "bytes": 132524,
+      "sha256": "f6f0d9a9681e80c0ce3dcbed0b1a852c1f592656df7908d31a8e579dfb0b5c91",
+      "seconds": 1.38
+    },
+    {
+      "file": "os_cislo_70.wav",
+      "bytes": 159404,
+      "sha256": "c230efd666fa33d8e64ce7708fc572ccdbd525b511a426114427d3590a231a1f",
+      "seconds": 1.66
+    },
+    {
+      "file": "os_cislo_700.wav",
+      "bytes": 141164,
+      "sha256": "a7ca2112b9cb0efd99a297290a5e288cd7e1f363a9c6e8fe2fae69bb6b5edcd8",
+      "seconds": 1.47
+    },
+    {
+      "file": "os_cislo_80.wav",
+      "bytes": 179564,
+      "sha256": "5e0b9ff9251a313d958d05effe7762c4f2b0b3b1512875b77202af6b69359612",
+      "seconds": 1.87
+    },
+    {
+      "file": "os_cislo_800.wav",
+      "bytes": 122924,
+      "sha256": "a53e30112ade8ead4ca291db0cddfcab53946d3bb0262271a603b66043c0ab22",
+      "seconds": 1.28
+    },
+    {
+      "file": "os_cislo_90.wav",
+      "bytes": 181484,
+      "sha256": "8df944f84b040f50d6ceb8d36b6c37a6979e1793f20937ad76fd340ea100af9c",
+      "seconds": 1.89
+    },
+    {
+      "file": "os_cislo_900.wav",
+      "bytes": 171884,
+      "sha256": "e73dc095dfcb317b854026d058366380bb428d18a3b8a49927c42f12ad7666ef",
+      "seconds": 1.79
+    },
+    {
+      "file": "os_jidelni_vuz.wav",
+      "bytes": 1145324,
+      "sha256": "a195a022ad4744caaf98da8d595df5ba9051b85a7164ebaceadd095e5cd136d3",
+      "seconds": 11.93
+    },
+    {
+      "file": "os_kat_ec.wav",
+      "bytes": 135404,
+      "sha256": "a5fdaa7ebd865aee366a8ee2558881551051291de194e0396db4edbb32013af9",
+      "seconds": 1.41
+    },
+    {
+      "file": "os_kat_eic.wav",
+      "bytes": 203564,
+      "sha256": "54fa54997dd3b35c6f673cc40cdf2d0762686ce5ecdf07704646baff74eee71a",
+      "seconds": 2.12
+    },
+    {
+      "file": "os_kat_eip.wav",
+      "bytes": 315692,
+      "sha256": "9447834a4bfbac38a27e82a4fcaa6b0a00ddf9263276d77db19bdd2eb680c4e1",
+      "seconds": 3.288
+    },
+    {
+      "file": "os_kat_ic.wav",
+      "bytes": 165164,
+      "sha256": "311c5fd202c20a37a8c9a8df8908ae64d879e941ba2d4f08c8a5d80d52973fa2",
+      "seconds": 1.72
+    },
+    {
+      "file": "os_kat_r.wav",
+      "bytes": 225644,
+      "sha256": "ff2cbc2a31c9d59ef0fab55aab34c5b6fc58feb79456b40d09725e6f0df6b8b8",
+      "seconds": 2.35
+    },
+    {
+      "file": "os_kat_tlk.wav",
+      "bytes": 209324,
+      "sha256": "38648402502ddc2cea100f9d844268d900b8cdb35f46e0a92d6a02e7146555a7",
+      "seconds": 2.18
+    },
+    {
+      "file": "os_konecna_podekovani.wav",
+      "bytes": 1048364,
+      "sha256": "1a0a2f8da58dc29e9fadea1668471ec41244da405e2b79cdbd21f2f25d8a9928",
+      "seconds": 10.92
+    },
+    {
+      "file": "os_konecna_prijezd.wav",
+      "bytes": 534764,
+      "sha256": "a2fd2ee54489eae041b49d034618a15fa9af60df505ed14d4f14b6a3581ee82f",
+      "seconds": 5.57
+    },
+    {
+      "file": "os_omluva_zpozdeni.wav",
+      "bytes": 793004,
+      "sha256": "e2a9e28cfda38486e78d77441dc6a29ff8ab25fa9b631a20e2c5991581fb2fbe",
+      "seconds": 8.26
+    },
+    {
+      "file": "os_pristi_zastavka.wav",
+      "bytes": 183404,
+      "sha256": "8ecfaa589f3e3f49fac3e258f26bd6a9567f2bfc7b3f3603f768ff12be0d6437",
+      "seconds": 1.91
+    },
+    {
+      "file": "os_uvitani_nove_nastoupeni.wav",
+      "bytes": 797804,
+      "sha256": "2988067f02d24dd9f5ecc8fce3a41f66872d2977ecdea73094ff2ae6d62cee7b",
+      "seconds": 8.31
+    },
+    {
+      "file": "os_uvitani_obecne.wav",
+      "bytes": 403244,
+      "sha256": "c667a29beb59bc2ddbd5d058d42b737d3438091f224ca6c216eed89ce6080b5d",
+      "seconds": 4.2
+    },
+    {
+      "file": "os_uvitani_trasa.wav",
+      "bytes": 297644,
+      "sha256": "6c033243c77fd5cd15b133682670cd9dc7723d1bac158dc0e08ed21efa129867",
+      "seconds": 3.1
+    },
+    {
+      "file": "os_uvitani_zacatek.wav",
+      "bytes": 760364,
+      "sha256": "11f161386c32fd77d85d7de8e5e50925c113169ab0b75e7f72faf3673b306c81",
+      "seconds": 7.92
+    },
+    {
+      "file": "os_uvitani_zaver.wav",
+      "bytes": 337004,
+      "sha256": "8e232376d1a6775fd4c6691a89bc3cb0fc3b00df82cbd303eb047845c7cefd2a",
+      "seconds": 3.51
     }
   ],
   "optionalMissing": []

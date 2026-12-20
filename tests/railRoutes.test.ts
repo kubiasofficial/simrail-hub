@@ -3,6 +3,9 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import {RailGraph} from '../src/services/RailGraph';
 import {TrainRouteService} from '../src/services/TrainRouteService';
+import {minimapFrame} from '../src/main/MinimapFeed';
+import {locateRouteProgress} from '../src/services/pcRouteProgress';
+import type {Train} from '../src/types/trains';
 import {trainCategory} from '../src/services/trainCategory';
 import type {RailNetwork,RailCoord} from '../src/types/route';
 import {tmp} from './helpers';
@@ -64,4 +67,40 @@ it('routes from the verified line 7 endpoint through Lublin onto line 68',async(
  expect(unknown.missingSections).toBe(1);
  expect(unknown.matchedPoints).toBe(3);
  expect(unknown.sections.every(section=>section.fromIndex>0)).toBe(true);
+});
+
+
+it('6162 on CZ1 draws its rail before Baby without live station coordinates',async()=>{
+ const own:Train={id:'fixture',number:'6162',runId:'fixture-6162',serverCode:'cz1',type:'bot',name:null,
+  lat:51.49139404296875,lon:19.697799682617188,speedKmh:110,timetableIndex:5,
+  startStation:null,endStation:null,distanceToSignalM:null,inBorderArea:null};
+ const points=[
+  {name:'Wrocław Główny',pointId:'99999',line:0,km:0},
+  {name:'Opole Główne',pointId:'99998',line:0,km:0},
+  {name:'Rozprza',pointId:'3617',line:1,km:156.555},
+  {name:'Piotrków Trybunalski Towarowy',pointId:'3221',line:1,km:145},
+  {name:'Piotrków Trybunalski',pointId:'3223',line:1,km:144.242},
+  {name:'Baby',pointId:'60',line:1,km:129.944},
+  {name:'Rokiciny',pointId:'3594',line:1,km:114.176},
+ ].map((point,index)=>({...point,index,isStop:false,stopType:'NoStop'}));
+ const stations=[{name:'Baby',lat:51.538282,lon:19.717187},{name:'Rokiciny',lat:51.669084,lon:19.78098}];
+ const tracking={getDetail:async(_code:string,number:string)=>({ok:true,data:{
+  train:{...own,number,runId:number==='6162'?own.runId:number},
+  timetable:{points:points.map(p=>number==='wrong'&&p.index===4?{...p,km:144.5}:p)},stations,notes:[],
+ }})};
+ const service=new TrainRouteService(tracking as never,resolve('public/data/rail-network.json'));
+ const route=await service.get('cz1',own.number);
+ expect(route.sections.map(({fromIndex,toIndex})=>[fromIndex,toIndex])).toEqual([[2,4],[4,5],[5,6]]);
+ expect(locateRouteProgress(route,own)?.section).toBe(1);
+ const atStation={...own,lat:51.4106,lon:19.6848,timetableIndex:4};
+ const stationFrame=minimapFrame(atStation,[atStation],[],route,[],Date.now(),0);
+ expect(stationFrame.stations).toEqual(expect.arrayContaining([
+  expect.objectContaining({text:'Piotrków Trybunalski',next:false}),
+ ]));
+ expect(stationFrame.stations.some(p=>p.text.includes('Towarowy'))).toBe(false);
+ const hud=minimapFrame(own,[own],[],route,[],Date.now(),0);
+ expect(hud.passed).toMatch(/^M.*L/);
+ expect(hud.ahead).toMatch(/^M.*L/);
+ const wrong=await service.get('cz1','wrong');
+ expect(wrong.stops.map(s=>s.name)).not.toContain('Piotrków Trybunalski');
 });
