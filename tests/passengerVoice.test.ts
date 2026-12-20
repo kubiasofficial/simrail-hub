@@ -67,6 +67,40 @@ describe('Czech onboard recordings',()=>{
    }
   }
  });
+ it('welcomes after a mid-route takeover only on the first served PH and uses the remaining route',async()=>{
+  const {voice,sample}=fixture();
+  expect(voice.update({...sample(0,0,10),drive:null})).toBeNull();
+  expect(voice.update(sample(1,70,12000))).toBeNull();
+  expect(voice.update(sample(1,0,900))).toBeNull();
+  expect(voice.update(sample(1,20,800))).toBeNull();
+  expect(voice.update(sample(1,0,10))).toBeNull();
+  expect(voice.update(sample(1,10,90))).toBeNull();
+  const s=sample(2,25,13000);
+  const a=voice.update(s)!;
+  expect(a.stationEvent).toBe(s.events[0]);
+  expect(a.clips).toEqual(['os_uvitani_zacatek','os_kat_ic','os_cislo_50','os_cislo_02','os_cislo_100','os_cislo_03',
+   'os_uvitani_trasa','klementowice','sadurki','os_uvitani_zaver','os_pristi_zastavka','klementowice']);
+  const wav=await new LocalRecordings('assets/recordings').render({personal:a.clips,kind:'arrived',station:null,trainNumber:null,isFreight:false},false);
+  expect(decodeWav(wav!).length).toBeGreaterThan(48000);
+  expect(voice.update(s)).toBeNull();
+  voice.resetObservation();
+  voice.update(sample(2,0,20,3600000));
+  expect(voice.update(sample(3,30,15000))?.clips[0]).toBe('os_uvitani_nove_nastoupeni');
+ });
+ it('prefers the full welcome over a simultaneous middle greeting',()=>{
+  const {voice,sample}=fixture();
+  voice.update(sample(2,0,20));
+  expect(voice.update(sample(3,20,14000))?.clips[0]).toBe('os_uvitani_zacatek');
+ });
+ it('never retries a missed first welcome at a later stop',()=>{
+  const {voice,sample}=fixture();
+  voice.update(sample(1,0,10));
+  const short=sample(2,20,2200);
+  expect(voice.update(short)).toBeNull();
+  expect(short.events[0].kind).toBe('next-station');
+  voice.update(sample(2,0,10,3600000));
+  expect(voice.update(sample(3,20,14000))?.clips[0]).toBe('os_uvitani_nove_nastoupeni');
+ });
  it('waits for two independent delayed observations 120 seconds apart and never repeats',()=>{
   const {voice,sample}=fixture();
   const step=(index:number,sec:number)=>{

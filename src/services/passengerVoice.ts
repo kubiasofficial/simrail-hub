@@ -104,13 +104,18 @@ export class PassengerVoice {
    this.standing=null;
    const remaining=ph.filter(p=>p.index>departure.index);
    const next=remaining[0],name=next&&clip(next);
+   // Only the first confirmed PH departure of this drive can introduce the train.
+   // If the next stop is too close, leave the regular station announcement alone.
+   const welcomeKey=d.id+':personal:welcome';
+   const firstDeparture=!this.played.has(welcomeKey);
    if(open&&name&&event?.key==='next:'+next.index){
     const tail=['os_pristi_zastavka',name];
-    if(departure===first&&duration>=1800)return offer('welcome',[...welcome(t,first,remaining),...tail],event);
+    if(firstDeparture&&duration>=1800)return offer('welcome',[...welcome(t,departure,remaining),...tail],event);
     const middle=elapsed(first.departure,departure.departure)/duration;
     if(duration>=3600&&middle>=.4&&middle<=.65&&elapsed(departure.arrival,departure.departure)>=120)
      return offer('middle',['os_uvitani_nove_nastoupeni',...tail],event);
    }
+   this.played.add(welcomeKey);
   }
   if(!open||at<this.stationUntil||at<this.quietUntil)return null;
   if(measured&&this.since!==null&&at-this.since>=120000&&!this.played.has(d.id+':personal:delay'))

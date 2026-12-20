@@ -1,10 +1,10 @@
 export const CURRENT_RELEASE={
- version:'2.0.7',date:'20. 12. 2026',banner:'./assets/releases/2.0.7.png',
- title:'Česká palubní hlášení a minimapa',subtitle:'Nové nahrávky pro cestující a lepší orientace na trati.',
- url:'https://github.com/kubiasofficial/simrail-hub/releases/tag/v2.0.7',
+ version:'2.0.8',date:'20. 12. 2026',banner:'./assets/releases/2.0.8.png',
+ title:'Uvítání po převzetí vlaku',subtitle:'Převzal jsi vlak během cesty? I tvoji cestující teď uslyší uvítání.',
+ url:'https://github.com/kubiasofficial/simrail-hub/releases/tag/v2.0.8',
  features:[
-  {id:'preview',tag:'NOVINKA',title:'Hlášení za jízdy',text:'Uvítání, omluva při potvrzeném zpoždění a rozloučení před konečnou. Čísla vlaků se skládají z nahrávek přímo v počítači.'},
-  {id:'overlay',title:'Minimapa nad hrou',text:'Doplněné koleje u Piotrkówa a názvy blízkých projížděných stanic.'}
+  {id:'preview',tag:'NOVINKA',title:'Po první obsloužené zastávce',text:'Hub počká na potvrzený pobyt a odjezd. V uvítání zazní jen zastávky, které máš ještě před sebou.'},
+  {id:'overlay',title:'Přednost má příští zastávka',text:'Když je další zastávka příliš blízko, Hub uvítání přeskočí a ponechá běžné hlášení.'}
  ],
  soundNote:'Hlasitost upravíš v Nastavení → Hlášení.'
 } as const;
