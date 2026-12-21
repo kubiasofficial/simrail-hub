@@ -3,7 +3,6 @@ import {UserRound,ChevronDown,ShieldCheck,LogOut,X} from 'lucide-react';
 import {useSteamAccount} from '@/stores/steamAccount';
 import {useNavigation} from '@/stores/navigation';
 import {AppDialog} from './AppDialog';
-import '../styles/steamAccount.css';
 export function SteamProfileButton(){
  const {available,data,error,accept}=useSteamAccount(),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),navigate=useNavigation(s=>s.setPage);
  if(!available||!data?.enabled)return null;

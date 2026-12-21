@@ -19,6 +19,7 @@
     "dist:dir": "npm run build && electron-builder --dir",
     "test:watch": "vitest",
     "prebuild:renderer": "node scripts/prepare-assets.mjs",
+    "test:ui": "node node_modules/electron/install.js && node scripts/test-ui.mjs",
     "verify:ui": "node scripts/verify-ui.mjs",
     "predist": "node node_modules/electron/install.js",
     "dist:test": "npm run build && electron-builder --config build/test.config.cjs --win portable --x64 --publish never"

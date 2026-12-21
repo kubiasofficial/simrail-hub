@@ -8,7 +8,6 @@ import {AppDialog} from '@/components/AppDialog';
 import {MusicRadioMini} from '@/components/MusicRadioMini';
 import {trainCategory} from '@/services/trainCategory';
 import {fmtSod} from '@/services/onboard';
-import '../styles/instrumentDisplay.css';
 import {SteamDrivingNotice} from '@/components/SteamDrivingNotice';
 import {TrainTelemetry} from '@/components/TrainTelemetry';
 

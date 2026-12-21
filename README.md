@@ -1,4 +1,4 @@
-# SimRail Hub 0.8.7 BETA
+# SimRail Hub
 
 Český komunitní launcher pro SimRail na Windows 10/11. Electron, React, TypeScript, Leaflet, SQLite a Piper. Neoficiální aplikace.
 
@@ -6,7 +6,9 @@
 
 [GitHub](https://github.com/kubiasofficial/simrail-hub) · [Vydání](https://github.com/kubiasofficial/simrail-hub/releases)
 
-## Novinky 0.8.7
+Aktuální verzi a seznam změn najdeš na [GitHub Releases](https://github.com/kubiasofficial/simrail-hub/releases/latest). Po instalaci se novinky zobrazují také přímo v aplikaci.
+
+## Historie verze 0.8.7
 
 [Úplný přehled změn](docs/RELEASE-0.8.7.md): nový palubní displej s rámečkem, tmavý/světlý motiv, zatahovací menu, ovládání hlášení a gongu po ruce a samostatná okna mapy i rádia. Rádio má jeden společný přehrávač; zavření jeho ovládacího okna zvuk nepřeruší.
 
@@ -83,8 +85,12 @@ npm ci
 npm run dev
 npm run typecheck
 npm test
+npm run build
+npm run test:ui
 npm run dist
 ```
+
+`npm run test:ui` spustí sestavenou aplikaci ve skrytém okně s dočasným profilem a ukázkovými daty. Ověří navigaci, seznam serverů a mapu.
 
 `build:main` také sbalí preload pro sandbox Electronu. `prebuild:renderer` připraví místní Leaflet pro mobil. Sestavení používá Electron v `node_modules/electron/dist`.
 

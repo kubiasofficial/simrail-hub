@@ -1,6 +1,12 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+// Pořadí globálních stylů určuje přednost pravidel se stejnou specificitou.
 import '@/styles/index.css';
+import '@/styles/mapDisplay.css';
+import '@/styles/launcherV2.css';
+import '@/styles/sharedMapMarkers.css';
+import '@/styles/instrumentDisplay.css';
+import '@/styles/steamAccount.css';
 import { App } from './App';
 import type { SimRailHubApi } from '@/types/ipc';
 

@@ -4,7 +4,6 @@ import {useState} from 'react';
 import {ShieldCheck,LogIn,LogOut,Trophy} from 'lucide-react';
 import type {SteamAccountStatus,SteamRanking,RankingPeriod} from '@/types/steamAccount';
 import type {Res} from '@/types/ipc';
-import '../styles/steamAccount.css';
 const time=(seconds:number)=>Math.floor(seconds/3600)+' h '+Math.floor(seconds%3600/60)+' min';
 function unwrap<T>(r:Res<T>):T{if(!r.ok)throw Error(r.error);return r.data;}
 export function SteamAccountPanel(){

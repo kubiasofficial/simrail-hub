@@ -1,8 +1,4 @@
-import '../styles/mapDisplay.css';
-import '../styles/launcherV2.css';
-import '../styles/sharedMapMarkers.css';
 import {DetachedRadioPage} from '@/pages/DetachedRadioPage';
-import '../styles/instrumentDisplay.css';
 import {mountSteamAccount} from '@/stores/steamAccount';
 import {SteamWelcome} from '@/components/SteamProfileButton';
 import {DrivingHost} from '@/components/DrivingControls';
