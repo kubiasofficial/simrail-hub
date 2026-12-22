@@ -1,3 +1,4 @@
+import {winter} from '../services/winter';
 import {validRadioCommand,radioSnapshot,EMPTY_RADIO_STATE,type RadioRemoteState} from '../types/radioRemote';
 import {GameNoticeWindow} from './GameNoticeWindow';
 import {MinimapWindow} from './MinimapWindow';
@@ -88,9 +89,6 @@ function openDetachedPanel(kind:'map'|'radio',server:string|null,train:string|nu
 
 function createWindow(): void {
   const sz = /^--size=(\d+)x(\d+)$/.exec(process.argv.find((a) => a.startsWith('--size=')) ?? '');
-  const windowIcon = process.platform === 'win32' || runtimeIdentity.channel === 'test'
-    ? 'icon-christmas.png'
-    : 'icon.png';
   mainWindow = new BrowserWindow({
     width: sz ? Number(sz[1]) : 1280,
     height: sz ? Number(sz[2]) : 800,
@@ -100,7 +98,7 @@ function createWindow(): void {
     backgroundColor: '#0b1220',
     show: false,
     title: runtimeIdentity.name,
-    icon: join(__dirname, '../../build', windowIcon),
+    icon: join(__dirname, '../../build', 'icon.png'),
     webPreferences: WEB_PREFS
   });
   secureWindow(mainWindow);
@@ -206,15 +204,25 @@ if (!app.requestSingleInstanceLock()) {
     process.on('unhandledRejection', (e) => ctx.log.error('main', 'neošetřené odmítnutí', e));
     ctx.log.info('main', `SimRail Hub ${app.getVersion()} spuštěn`);
     registerGameIpc(() => mainWindow, ctx.settings, trustedFrame);
+    let festive=false;
+    const syncIcon=async()=>{
+      const next=(await ctx.settings.get()).winter.enabled && !!winter(Date.now());
+      if(next===festive || !mainWindow || mainWindow.isDestroyed())return;
+      mainWindow.setIcon(join(__dirname,'../../build',next?'icon-christmas.png':'icon.png'));
+      festive=next;
+    };
     const routes=registerCallIpc(ctx, openDashboardWindow, trustedFrame,()=>{
       if(dashboardWindow&&!dashboardWindow.isDestroyed()){
         const q=new URLSearchParams(dashboardWindow.webContents.getURL().split('?')[1]??'');
         const code=q.get('server');openDashboardWindow(code==='demo'?null:code,null,false);
       }
-    });
+    },syncIcon);
     if(['test','stable'].includes(runtimeIdentity.channel)&&process.platform==='win32')minimapFeed=new MinimapFeed(ctx.tracking,routes,(frame,message)=>minimapWindow.render(frame,message));
     registerServerIpc(() => mainWindow, ctx.fetchFn, trustedFrame);
     createWindow();
+    void syncIcon();
+    const timer=setInterval(syncIcon,60000);
+    mainWindow?.on('closed',()=>clearInterval(timer));
   }).catch(()=>{dialog.showErrorBox('SimRail Hub nelze spustit','Místní data se nepodařilo otevřít. Původní soubory zůstaly zachované. Zálohujte složku aplikace v AppData a kontaktujte podporu.');app.quit();});
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 }

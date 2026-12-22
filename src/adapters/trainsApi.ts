@@ -58,7 +58,7 @@ export function parseStations(json: unknown): StationCoord[] {
     if (name && validCoord(lat, lon) && lon !== null) {
       const raw = pick(r, 'DispatchedBy', 'dispatchedBy');
       const dispatchers = Array.isArray(raw) ? raw.filter(isRec).map(d => ({ steamId: str(pick(d, 'SteamId')) ?? '' })).filter(d => /^\d{17}$/.test(d.steamId)) : [];
-      out.push({ name, pointId:str(pick(r,'PointId','pointId')),line:num(pick(r,'Line','line')),prefix: str(pick(r, 'Prefix')), lat, lon, imageUrl: str(pick(r, 'MainImageURL')), dispatchStatus:Array.isArray(raw)?raw.length?'occupied':'free':'unknown', dispatchers });
+      out.push({ name, pointId:str(pick(r,'PointId','pointId')),line:num(pick(r,'Line','line')),prefix: str(pick(r, 'Prefix')), lat, lon, imageUrl: str(pick(r, 'MainImageURL')), dispatchStatus:Array.isArray(raw)?raw.length?'occupied':'free':'unknown',dispatcherCount:Array.isArray(raw)?raw.length:null, dispatchers });
     }
   }
   return out;
@@ -92,7 +92,8 @@ export function parseTimetables(json: unknown): Timetable[] {
         track: label(pick(p, 'track', 'Track'))
       });
     });
-    out.push({ vehicleType:str(pick(r,'locoType','LocoType'))??'', category:str(pick(raw.find(isRec)??{},'trainType','TrainType'))??'', continuesAs:str(pick(r,'continuesAs'))??'', runId: str(pick(r, 'runId', 'RunId')), trainNumber: number, startStation: str(pick(r, 'startStation', 'StartStation')), endStation: str(pick(r, 'endStation', 'EndStation')), points });
+    const length=num(pick(r,'trainLength','TrainLength')),weight=num(pick(r,'trainWeight','TrainWeight'));
+    out.push({ lengthM:length&&length>0?length:null,weightT:weight&&weight>0?weight:null,vehicleType:str(pick(r,'locoType','LocoType'))??'', category:str(pick(raw.find(isRec)??{},'trainType','TrainType'))??'', continuesAs:str(pick(r,'continuesAs'))??'', runId: str(pick(r, 'runId', 'RunId')), trainNumber: number, startStation: str(pick(r, 'startStation', 'StartStation')), endStation: str(pick(r, 'endStation', 'EndStation')), points });
   }
   return out;
 }

@@ -12,6 +12,11 @@ interface NavState {
   guideCode:string|null;
   dispatchContext:{station:StationCoord;server:string}|null;
   mapReturn:MapReturnView|null;
+  mapServer:string|null;
+  setMapServer:(server:string)=>void;
+  mapFocus:string|null;
+  clearMapFocus:()=>void;
+  openMap:(server:string,train?:string)=>void;
   openStation:(station:StationCoord,view:MapReturnView)=>void;
   backFromDispatch:()=>void;
   openGuide:(code:string)=>void;
@@ -29,6 +34,11 @@ export const useNavigation = create<NavState>((set) => ({
   guideCode:null,
   dispatchContext:null,
   mapReturn:null,
+  mapServer:null,
+  setMapServer:mapServer=>set({mapServer}),
+  mapFocus:null,
+  clearMapFocus:()=>set({mapFocus:null}),
+  openMap:(mapServer,train)=>set({page:"map",mapServer,mapFocus:train??null,guideCode:null,dispatchContext:null,mapReturn:null}),
   openStation:(station,view)=>set({page:'dispatch',guideCode:null,dispatchContext:{station,server:view.server},mapReturn:view}),
   backFromDispatch:()=>set({page:'map',dispatchContext:null}),
   openGuide:guideCode=>set({page:'categories',guideCode}),

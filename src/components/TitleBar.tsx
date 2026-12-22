@@ -3,6 +3,8 @@ import {LanguageMenu} from '@/components/LanguageMenu';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Minus, Square, Copy, X, ChevronDown, Settings } from 'lucide-react';
 
+import {useWinter} from './WinterHome';
+
 const primaryPages:{id:PageId;label:string}[]=[
   {id:'home',label:'Domů'},{id:'servers',label:'Servery'},{id:'map',label:'Mapa'},{id:'dashboard',label:'Palubní PC'},{id:'dispatch',label:'Výpravní pult'}
 ];
@@ -12,6 +14,7 @@ const morePages:{id:PageId;label:string}[]=[
 ];
 
 export function TitleBar() {
+  const winter=useWinter();
   const page=useNavigation(s=>s.page),navigate=useNavigation(s=>s.setPage);
   const more=useRef<HTMLDivElement>(null);
   const moreButton=useRef<HTMLButtonElement>(null);
@@ -57,7 +60,7 @@ export function TitleBar() {
   return (
     <header className="v2-titlebar drag">
       <div className="v2-brand">
-        <span>SimRail Hub</span>
+        <span>SimRail Hub</span>{winter&&<span className="winter-star" aria-hidden="true">❄</span>}
         {testChannel&&<small title={'Verze '+version}>TEST</small>}
         {fixtures&&<small>Ukázková data</small>}
       </div>

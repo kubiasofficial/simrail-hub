@@ -42,6 +42,7 @@ export interface TimetablePoint {
 }
 
 export interface Timetable {
+  lengthM?:number|null; weightT?:number|null;
   vehicleType?:string; category?:string; continuesAs?:string;
   runId: string | null;
   trainNumber: string;
@@ -50,7 +51,7 @@ export interface Timetable {
   points: TimetablePoint[];
 }
 
-export interface StationCoord { /** Only a verified timetable point identity, never the API document id. */ pointId?:string|null; line?:number|null; dispatchStatus?: 'occupied'|'free'|'unknown'; name: string; prefix: string | null; lat: number; lon: number; imageUrl?: string | null; dispatchers?: { steamId: string; avatarUrl?: string | null }[] }
+export interface StationCoord { /** Only a verified timetable point identity, never the API document id. */ pointId?:string|null; line?:number|null; dispatchStatus?: 'occupied'|'free'|'unknown'; dispatcherCount?:number|null; name: string; prefix: string | null; lat: number; lon: number; imageUrl?: string | null; dispatchers?: { steamId: string; avatarUrl?: string | null }[] }
 
 export interface TrainsPayload {
   serverCode: string;

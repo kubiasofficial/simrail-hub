@@ -1,10 +1,11 @@
 export const CURRENT_RELEASE={
- version:'2.0.9',date:'20. 12. 2026',banner:'./assets/releases/2.0.9.png',
- title:'Oprava automatického uvítání',subtitle:'Hub už nezmešká uvítání, když potvrzení odjezdu a hlášení příští zastávky dorazí v různých okamžicích.',
- url:'https://github.com/kubiasofficial/simrail-hub/releases/tag/v2.0.9',
+ version:'2.1.0',date:'22. 12. 2026',banner:'./assets/releases/2.1.0.png',
+ title:'Vánoce na kolejích',subtitle:'Sváteční atmosféra s ověřenou mapou.',
+ url:'https://github.com/kubiasofficial/simrail-hub/releases/tag/v2.1.0',
  features:[
-  {id:'preview',tag:'OPRAVA',title:'Uvítání po potvrzeném odjezdu',text:'Po první obsloužené zastávce může uvítání zaznít i samostatně, bez opakování názvu příští zastávky.'},
-  {id:'overlay',title:'Přednost má příští zastávka',text:'Když je další zastávka příliš blízko, běžné hlášení má přednost.'}
+  {id:'preview',tag:'NOVÉ',title:'Spawn list a mapa',text:'Plánované starty s odpočtem, náhledy vozidel a obsazenost serveru.'},
+  {id:'display',tag:'NOVÉ',title:'Vánoční domov',text:'Sněžení, tři sváteční vlaky a zimní motiv od 1. prosince do 6. ledna, nastavitelný v Obecné.'},
+  {id:'overlay',title:'Ochrana hlášení',text:'Prohlížení jiných vlaků ani změna serveru mapy nepřepne sledovaný vlak.'}
  ],
- soundNote:'Hlasitost upravíš v Nastavení → Hlášení.'
+ soundNote:'Sváteční hlášení pro 24. a 31. prosince můžeš vypnout zvlášť v Nastavení → Hlášení a zvuk.'
 } as const;

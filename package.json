@@ -1,7 +1,7 @@
 {
   "name": "simrail-hub",
   "productName": "SimRail Hub",
-  "version": "2.0.9",
+  "version": "2.1.0",
   "description": "Komunitní launcher pro SimRail: The Railway Simulator",
   "author": "SimRail Hub",
   "license": "MIT",
@@ -84,7 +84,7 @@
           ]
         }
       ],
-      "icon": "build/icon-christmas.ico"
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,

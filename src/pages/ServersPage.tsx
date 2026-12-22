@@ -2,7 +2,6 @@ import '../styles/serversV2.css';
 import {serverFlag} from '@/services/serverFlags';
 import { useMemo, useState, useCallback, useEffect, memo } from 'react';
 import { RefreshCw, Search, TriangleAlert, Globe2, Star, ArrowUpRight, SlidersHorizontal } from 'lucide-react';
-import { useSelection } from '@/stores/selection';
 import { useNavigation } from '@/stores/navigation';
 import { useServers } from '@/stores/servers';
 import { useSettings } from '@/stores/settings';
@@ -136,8 +135,7 @@ const ServerTile=memo(function ServerTile({server:s,fresh,favorite,toggleFavorit
  const stats=state==='online'?s.stats:null;
  const language=serverLanguage(s);
  function openMap(){
-   useSelection.getState().set({mode:'live',server:s.code,train:null});
-   useNavigation.getState().setPage('map');
+   useNavigation.getState().openMap(s.code);
  }
  return <article className="v2-server-tile">
    <header>

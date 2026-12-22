@@ -24,7 +24,7 @@ const TABS = [
 ] as const;
 type SettingsTab = typeof TABS[number]['id'];
 const SettingsTabContext=createContext<SettingsTab>('Obecné');
-const SECTION_TABS:Record<string,SettingsTab>={'Hra':'Obecné','Aplikace':'Obecné','Data a servery':'Obecné','Mapa':'Mapa','Hlášení a hlas':'Hlášení','Editor výslovnosti':'Hlášení','Mezipaměť hlášení':'Hlášení','Oznámení':'Nad hrou','Minimapa':'Nad hrou','Diagnostika':'Aktualizace'};
+const SECTION_TABS:Record<string,SettingsTab>={'Zimní výzdoba':'Obecné','Hra':'Obecné','Aplikace':'Obecné','Data a servery':'Obecné','Mapa':'Mapa','Hlášení a hlas':'Hlášení','Editor výslovnosti':'Hlášení','Mezipaměť hlášení':'Hlášení','Oznámení':'Nad hrou','Minimapa':'Nad hrou','Diagnostika':'Aktualizace'};
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const tab=useContext(SettingsTabContext);if(SECTION_TABS[title]!==tab)return null;
   return <section className="panel hub-settings-card"><h3>{title}</h3><div className="hub-settings-card-body">{children}</div></section>;
@@ -152,6 +152,14 @@ export function SettingsPage() {
         <Row label="Motiv"><select className={field} value={s.theme} onChange={(e) => void update({ theme: e.target.value as 'blue' | 'graphite' })}><option value="blue">Tmavě modrý</option><option value="graphite">Antracitový</option></select></Row>
       </Section>
 
+      <Section title="Zimní výzdoba">
+        <Row label="Sváteční motiv" hint="1. 12. – 6. 1.">
+          <input aria-label="Sváteční motiv" type="checkbox" checked={s.winter.enabled} onChange={e=>void update({winter:{enabled:e.target.checked}})}/>
+        </Row>
+        <Row label="Sněžení"><input aria-label="Sněžení" type="checkbox" disabled={!s.winter.enabled} checked={s.winter.snow} onChange={e=>void update({winter:{snow:e.target.checked}})}/></Row>
+        <Row label="Projíždějící vlaky"><input aria-label="Projíždějící vlaky" type="checkbox" disabled={!s.winter.enabled} checked={s.winter.trains} onChange={e=>void update({winter:{trains:e.target.checked}})}/></Row>
+      </Section>
+
       <Section title="Data a servery">
         <Row label="Přispívat do počtu připojených launcherů" hint="Hub jednou za minutu odešle náhodné ID této spuštěné relace. Počet uvidíš na stránce Servery.">
           <input type="checkbox" checked={s.shareLauncherPresence} onChange={e=>void update({shareLauncherPresence:e.target.checked})}/>
@@ -195,6 +203,9 @@ export function SettingsPage() {
 
       {tab==='Hlášení'&&<RecordingPanel/>}
       <Section title="Hlášení a hlas">
+        <Row label="Sváteční hlášení" hint="24. 12. · 31. 12.">
+          <input aria-label="Sváteční hlášení" type="checkbox" checked={s.announcements.seasonal} onChange={e=>void update({announcements:{seasonal:e.target.checked}})}/>
+        </Row>
         <p className="muted">České palubní hlášky zazní automaticky u převzatého osobního vlaku. Používají hlasitost hlášení.</p>
         <Row label="Mezera mezi automatickými hlášeními" hint="Od konce hlášení do začátku dalšího. Omluva zazní nejvýš jednou při potvrzeném zpoždění přes pět minut po dobu alespoň dvou minut."><select className={field} value={s.announcements.gapSeconds} onChange={e=>void update({announcements:{gapSeconds:Number(e.target.value)}})}>{[10,15,20,30,45,60].map(n=><option key={n} value={n}>{n} s</option>)}</select></Row>
         <Row label="Automatická hlášení" hint="Podle jízdního řádu, polohy a rychlosti"><input type="checkbox" checked={s.announcements.auto} onChange={(e) => void update({ announcements: { auto: e.target.checked } })} /></Row>

@@ -1,0 +1,37 @@
+.v2-home[data-winter]::before { filter:blur(1px) }
+.v2-home[data-winter]::after { background:linear-gradient(#10283d80,#091928a6 44%,#081320e8) }
+.v2-home[data-winter] { padding:78px 12px 94px }
+.v2-home[data-winter] .v2-home-content { position:relative; gap:clamp(12px,2.7vh,28px) }
+.v2-home[data-winter] .v2-track-logo { width:clamp(192px,37vh,350px); overflow:visible }
+.v2-home[data-winter] h1 { font-size:clamp(72px,min(14vh,9vw),144px) }
+.v2-home[data-winter] .v2-home-actions { margin-top:0 }
+.winter-greeting { color:#ffdc99; font:italic clamp(18px,3.1vh,32px) Georgia,serif; text-shadow:0 2px 6px black }
+.winter-greeting::before,.winter-greeting::after { content:'✦'; margin:0 1em }
+.winter-star { color:#ffda92;font-size:17px }
+.winter-scene { position:absolute; inset:0; overflow:hidden; pointer-events:none; user-select:none }
+.winter-lights { width:100%;height:clamp(45px,8.5vh,80px) }
+.winter-tree { position:absolute; width:min(18vw,32vh);height:auto; right:1%; bottom:69px }
+.winter-rail { position:absolute; inset:auto 0 0; height:15px; border-top:4px solid #acbfc8; background:repeating-linear-gradient(90deg,#64584e 0 11px,transparent 11px 19px);box-shadow:0 -1px #effaff }
+.winter-train { position:absolute; bottom:13px; left:0; width:890px;height:66px; max-width:none; transform:translateX(calc(50vw - 395px)) }
+.winter-snow { position:absolute;inset:-600px -30px 0; opacity:.65 }
+.winter-scene[data-motion=true] .winter-train { animation-name:winter-cross;animation-timing-function:linear;animation-fill-mode:both }
+.winter-scene[data-motion=true] .winter-snow { animation:winter-fall 21s linear infinite }
+@keyframes winter-cross { from{transform:translateX(-100%)} to{transform:translateX(100vw)} }
+@keyframes winter-fall { 0%{transform:translate(0,0)} 50%{transform:translate(24px,300px)} 100%{transform:translate(0,600px)} }
+.winter-count { position:absolute;left:2.8%;bottom:86px;display:grid;grid-template-columns:repeat(4,1fr);gap:7px; color:#d5e0e6;text-transform:uppercase;font-size:10px;font-weight:600 }
+.winter-count strong { grid-column:1/-1;max-width:210px;justify-self:center;letter-spacing:.18em;color:#ffda92;font-size:12px }
+.winter-count b { display:block;position:relative;min-width:46px;padding:7px 3px;margin-bottom:5px;border:1px solid #526169;border-radius:5px;background:#1b262f;color:white;font:700 26px Consolas,monospace }
+.winter-count b::after { content:'';position:absolute;inset:50% 0 auto;height:1px;background:#080e1677 }
+.winter-fireworks { position:absolute;top:31%;left:14%;animation:winter-burst 6s ease-out infinite }
+.winter-fireworks i {position:absolute;background:#ffdb8d;width:3px;height:7px;border-radius:50%;box-shadow:0 0 9px gold}
+@keyframes winter-burst {0%{opacity:0;transform:scale(.1)}5%{opacity:1}26%,100%{opacity:0;transform:scale(1.7)}}
+[data-window-active=false] .winter-scene * {animation-play-state:paused!important}
+@media(max-height:740px),(max-width:1180px){
+  .v2-home[data-winter] {padding:67px 12px 85px}
+  .v2-home[data-winter] .v2-home-content { gap:13px }
+  .v2-home[data-winter] .v2-home-discord { margin-top:2px }
+  .v2-home[data-winter] .v2-home-status {max-width:52vw;font-size:14px}
+  .winter-count { transform:scale(.76);transform-origin:bottom left;left:1.5% }
+  .winter-tree { width:min(16vw,27vh) }
+  .winter-star {display:none}
+}

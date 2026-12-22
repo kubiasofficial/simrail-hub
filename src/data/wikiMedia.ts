@@ -22,3 +22,16 @@ export function stationMedia(name:string):WikiStation|null {
   return (catalog.stations as Record<string,WikiStation>)[stationKey(name)]??null;
 }
 export const heroMedia=catalog.hero;
+
+/** Timetable locoType describes a family, not a particular unit. Only use bundled representative images. */
+export function timetableVehicleImage(value:string):string|null {
+ const label=value.trim().toUpperCase();
+ const rules:readonly [RegExp,string][]=[
+  [/^(?:EP08|102E)\b/,'ep08'],[/^(?:EU07|EP07|4E)\b/,'eu07'],[/^(?:ET22|201E)\b/,'et22'],
+  [/^(?:ET25|E6ACT[A-Z]*|DRAGON(?:\s*2)?)\b/,'dragon'],[/^(?:EU43|E186|TRAXX)\b/,'traxx'],
+  [/^(?:ED250|PENDOLINO)\b/,'pendolino'],[/^(?:EN57|EN71)\b/,'kibel'],[/^(?:EN76|EN96|ELF)\b/,'elf'],
+  [/^(?:36WED|IMPULS\s*2)\b/,'impuls'],[/^(?:BR285)\b/,'br285'],[/^(?:CD\s*163|\u010cD\s*163|163|71E)\b/,'cd163'],[/^TY2\b/,'ty2'],
+ ];
+ const family=rules.find(([re])=>re.test(label))?.[1],image=family?vehicles[family]?.image:null;
+ return image?.startsWith('./assets/wiki/vehicles/')?image:null;
+}

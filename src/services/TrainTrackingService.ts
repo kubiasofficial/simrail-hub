@@ -1,3 +1,4 @@
+import {serverEpoch,upcomingSpawns,type SpawnSnapshot} from './spawnList';
 import {StationPositionDiagnostics} from './stationPositionDiagnostics';
 import {unwrapList,pick} from '../adapters/simrailApi';
 import {stationBoardRows,stationCalls} from './stationBoard';
@@ -99,6 +100,14 @@ export class TrainTrackingService {
     catch (e) { notes.push(`Jízdní řády nejsou dostupné: ${(e as Error).message}`); return this.timetables.get(code)?.value ?? null; }
   }
 
+  async getSpawns(code:string):Promise<SpawnSnapshot>{
+    const notes:string[]=[];
+    const [schedules,stations,clock]=await Promise.all([this.getTimetables(code,notes),this.getStations(code,notes),fetchJson(this.fetchFn,timeUrl(code))]);
+    const epoch=serverEpoch(clock),checkedAt=this.now(),names=this.rawStationNames.get(code);
+    if(!schedules||!stations.length||!names?.length||notes.length||epoch===null)throw Error('Plánované starty nejsou dostupné.');
+    return {serverCode:code,serverEpoch:epoch,checkedAt,rows:upcomingSpawns(schedules,names,epoch)};
+  }
+  async getClock(code:string){return serverTimeToSod(await fetchJson(this.fetchFn,timeUrl(code)));}
   async getDetail(code: string, trainNumber: string): Promise<TrainDetailResult> {
     const tr = await this.getTrains(code);
     if (!tr.ok) return tr;

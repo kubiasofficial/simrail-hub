@@ -15,6 +15,7 @@ export function normalizeSettings(raw: unknown): Settings {
   const r = rec(raw);
   const d = DEFAULT_SETTINGS;
   const map = rec(r.map);
+  const winter = rec(r.winter);
   const an = rec(r.announcements);
   const filters=rec(map.filters);
   const up = rec(r.updates);
@@ -27,6 +28,11 @@ export function normalizeSettings(raw: unknown): Settings {
     launchViaSteam: true,
     appLanguage:oneOf(r.appLanguage,APP_LOCALES,'cs'),
     appCountry:oneOf(r.appCountry,['cz','de','pl','fr','sk','at','be','bg','hr','cy','dk','ee','fi','gr','hu','ie','it','lv','lt','lu','mt','nl','pt','ro','si','es','se','gb'] as const,'cz'),
+    winter: {
+      enabled: bool(winter.enabled,d.winter.enabled),
+      snow: bool(winter.snow,d.winter.snow),
+      trains: bool(winter.trains,d.winter.trains)
+    },
     animations: bool(r.animations,d.animations),
     sidebarCollapsed:bool(r.sidebarCollapsed,d.sidebarCollapsed),
     onboardDisplay:oneOf(r.onboardDisplay,['dark','light'] as const,d.onboardDisplay),

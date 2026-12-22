@@ -37,7 +37,7 @@ const str = (v: unknown, max: number, what: string): string => {
 const serverCode=(v:unknown)=>{const s=str(v,40,'server');if(!/^[\w-]+$/.test(s))throw Error('Neplatný server.');return s;};
 const trainNumber=(v:unknown)=>{const s=str(v,12,'vlak');if(!/^\d+$/.test(s))throw Error('Neplatné číslo vlaku.');return s;};
 
-export function registerCallIpc(ctx: AppContext, openDashboard: (server: string | null, train: string | null) => void, isTrusted: (e: Electron.IpcMainInvokeEvent) => boolean,stopDashboard:()=>void=()=>{}): TrainRouteService {
+export function registerCallIpc(ctx: AppContext, openDashboard: (server: string | null, train: string | null) => void, isTrusted: (e: Electron.IpcMainInvokeEvent) => boolean,stopDashboard:()=>void=()=>{},syncIcon:()=>void=()=>{}): TrainRouteService {
   const { settings, tracking, tts, mods, log } = ctx;
   const routes = new TrainRouteService(tracking,join(__dirname,'../../dist/data/rail-network.json'));
   const mobile = new MobileServer(tracking, join(__dirname, '../../dist'),undefined,undefined,(code,number)=>routes.get(code,number),{...runtimeIdentity,version:app.getVersion()});
@@ -181,6 +181,7 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
     if (typeof patch !== 'object' || patch === null) throw new Error('Neplatná nastavení.');
     const updated=await settings.update(patch as never);
     if(!closing)presence?.setEnabled(updated.shareLauncherPresence);
+    if(!closing && 'winter' in patch)syncIcon();
     return updated;
   });
   on('stations:display',(code,name,operations)=>safe('station-display',()=>tracking.getStationDisplay(serverCode(code),str(name,200,'stanice'),operations===true)));
@@ -188,6 +189,8 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
   on('stations:list', (code) => safe('stations', async () => {const notes:string[]=[];const data=await tracking.getStations(serverCode(code),notes);if(notes.length)throw Error(notes.join(' '));return data;}));
   on('mobile:start', (code, train) => safe('mobile', () => mobile.start(serverCode(code), trainNumber(train))));
   on('mobile:stop', () => safe('mobile', async () => { mobile.stop(); return null; }));
+  on('trains:spawns',code=>safe('spawn-list',()=>tracking.getSpawns(serverCode(code))));
+  on('trains:clock',code=>safe('clock',()=>tracking.getClock(serverCode(code))));
   on('trains:list', (code) => tracking.getTrains(serverCode(code)));
   on('trains:route',(code,num)=>safe('trasa',()=>routes.get(serverCode(code),trainNumber(num))));
   on('dashboard:stop',()=>safe('okno',async()=>{stopDashboard();return null;}));

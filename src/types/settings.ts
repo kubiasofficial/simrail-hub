@@ -13,6 +13,7 @@ export interface Settings {
   appLanguage: AppLocale;
   appCountry:string;
   animations:boolean;
+  winter:{enabled:boolean; snow:boolean; trains:boolean};
   sidebarCollapsed:boolean;
   onboardDisplay:'dark'|'light';
   ownedDlc:number[];
@@ -50,6 +51,7 @@ export const DEFAULT_SETTINGS: Settings = {
   launchViaSteam: true,
   appLanguage: 'cs',appCountry:'cz',
   animations:true,
+  winter:{enabled:true,snow:true,trains:true},
   sidebarCollapsed:true,
   onboardDisplay:'dark',
   ownedDlc:[],
