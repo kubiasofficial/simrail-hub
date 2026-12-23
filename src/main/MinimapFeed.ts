@@ -7,6 +7,8 @@ import {canInterpolate,isMapFeedFresh} from '../services/mapPresentation';
 import {locateRouteProgress} from '../services/pcRouteProgress';
 import {computeOnboard,DelayTracker,findStation,normName} from '../services/onboard';
 import {isPassengerStop} from '../services/passengerStops';
+import {MinimapRailNetwork} from '../services/MinimapRailNetwork';
+import lublinPoints from '../data/lublin-route-points.json';
 
 export interface MinimapTarget {server:string;number:string;id:string;runId:string|null;driver:string|null}
 interface Marker {x:number;y:number;direction?:number}
@@ -14,7 +16,7 @@ interface TrafficMarker extends Marker {id:string;number:string;type:Train['type
 export interface MinimapFrame {
  expiresAt:number; position:RailCoord; next:string|null;
  stations:(Marker&{id:string;text:string;next:boolean})[]; trains:TrafficMarker[];
- own:Marker; passed:string; ahead:string;
+ own:Marker; network:string; networkStatus:'ready'|'missing'|'loading'; passed:string; ahead:string;
 }
 
 const WIDTH=248, HEIGHT=166, METRES_PER_PIXEL=19;
@@ -47,7 +49,7 @@ function sectionBounds(route:TrainRoute){
 }
 
 export function minimapFrame(own:Train,trains:Train[],stations:StationCoord[],route:TrainRoute|null,
- previous:readonly Train[],at:number,previousAt:number,timetable:Timetable|null=null):MinimapFrame {
+ previous:readonly Train[],at:number,previousAt:number,timetable:Timetable|null=null,background:MinimapRailNetwork|null=null):MinimapFrame {
  const xScale=111320*Math.cos(own.lat*Math.PI/180)/METRES_PER_PIXEL;
  const yScale=111320/METRES_PER_PIXEL;
  const project=([lat,lon]:RailCoord):Marker=>({x:(lon-own.lon)*xScale+WIDTH/2,y:(own.lat-lat)*yScale+HEIGHT/2});
@@ -72,10 +74,12 @@ export function minimapFrame(own:Train,trains:Train[],stations:StationCoord[],ro
   }
   return path;
  };
+ const latMargin=(HEIGHT/2)/yScale,lonMargin=(WIDTH/2)/xScale;
+ const network=background?.nearby(own.lat-latMargin,own.lon-lonMargin,own.lat+latMargin,own.lon+lonMargin).map(geometry).join('')??'';
  let passed='',ahead='';
  const progress=route&&own.runId?locateRouteProgress(route,own):null;
  if(route&&progress){
-  const bounds=sectionBounds(route),latMargin=HEIGHT/2/yScale,lonMargin=WIDTH/2/xScale;
+  const bounds=sectionBounds(route);
   for(const [index,section] of route.sections.entries()){
    const [south,west,north,east]=bounds[index];
    if(north<own.lat-latMargin||south>own.lat+latMargin||east<own.lon-lonMargin||west>own.lon+lonMargin)continue;
@@ -94,9 +98,17 @@ export function minimapFrame(own:Train,trains:Train[],stations:StationCoord[],ro
  const nextPoint=next&&timetable?timetable.points.find(point=>point.name===next&&isPassengerStop(point)&&
   (standing!==undefined?point.index>standing:own.timetableIndex!==null&&point.index>=own.timetableIndex)):null;
  const stops=(route?.stops??[]).filter(s=>s.passengerStop||s.hudStation);
- const namedStations=[...stops,...stations.filter(s=>!stops.some(stop=>normName(stop.name)===normName(s.name)
-  &&Math.abs(stop.lat-s.lat)<.005&&Math.abs(stop.lon-s.lon)<.009))];
- const mappedNext=nextPoint?(stops.find(stop=>stop.index===nextPoint.index)??findStation(nextPoint,stations)):null;
+ // Map-only named positions are independent of whether routing succeeded. Exact
+ // timetable identity is required for curated Lublin anchors; OSM names are
+ // solely a backdrop marker, never fed to passenger announcement or dwell logic.
+ const timetableStations=(timetable?.points??[]).flatMap(point=>{
+  const anchor=lublinPoints.find(p=>p.id===point.pointId&&p.line===point.line&&normName(p.name)===normName(point.name)&&(!('km' in p)||p.km===undefined||p.km===point.km));
+  const station=findStation(point,stations)??anchor??background?.station(point.name);
+  return station?[{name:point.name,index:point.index,lat:station.lat,lon:station.lon}]:[];
+ });
+ const nearSame=(a:{name:string;lat:number;lon:number},b:{name:string;lat:number;lon:number})=>normName(a.name)===normName(b.name)&&Math.abs(a.lat-b.lat)<.005&&Math.abs(a.lon-b.lon)<.009;
+ const namedStations=[...stops];for(const station of [...stations,...timetableStations])if(!namedStations.some(s=>nearSame(s,station)))namedStations.push({...station,index:-1,passengerStop:false});
+ const mappedNext=nextPoint?(stops.find(stop=>stop.index===nextPoint.index)??timetableStations.find(stop=>stop.index===nextPoint.index)??findStation(nextPoint,stations)):null;
  const plotted=namedStations.filter(s=>!mappedNext||normName(s.name)!==normName(mappedNext.name)
   ||Math.abs(s.lat-mappedNext.lat)>=.005||Math.abs(s.lon-mappedNext.lon)>=.009).map(s=>({...project([s.lat,s.lon]),id:stationId(s),text:s.name,next:false})).filter(visible);
  if(mappedNext&&next){
@@ -104,7 +116,7 @@ export function minimapFrame(own:Train,trains:Train[],stations:StationCoord[],ro
   if(visible(marker))plotted.push({...marker,id:stationId(mappedNext),text:next,next:true});
  }
  return {
-  expiresAt:at+15000,position:[own.lat,own.lon],own:place(own),next,
+  expiresAt:at+15000,position:[own.lat,own.lon],own:place(own),next,network,networkStatus:background?(network?'ready':'missing'):'loading',
   stations:plotted,
   trains:trains.filter(t=>t.serverCode===own.serverCode&&key(t)!==key(own)&&Number.isFinite(t.lat)&&Number.isFinite(t.lon))
     .map(t=>({...place(t),id:key(t),number:safeHudLabel(t.number,14),type:t.type,
@@ -117,9 +129,10 @@ export function minimapFrame(own:Train,trains:Train[],stations:StationCoord[],ro
 export class MinimapFeed {
  private target:MinimapTarget|null=null;
  private stopPoll:(()=>void)|null=null;
+ private background:Promise<MinimapRailNetwork>|null=null;
 
  constructor(private readonly tracking:TrainTrackingService,private readonly routes:TrainRouteService,
-  private readonly render:(frame:MinimapFrame|null,message?:string)=>void){}
+  private readonly render:(frame:MinimapFrame|null,message?:string)=>void,private readonly networkFile:string,private readonly supplementFile:string){}
 
  start(target?:MinimapTarget){
   this.stop();
@@ -133,7 +146,14 @@ export class MinimapFeed {
   let active=true,timer:ReturnType<typeof setTimeout>|undefined;
   let previous:Train[]=[],previousAt=0,last:Train[]=[],lastAt=0;
   let stations:StationCoord[]=[],route:TrainRoute|null=null,timetable:Timetable|null=null;
-  let refreshStations=0,refreshRoute=0,refreshTimetable=0;
+  let refreshStations=0,refreshRoute=0,refreshTimetable=0,refreshBackdrop=0;
+  let backdrop:MinimapRailNetwork|null=null,routeWithBackdrop=false;
+  const loadBackdrop=()=>{
+   refreshBackdrop=Date.now()+30000;
+   this.background??=MinimapRailNetwork.load(this.networkFile,this.supplementFile).catch(e=>{this.background=null;throw e;});
+   void this.background.then(value=>{if(active){backdrop=value;if(!routeWithBackdrop)refreshRoute=0;}}).catch(()=>undefined);
+  };
+  loadBackdrop();
   this.stopPoll=()=>{active=false;clearTimeout(timer);};
   const poll=async()=>{
    try{
@@ -149,7 +169,8 @@ export class MinimapFeed {
     }
     const {trains,fetchedAt}=reply.data;
     if(fetchedAt!==lastAt){previous=last;previousAt=lastAt;last=trains;lastAt=fetchedAt;}
-    this.render(minimapFrame(own,trains,stations,route,previous,fetchedAt,previousAt,timetable));
+    this.render(minimapFrame(own,trains,stations,route,previous,fetchedAt,previousAt,timetable,backdrop));
+    if(!backdrop&&Date.now()>=refreshBackdrop)loadBackdrop();
     if(Date.now()>=refreshStations){
      refreshStations=Date.now()+30000;
      void this.tracking.getStations(source.server).then(value=>{if(active)stations=value;}).catch(()=>undefined);
@@ -161,9 +182,9 @@ export class MinimapFeed {
        timetable=detail.data.timetable;
      }).catch(()=>undefined);
     }
-    if(!route&&source.runId&&Date.now()>=refreshRoute){
-     refreshRoute=Date.now()+30000;
-     void this.routes.get(source.server,source.number).then(value=>{if(active&&value.runId===source.runId)route=value;}).catch(()=>undefined);
+    if((!route||!!backdrop&&!routeWithBackdrop)&&source.runId&&Date.now()>=refreshRoute){
+     refreshRoute=Date.now()+30000;const networkAtRequest=backdrop;
+     void this.routes.get(source.server,source.number,networkAtRequest?point=>networkAtRequest.station(point.name):undefined).then(value=>{if(active&&value.runId===source.runId&&(!routeWithBackdrop||networkAtRequest)){route=value;routeWithBackdrop=!!networkAtRequest;}}).catch(()=>undefined);
     }
    }catch{
     if(active)this.render(null,'Čekám na živou polohu…');

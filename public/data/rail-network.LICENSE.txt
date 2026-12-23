@@ -17,3 +17,6 @@ railway nodes by ID. They are subject to the same attribution and licence.
 Chełm Wschodni: the reference position is independently verified in PKP PLK
 MILK: https://mapa.plk-sa.pl/ (WMS SILK, line 7, station axis km 250.459).
 Track geometry is still derived from OpenStreetMap.
+
+Minimap display-only supplement (minimap-supplement.json): OpenStreetMap contributors, ODbL 1.0.
+https://www.openstreetmap.org/copyright — Overpass railway=rail geometries and OpenStreetMap API 0.6 named station nodes, collected 2026-12-23. Original way and node IDs, timestamp and region list are embedded in the dataset. Derived geometry simplified to 7 metres. It does not change train routing, station-board coordinates, passenger announcements, or the simulation's track layout.

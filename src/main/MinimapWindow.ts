@@ -6,7 +6,7 @@ import type {MinimapFrame} from './MinimapFeed';
 const WIDTH=248,HEIGHT=166,INSET=16;
 type Position={x:number;y:number};
 
-const documentHtml=`<!doctype html><html lang="cs"><meta charset="utf-8">
+export const minimapDocumentHtml=`<!doctype html><html lang="cs"><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-minimap'; style-src 'unsafe-inline'; img-src https://avatars.steamstatic.com https://avatars.cloudflare.steamstatic.com https://avatars.akamai.steamstatic.com https://avatars.fastly.steamstatic.com https://steamcdn-a.akamaihd.net">
 <title>Minimapa SimRail Hub</title><style>
 *{box-sizing:border-box}body{margin:0;color:#f4faf6;font:12px "Segoe UI",sans-serif;background:transparent}
@@ -14,17 +14,19 @@ svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 text{font-family:"Segoe UI",sans-serif;font-weight:650;paint-order:stroke;stroke:#0b141a;stroke-width:3px;stroke-linejoin:round}
 .overlay-text{position:absolute;margin:0;font-weight:650;line-height:1.15;text-shadow:0 1px 2px #081016, 0 0 4px #081016;-webkit-text-stroke:2px #111b20;paint-order:stroke}
 .credit{bottom:3px;right:5px;font-size:10px;color:#dee8e4}
+.coverage{bottom:3px;left:5px;font-size:10px;color:#ffe89a}
 .status{inset:0;display:grid;place-items:center;text-align:center;padding:0 14px}
 .handle{top:0;left:0;right:0;text-align:center;padding:4px 0;color:#f2fbf6;background:#18262ded;border-radius:4px;z-index:1;-webkit-app-region:drag}
 [hidden]{display:none}
 </style>
 <svg viewBox="0 0 248 166" aria-hidden="true"></svg>
 <small class="credit overlay-text" hidden>© OpenStreetMap · ODbL</small>
+<small class="coverage overlay-text" hidden>Koleje mimo podklad</small>
 <p class="status overlay-text">Čekám na živou polohu…</p>
 <p class="handle overlay-text" hidden>Přetáhni minimapu</p>
 <script nonce="minimap">
 const W=248,H=166,svg=document.querySelector('svg'),status=document.querySelector('.status');
-const credit=document.querySelector('.credit'),handle=document.querySelector('.handle');
+const credit=document.querySelector('.credit'),handle=document.querySelector('.handle'),coverage=document.querySelector('.coverage');
 let expiry,credited=false,lastFrame=null;
 function attributes(node,values){
  for(const [name,value] of Object.entries(values)){
@@ -41,6 +43,7 @@ const defs=element(svg,'defs');let symbolId=0;
 const scene=element(svg,'g');
 const lines=element(scene,'g'),stations=element(scene,'g'),traffic=element(scene,'g'),ownLayer=element(scene,'g'),labels=element(scene,'g');
 const stroke={fill:'none','stroke-linecap':'round','stroke-linejoin':'round'};
+const background=element(lines,'path',{...stroke,stroke:'#6f8998','stroke-width':1.05,'stroke-opacity':.95});
 const outlines=['passed','ahead'].map(name=>[name,element(lines,'path',{...stroke,stroke:'#0b141a','stroke-width':4.4})]);
 const routes=[['passed','#79919e'],['ahead','#73ef9b']].map(([name,color])=>
  [name,element(lines,'path',{...stroke,stroke:color,'stroke-width':1.9})]);
@@ -147,7 +150,7 @@ window.setMinimapMoving=moving=>{
 window.renderMinimap=(frame,message)=>{
  clearTimeout(expiry);
  if(!frame||Date.now()>=frame.expiresAt){
-  lastFrame=null;scene.setAttribute('display','none');
+  lastFrame=null;scene.setAttribute('display','none');coverage.hidden=true;
   delete svg.dataset.position;status.hidden=false;status.textContent=message||'Poloha už není aktuální.';return;
  }
  lastFrame=frame;attributes(scene,{display:'inline'});
@@ -155,8 +158,10 @@ window.renderMinimap=(frame,message)=>{
  if(svg.dataset.position!==position)svg.dataset.position=position;
  status.hidden=true;
  expiry=setTimeout(()=>window.renderMinimap(null),frame.expiresAt-Date.now());
+ attributes(background,{d:frame.network||''});
+ coverage.hidden=frame.networkStatus!=='missing'||!!(frame.passed||frame.ahead);
  for(const paths of [outlines,routes])for(const [name,node] of paths)attributes(node,{d:frame[name]});
- if(!credited&&(frame.passed||frame.ahead)){
+ if(!credited&&(frame.network||frame.passed||frame.ahead)){
   credited=true;credit.hidden=false;setTimeout(()=>{credit.hidden=true;},6500);
  }
  const stationKeys=new Set();
@@ -180,6 +185,7 @@ window.renderMinimap=(frame,message)=>{
  removeMissing(trainNodes,trainKeys,removeTrain);
  positionTrain(ownSymbol,frame.own);
  const blocked=[markerBox(frame.own,10),...frame.stations.map(s=>markerBox(s,s.next?5:4)),...frame.trains.map(t=>markerBox(t,t.type==='user'?8:6))];
+ if(!coverage.hidden)blocked.push({x:4,y:H-15,w:110,h:15});
  if(!credit.hidden)blocked.push({x:113,y:H-15,w:135,h:15});
  const used=new Set();
  const nextMarker=frame.stations.find(s=>s.next);
@@ -229,7 +235,7 @@ export class MinimapWindow {
   win.webContents.on('will-navigate',event=>event.preventDefault());
   win.on('moved',()=>{if(this.moving&&this.window===win)this.save(this.snap(win));});
   try{
-   await win.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(documentHtml));
+   await win.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(minimapDocumentHtml));
    if(this.window===win)win.showInactive();
   }catch(error){
    if(this.window===win)this.close();

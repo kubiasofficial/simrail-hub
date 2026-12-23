@@ -43,18 +43,18 @@ export class TrainRouteService {
   this.networks.set(file,loading);
   return loading;
  }
- get(code:string,number:string):Promise<TrainRoute>{
-  const key=code+':'+number,waiting=this.pending.get(key);if(waiting)return waiting;
+ get(code:string,number:string,mapAnchor?:(point:TimetablePoint)=>{lat:number;lon:number}|null):Promise<TrainRoute>{
+  const key=code+':'+number+(mapAnchor?':hud':''),waiting=this.pending.get(key);if(waiting)return waiting;
   if(this.pending.size>=8)return Promise.reject(Error('Počkej na dokončení načítané trasy.'));
-  const task=this.load(code,number).finally(()=>this.pending.delete(key));this.pending.set(key,task);return task;
+  const task=this.load(code,number,mapAnchor).finally(()=>this.pending.delete(key));this.pending.set(key,task);return task;
  }
- private async load(code:string,number:string):Promise<TrainRoute>{
+ private async load(code:string,number:string,mapAnchor?:(point:TimetablePoint)=>{lat:number;lon:number}|null):Promise<TrainRoute>{
   const detail=await this.tracking.getDetail(code,number);
   if(!detail.ok)throw Error(detail.error);
   const {train,timetable,stations,notes}=detail.data;
   if(!train||!timetable)throw Error('Pro vybraný vlak chybí jízdní řád.');
   if(notes.some(n=>n.startsWith('Jízdní řády nejsou dostupné')||n.startsWith('Souřadnice stanic nejsou dostupné')))throw Error('Traťová data vyžadují aktuální jízdní řád a stanice.');
-  const key=code+':'+(train.runId??number);const cached=this.cache.get(key);if(cached)return cached;
+  const key=code+':'+(train.runId??number)+(mapAnchor?':hud':'');const cached=this.cache.get(key);if(cached)return cached;
   const lublin=usesLublinNetwork(timetable.points);
   const {graph,sourceDate}=await this.graph(lublin);
   const stops:TrainRoute['stops']=[];
@@ -63,9 +63,9 @@ export class TrainRouteService {
    const passengerStop=isPassengerStop(point);
    const endpoint=index===0||index===timetable.points.length-1;
    const baseAnchor=lublin?null:verifiedBasePoint(point);
-   const station=lublin
+   const station=(lublin
     ? verifiedLublinPoint(point)??findStation(point,stations)
-    : findStation(point.name,stations)??baseAnchor;
+    : findStation(point.name,stations)??baseAnchor)??(point.line!=null&&point.line>0?mapAnchor?.(point):null);
    if(station)stops.push({name:point.name,index,lat:station.lat,lon:station.lon,passengerStop,
     ...(baseAnchor?{hudStation:true as const}:{})});
    else if(lublin&&(passengerStop||endpoint))unlocatedStops.add(index);

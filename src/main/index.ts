@@ -217,7 +217,7 @@ if (!app.requestSingleInstanceLock()) {
         const code=q.get('server');openDashboardWindow(code==='demo'?null:code,null,false);
       }
     },syncIcon);
-    if(['test','stable'].includes(runtimeIdentity.channel)&&process.platform==='win32')minimapFeed=new MinimapFeed(ctx.tracking,routes,(frame,message)=>minimapWindow.render(frame,message));
+    if(['test','stable'].includes(runtimeIdentity.channel)&&process.platform==='win32')minimapFeed=new MinimapFeed(ctx.tracking,routes,(frame,message)=>minimapWindow.render(frame,message),join(__dirname,'../../dist/data/rail-network-lublin.json'),join(__dirname,'../../dist/data/minimap-supplement.json'));
     registerServerIpc(() => mainWindow, ctx.fetchFn, trustedFrame);
     createWindow();
     void syncIcon();
