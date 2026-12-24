@@ -4,7 +4,7 @@ import {apiBodyLimit,SharedApiFetch} from '../services/SharedApiFetch';
 import { app, net, BrowserWindow } from 'electron';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { createWriteStream } from 'node:fs';
+import { createWriteStream,existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { execFile, spawn,type ChildProcess } from 'node:child_process';
 import { Database } from '../services/Database';
@@ -29,8 +29,9 @@ export function createContext(): AppContext {
   const userData = app.getPath('userData');
   const log = new LogService(join(userData, 'logs'));
   const dbFile = join(userData, 'simrail-hub.db');
+  const freshProfile = !existsSync(dbFile) && !existsSync(join(userData, 'settings.json')) && !process.argv.includes('--updated');
   const db = new Database(dbFile);
-  const settings = new SettingsService(db, join(userData, 'settings.json'));
+  const settings = new SettingsService(db, join(userData, 'settings.json'), freshProfile);
   // Ukázková data jen v nebalené aplikaci a jen s výslovným přepínačem (fotodokumentace).
   const fixtures = !app.isPackaged && process.argv.includes('--docs-fixtures');
   const netFetch: FetchLike = async (url, init) => {

@@ -41,7 +41,7 @@ export interface Settings {
   dispatcher:{enabled:boolean;audio:boolean;rangeKm:number;verbosity:'brief'|'normal'|'detailed';volume:number;radioVolume:number};
   updates: { repo: string | null };
   /** Průvodce prvním spuštěním (nastavení hlášení) byl odložen/dokončen. */
-  onboarding: { dismissed: boolean };
+  onboarding: { dismissed: boolean; welcomePending: boolean };
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -64,7 +64,7 @@ export const DEFAULT_SETTINGS: Settings = {
   announcements: { auto: true, gameOverlay:false, welcome:true, luggage:true, waiting:true, journeyInfo:true, exit:true, seasonal:true, gapSeconds:30, gong:true, gongEnd:true, gongVolume:0.8, recorded:true, language: 'cs', engine: 'piper', voiceId: 'cs_CZ-jirka-medium', volume: 0.8, rate: 1 },
   dispatcher:{enabled:true,audio:false,rangeKm:5,verbosity:'normal',volume:0.8,radioVolume:0.65},
   updates: { repo: 'kubiasofficial/simrail-hub' },
-  onboarding: { dismissed: false }
+  onboarding: { dismissed: false, welcomePending: false }
 };
 
 export type SettingsPatch = { [K in keyof Settings]?: Settings[K] extends object ? Partial<Settings[K]> : Settings[K] };

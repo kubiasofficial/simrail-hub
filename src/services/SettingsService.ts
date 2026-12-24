@@ -10,7 +10,7 @@ export class SettingsService {
   private cache: Settings | null = null;
   private loading:Promise<Settings>|null=null;
   private updating:Promise<unknown>=Promise.resolve();
-  constructor(private database: Database, private legacyJsonFile?: string) {}
+  constructor(private database: Database, private legacyJsonFile?: string, private freshProfile = false) {}
 
   get():Promise<Settings>{if(this.cache)return Promise.resolve(this.cache);if(!this.loading)this.loading=this.load().finally(()=>this.loading=null);return this.loading;}
   private async load(): Promise<Settings> {
@@ -27,6 +27,10 @@ export class SettingsService {
       } catch { /* žádný starý soubor */ }
     }
     this.cache = structuredClone(DEFAULT_SETTINGS);
+    if(this.freshProfile && !stored){
+      this.cache.onboarding.welcomePending = true;
+      this.database.setKv(KEY, JSON.stringify(this.cache));
+    }
     return this.cache;
   }
 

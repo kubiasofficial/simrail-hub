@@ -9,6 +9,35 @@ import { compareVersions, UpdateService } from '../src/services/UpdateService';
 import { tmp } from './helpers';
 
 describe('Nastavení (SQLite)', () => {
+  it('only a new profile gets persistent first-launch guide', async () => {
+    const file = join(await tmp(), 'hub.db');
+    const fresh = new Database(file);
+    const first = new SettingsService(fresh, undefined, true);
+    expect((await first.get()).onboarding.welcomePending).toBe(true);
+    fresh.close();
+    const restarted = new Database(file);
+    const guide = new SettingsService(restarted);
+    expect((await guide.get()).onboarding.welcomePending).toBe(true);
+    await guide.update({ appLanguage: 'en', selectedServer: 'cz1', onboarding: {welcomePending:false} });
+    restarted.close();
+    const reopened = new Database(file);
+    const saved = await new SettingsService(reopened).get();
+    expect(saved.onboarding.welcomePending).toBe(false);
+    expect(saved.appLanguage).toBe('en');
+    expect(saved.selectedServer).toBe('cz1');
+    reopened.close();
+  });
+  it('does not show guide for old profiles or old settings', async () => {
+    expect(normalizeSettings({onboarding:{dismissed:false}}).onboarding.welcomePending).toBe(false);
+    const old = new Database(':memory:');
+    expect((await new SettingsService(old).get()).onboarding.welcomePending).toBe(false);
+    old.setKv('settings', JSON.stringify({appLanguage:'pl',selectedServer:'pl1'}));
+    const s = await new SettingsService(old, undefined, true).get();
+    expect(s.onboarding.welcomePending).toBe(false);
+    expect(s.appLanguage).toBe('pl');
+    expect(s.selectedServer).toBe('pl1');
+    old.close();
+  });
   it('pro chybějící volby zapne automatiku a respektuje samostatné uložené vypnutí', () => {
     const defaults = normalizeSettings({});
     expect(defaults.announcements.auto).toBe(true);

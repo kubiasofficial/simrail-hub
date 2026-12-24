@@ -19,6 +19,22 @@ try {
   const page = await app.firstWindow();
   page.setDefaultTimeout(12000);
   await page.waitForFunction(() => !!window.simrailHub);
+  const guide=page.locator('.first-launch-dialog[open]');
+  await expect(guide).toBeVisible();
+  await page.getByTestId('first-language').selectOption('en');
+  await expect(guide).toContainText('Welcome to SimRail Hub!');
+  await page.getByTestId('first-language').selectOption('cs');
+  await expect(page.getByTestId('first-server').locator('option[value="cz1" i]')).toHaveCount(1);
+  const code=await page.getByTestId('first-server').locator('option[value="cz1" i]').getAttribute('value');
+  await page.getByTestId('first-server').selectOption(code);
+  await guide.locator('.first-launch-primary').click();
+  await expect(guide).toHaveCount(0);
+  const firstSettings=await page.evaluate(()=>window.simrailHub.call('settings:get'));
+  expect(firstSettings.onboarding.welcomePending).toBe(false);
+  expect(firstSettings.selectedServer).toBe(code);
+  // Preserve earlier fixture behaviour for map tests.
+  await page.evaluate(()=>window.simrailHub.call('settings:update',{selectedServer:null}));
+
   await page.evaluate(async () => {
     const api = window.simrailHub;
     const diagnostics = await api.call('diag:info');
@@ -31,6 +47,7 @@ try {
     if (result.appLanguage !== 'cs') throw Error('Nepodařilo se nastavit češtinu.');
   });
   await page.reload();
+  await expect(page.locator('.first-launch-dialog[open]')).toHaveCount(0);
   const navigate = async (name, id) => {
     await page.getByRole('navigation', { name: 'Hlavní navigace' }).getByRole('button', { name, exact: true }).click();
     await page.locator('main[data-page="' + id + '"]').waitFor();

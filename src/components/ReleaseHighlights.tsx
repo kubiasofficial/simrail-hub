@@ -14,12 +14,13 @@ export function ReleaseHighlights(){
  const [info,setInfo]=useState<{version:string;channel:string}|null>(null),[seen,setSeen]=useState(true),[automatic,setAutomatic]=useState<Prompt|null>(null),[dismissed,setDismissed]=useState<string[]>([]);
  useEffect(()=>{let alive=true;void window.simrailHub!.getAppInfo().then(v=>{if(alive){setInfo(v);try{setSeen(localStorage.getItem(releaseSeenKey(v.version))==='1');}catch{setSeen(false);}}}).catch(()=>undefined);return()=>{alive=false;};},[]);
  const ready=info?.channel==='stable'&&updates.state?.status==='ready'&&updates.state.version&&isNewerRelease(updates.state.version,info.version)?updates.state.version:null;
- const installed=info&&canShowInstalledRelease(info.channel,info.version,release.version,seen);
+ let storedSeen=false;try{storedSeen=!!info&&localStorage.getItem(releaseSeenKey(info.version))==='1';}catch{}
+ const installed=info&&canShowInstalledRelease(info.channel,info.version,release.version,seen||storedSeen);
  const candidate:Prompt|null=ready?{kind:'ready',version:ready,key:'ready:'+ready}:installed?{kind:'installed',version:release.version,key:'installed:'+release.version}:null;
  useEffect(()=>{
-  if(!candidate||requested||automatic||dismissed.includes(candidate.key)||!settings.loaded||page!=='home'||!visual)return;
+  if(!candidate||requested||automatic||dismissed.includes(candidate.key)||!settings.loaded||settings.settings.onboarding.welcomePending||page!=='home'||!visual)return;
   const timer=setInterval(()=>{if(!document.querySelector('dialog[open]'))setAutomatic(candidate);},500);return()=>clearInterval(timer);
- },[candidate?.key,requested,automatic,dismissed,settings.loaded,page,visual]);
+ },[candidate?.key,requested,automatic,dismissed,settings.loaded,settings.settings.onboarding.welcomePending,page,visual]);
  const prompt=requested?{kind:'installed' as const,version:release.version,key:'manual:'+release.version}:automatic;
  const close=useCallback(()=>{
   if(prompt?.kind==='installed'&&info?.channel==='stable'&&info.version===release.version){try{localStorage.setItem(releaseSeenKey(info.version),'1');}catch{/* Session state still prevents repeated popups. */}setSeen(true);}

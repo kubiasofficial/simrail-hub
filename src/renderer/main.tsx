@@ -7,6 +7,7 @@ import '@/styles/launcherV2.css';
 import '@/styles/sharedMapMarkers.css';
 import '@/styles/instrumentDisplay.css';
 import '@/styles/steamAccount.css';
+import '@/styles/firstLaunch.css';
 import { App } from './App';
 import type { SimRailHubApi } from '@/types/ipc';
 
