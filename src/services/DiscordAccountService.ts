@@ -10,7 +10,7 @@ interface Pending {code:string;pollSecret:string;expires:number}
 function profile(p:unknown):DiscordProfile {
  const x=p as DiscordProfile;
  if(!x||!/^SRH-[0-9A-F]{20}$/.test(x.hubId)||typeof x.name!=='string'||!x.name||x.name.length>100||x.avatar!==null&&!(typeof x.avatar==='string'&&/^https:\/\/cdn\.discordapp\.com\/avatars\/\d{17,20}\/(a_)?[a-f0-9]{32}\.png\?size=128$/.test(x.avatar)))throw Error('Neplatný profil.');
- return {hubId:x.hubId,name:x.name,avatar:x.avatar};
+ return {hubId:x.hubId,name:x.name,avatar:x.avatar,...(Number.isFinite(x.memberVerifiedAt)?{memberVerifiedAt:Number(x.memberVerifiedAt),communityVisible:x.communityVisible===true}:{})};
 }
 export class DiscordAccountService {
  private client:string;private session:Session|null=null;private pending:Pending|null=null;private data:DiscordProfile|null=null;private error:string|null=null;
@@ -29,14 +29,14 @@ export class DiscordAccountService {
   const r=await this.fetcher(DISCORD_TEST_ENDPOINT+path,{method:'POST',headers,body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(15000)});
   const t=await r.text();if(t.length>16000)throw Error('Neplatná odpověď služby.');return {status:r.status,ok:r.ok,data:JSON.parse(t)};
  }
- async connect(){
-  if(!this.enabled||this.busy||this.pending||this.session)return this.snapshot();
+ async connect(community=false){
+  if(!this.enabled||this.busy||this.pending||this.session&&!community)return this.snapshot();
   this.busy=true;this.error=null;const generation=++this.generation;
   try{
-   const r=await this.request('/v1/discord/start',{clientId:this.client}),q=r.data;
+   const r=await this.request('/v1/discord/start',{clientId:this.client,community}),q=r.data;
    if(generation!==this.generation)return this.snapshot();
    if(!r.ok)throw Error('Přihlášení není dostupné. Zkus to později.');
-   const u=new URL(String(q.url));if(u.origin!=='https://discord.com'||u.pathname!=='/oauth2/authorize'||u.username||u.password||u.searchParams.get('client_id')!==DISCORD_CLIENT_ID||u.searchParams.get('redirect_uri')!==DISCORD_TEST_ENDPOINT+'/discord/callback'||u.searchParams.get('scope')!=='identify'||u.searchParams.get('response_type')!=='code'||u.searchParams.get('code_challenge_method')!=='S256'||!hex.test(u.searchParams.get('state')||'')||!/^[a-zA-Z0-9_-]{43}$/.test(u.searchParams.get('code_challenge')||'')||!uuid.test(q.code)||!hex.test(q.pollSecret)||!Number.isFinite(q.expires)||q.expires<=this.now()||q.expires>this.now()+660000)throw Error('Neplatná přihlašovací adresa.');
+   const u=new URL(String(q.url));if(u.origin!=='https://discord.com'||u.pathname!=='/oauth2/authorize'||u.username||u.password||u.searchParams.get('client_id')!==DISCORD_CLIENT_ID||u.searchParams.get('redirect_uri')!==DISCORD_TEST_ENDPOINT+'/discord/callback'||u.searchParams.get('scope')!==(community?'identify guilds.members.read':'identify')||u.searchParams.get('response_type')!=='code'||u.searchParams.get('code_challenge_method')!=='S256'||!hex.test(u.searchParams.get('state')||'')||!/^[a-zA-Z0-9_-]{43}$/.test(u.searchParams.get('code_challenge')||'')||!uuid.test(q.code)||!hex.test(q.pollSecret)||!Number.isFinite(q.expires)||q.expires<=this.now()||q.expires>this.now()+660000)throw Error('Neplatná přihlašovací adresa.');
    this.pending={code:q.code,pollSecret:q.pollSecret,expires:q.expires};this.next=this.now()+5000;await this.open(u.href);
   }catch{if(generation===this.generation){this.pending=null;this.error='Přihlášení se nepodařilo otevřít. Zkus to znovu.';}}finally{this.busy=false;}
   return this.snapshot();
@@ -66,6 +66,21 @@ export class DiscordAccountService {
   }
  }
  async status(){if(!this.enabled)return this.snapshot();if(!this.flight){this.flight=this.refresh().catch(()=>{this.error='Služba Discord je dočasně nedostupná.';this.next=this.now()+30000;}).finally(()=>{this.flight=null;});}await this.flight;return this.snapshot();}
+ async membershipVisibility(visible:boolean){
+  if(!this.session||this.pending)throw Error('Přihlas se a ověř členství.');
+  const session=this.session,generation=this.generation;
+  const r=await this.request('/v1/discord/community/visibility',{visible},session);
+  if(generation!==this.generation)return this.snapshot();
+  if(!r.ok)throw Error('Změnu viditelnosti nelze uložit. Ověř členství nebo zkus později.');
+  this.data=profile(r.data.profile);return this.snapshot();
+ }
+ async communityMembers():Promise<DiscordProfile[]>{
+  if(!this.session||this.pending)throw Error('Přihlas se a ověř členství.');
+  const generation=this.generation,r=await this.request('/v1/discord/community',{},this.session);
+  if(generation!==this.generation)return [];
+  if(!r.ok||!Array.isArray(r.data.members)||r.data.members.length>50)throw Error('Seznam komunity není dostupný.');
+  return r.data.members.map(profile);
+ }
  async logout(){
   if(!this.enabled)return this.snapshot();
   this.generation++;const session=this.session;this.pending=null;this.clear();this.error=null;

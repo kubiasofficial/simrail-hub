@@ -5,23 +5,24 @@ import worker from '../discord-relay/worker.mjs';
 const db=new DatabaseSync(':memory:');
 db.exec(readFileSync(new URL('../discord-relay/schema.sql',import.meta.url),'utf8'));
 const env={ENABLED:'test',DISCORD_CLIENT_ID:'1585919019926552628',DISCORD_TEST_USER_ID:'417061947759001600',REDIRECT_URI:'https://test.invalid/discord/callback',DB:{
- prepare(q){return {bind(...args){const s=db.prepare(q);return {first:async()=>s.get(...args),run:async()=>({meta:{changes:Number(s.run(...args).changes)}})}}}},
+ prepare(q){return {bind(...args){const s=db.prepare(q);return {first:async()=>s.get(...args),all:async()=>({results:s.all(...args)}),run:async()=>({meta:{changes:Number(s.run(...args).changes)}})}}}},
  async batch(stmts){db.exec('BEGIN');try{const out=[];for(const s of stmts)out.push(await s.run());db.exec('COMMIT');return out;}catch(e){db.exec('ROLLBACK');throw e;}}
 }};
-let providerCalls=0,providerUser=env.DISCORD_TEST_USER_ID,challenge;
+let providerCalls=0,providerUser=env.DISCORD_TEST_USER_ID,challenge,providerScope="identify";
 const old=globalThis.fetch;
 globalThis.fetch=async (url,options)=>{
  providerCalls++;
  assert.equal(options.redirect,'manual');
- if(url.includes('/token')){assert.equal(options.body.get('client_secret'),null);assert.equal(options.body.get('redirect_uri'),env.REDIRECT_URI);const result=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(options.body.get('code_verifier')))).toString('base64url');assert.equal(result,challenge);return Response.json({token_type:'Bearer',scope:'identify',access_token:'provider-only'});}
+ if(url.includes('/token')){assert.equal(options.body.get('client_secret'),null);assert.equal(options.body.get('redirect_uri'),env.REDIRECT_URI);const result=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(options.body.get('code_verifier')))).toString('base64url');assert.equal(result,challenge);return Response.json({token_type:'Bearer',scope:providerScope,access_token:'provider-only'});}
+ if(url==='https://discord.com/api/v10/users/@me/guilds/1579078812975628382/member'){assert.equal(providerScope,'identify guilds.members.read');return Response.json({roles:[],joined_at:'2026-01-01T00:00:00Z',user:{id:providerUser}});}
  assert.equal(url,'https://discord.com/api/v10/users/@me');assert.equal(options.headers.Authorization,'Bearer provider-only');
  return Response.json({id:providerUser,username:'driver',global_name:'Driver',avatar:null});
 };
 const post=(path,b={},headers={})=>worker.fetch(new Request('https://test.invalid'+path,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(b)}),env);
 const cb=(state,extra='')=>worker.fetch(new Request(env.REDIRECT_URI+'?state='+state+'&code=mock&iss=https%3A%2F%2Fdiscord.com'+extra),env);
-async function start(client=crypto.randomUUID()){
- const x=await post('/v1/discord/start',{clientId:client});assert.equal(x.status,200);const j=await x.json(),u=new URL(j.url);
- assert.equal(u.origin,'https://discord.com');assert.equal(u.searchParams.get('scope'),'identify');challenge=u.searchParams.get('code_challenge');return {client,j,state:u.searchParams.get('state')};
+async function start(client=crypto.randomUUID(),community=false){
+ const x=await post('/v1/discord/start',{clientId:client,community});assert.equal(x.status,200);const j=await x.json(),u=new URL(j.url);
+ assert.equal(u.origin,'https://discord.com');assert.equal(u.searchParams.get('scope'),community?'identify guilds.members.read':'identify');providerScope=community?'identify guilds.members.read':'identify';challenge=u.searchParams.get('code_challenge');return {client,j,state:u.searchParams.get('state')};
 }
 try{
  const a=await start();
@@ -41,5 +42,23 @@ try{
  providerUser='123456789012345678';const c=await start();assert.equal((await cb(c.state)).status,400);assert.equal((await post('/v1/discord/poll',{code:c.j.code,pollSecret:c.j.pollSecret})).status,410);
  assert.equal(db.prepare('SELECT count(*) AS n FROM discord_profiles').get().n,1);
  assert.equal(db.prepare("SELECT count(*) AS n FROM discord_sessions WHERE token_hash='provider-only'").get().n,0);
+ const noMemberHeaders={Authorization:'Bearer '+bLogged.token,'X-SimRail-Client':b.client};
+ assert.equal((await post('/v1/discord/community',{},noMemberHeaders)).status,403);
+ assert.equal((await post('/v1/discord/community/visibility',{visible:true},noMemberHeaders)).status,403);
+ providerUser=env.DISCORD_TEST_USER_ID;
+ const member=await start(b.client,true);assert.equal((await cb(member.state)).status,200);
+ const m=await (await post('/v1/discord/poll',{code:member.j.code,pollSecret:member.j.pollSecret})).json();
+ assert.equal(m.profile.hubId,logged.profile.hubId);assert.ok(m.profile.memberVerifiedAt>0);assert.equal(m.profile.communityVisible,false);
+ const mh={Authorization:'Bearer '+m.token,'X-SimRail-Client':b.client};
+ assert.equal((await post('/v1/discord/community',{},mh)).status,403);
+ assert.equal((await post('/v1/discord/community/visibility',{visible:true},mh)).status,200);
+ const list=await (await post('/v1/discord/community',{},mh)).json();
+ assert.equal(list.members.length,1);assert.equal(list.members[0].hubId,logged.profile.hubId);assert.equal(list.members[0].discord_id,undefined);
+ assert.equal((await post('/v1/discord/community/visibility',{visible:false},mh)).status,200);
+ assert.equal((await post('/v1/discord/community',{},mh)).status,403);
+ assert.equal((await post('/v1/discord/community/visibility',{visible:true},mh)).status,200);
+ db.prepare('UPDATE discord_community SET verified_at=?').run(Date.now()-86400001);
+ assert.equal((await post('/v1/discord/community',{},mh)).status,403);
+ console.log('COMMUNITY TEST OK: private default, verified membership, opt-in, opt-out, expiry');
  console.log('DISCORD OAUTH TEST OK: PKCE, state, polling secret, replay, device logout, stable ID, owner restriction');
 }finally{globalThis.fetch=old;db.close();}

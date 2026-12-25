@@ -94,6 +94,9 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
   const discord=()=>discordIdentity??=new DiscordAccountService(ctx.db,{encrypt:text=>{if(!safeStorage.isEncryptionAvailable())throw Error('Windows encryption unavailable.');return safeStorage.encryptString(text).toString('base64');},decrypt:text=>safeStorage.decryptString(Buffer.from(text,'base64'))},net.fetch.bind(net) as typeof fetch,url=>shell.openExternal(url),testChannel&&!ctx.fixtures);
   on('discord:status',()=>safe('discord-identity',async()=>discord().status()));
   on('discord:connect',()=>safe('discord-identity',async()=>discord().connect()));
+  on('discord:verify-community',()=>safe('discord-identity',async()=>discord().connect(true)));
+  on('discord:community',()=>safe('discord-identity',async()=>discord().communityMembers()));
+  on('discord:visibility',value=>safe('discord-identity',async()=>{if(typeof value!=='boolean')throw Error('Invalid visibility');return discord().membershipVisibility(value);}));
   on('discord:logout',()=>safe('discord-identity',async()=>discord().logout()));
   on('account:refresh',()=>safe('steam-account',async()=> (await account()).status(true)));
   on('account:status',()=>safe('steam-account',async()=> (await account()).status()));

@@ -1,5 +1,5 @@
 // Isolated TEST; no Steam or UBD data and no Discord bot access.
-const id = /^[0-9]{17,20}$/;
+const GUILD_ID='1579078812975628382'; const MEMBER_TTL=86400000; const id = /^[0-9]{17,20}$/;
 const uuid = /^[a-f0-9-]{36}$/i;
 const hex = /^[a-f0-9]{64}$/;
 const random = () => [...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -22,7 +22,8 @@ async function auth(req,env,now){
  return sql(env,'SELECT discord_id,client,token_hash FROM discord_sessions WHERE client=? AND token_hash=? AND expires>?',client,await hash(token),now).first();
 }
 async function profile(env,discordId){
- return sql(env,'SELECT hub_id AS hubId,name,avatar FROM discord_profiles WHERE discord_id=?',discordId).first();
+  const p=await sql(env,'SELECT p.hub_id AS hubId,p.name,p.avatar,coalesce(c.verified_at,0) AS memberVerifiedAt,coalesce(c.visible,0) AS communityVisible FROM discord_profiles p LEFT JOIN discord_community c ON c.discord_id=p.discord_id WHERE p.discord_id=?',discordId).first();
+ return p?{...p,communityVisible:!!p.communityVisible}:null;
 }
 async function callback(req,env,now){
  const q=new URL(req.url).searchParams;
@@ -45,6 +46,16 @@ async function callback(req,env,now){
   const avatar=typeof u.avatar==='string'&&/^(a_)?[a-f0-9]{32}$/.test(u.avatar)?'https://cdn.discordapp.com/avatars/'+u.id+'/'+u.avatar+'.png?size=128':null;
   // Random, non-identifying public Hub ID with a DB uniqueness constraint.
   await sql(env,'INSERT INTO discord_profiles(discord_id,hub_id,name,avatar,created) VALUES(?,?,?,?,?) ON CONFLICT(discord_id) DO UPDATE SET name=excluded.name,avatar=excluded.avatar',u.id,'SRH-'+random().slice(0,20).toUpperCase(),name,avatar,now).run();
+  // Only verify the signed-in user's membership in the one Hub server.
+  // Never store the returned roles/member record, provider tokens, or other guilds.
+  if(String(token.scope).split(' ').includes('guilds.members.read')){
+   let verified=0;
+   try{
+    const member=await fetch('https://discord.com/api/v10/users/@me/guilds/'+GUILD_ID+'/member',{headers:{Authorization:'Bearer '+token.access_token},redirect:'manual',signal:AbortSignal.timeout(12000)});
+    if(member.ok){const m=await member.json();if(Array.isArray(m.roles)&&typeof m.joined_at==='string'&&(!m.user||m.user.id===u.id))verified=now;}
+   }catch{}
+   await sql(env,'INSERT INTO discord_community(discord_id,verified_at) VALUES(?,?) ON CONFLICT(discord_id) DO UPDATE SET verified_at=excluded.verified_at',u.id,verified).run();
+  }
   const ready=await sql(env,"UPDATE login_pending SET phase='ready',discord_id=?,verifier='' WHERE code=? AND phase='exchanging' AND expires>?",u.id,p.code,Date.now()).run();
   // Discord user tokens stay in memory only; never returned or written to D1.
   return page(changed(ready));
@@ -75,7 +86,7 @@ export default {
     const code=crypto.randomUUID(),pollSecret=random(),state=random(),verifier=random(),expires=now+600000;
     await sql(env,'INSERT INTO login_pending(code,client,poll_hash,state,verifier,expires) VALUES(?,?,?,?,?,?)',code,b.clientId,await hash(pollSecret),state,verifier,expires).run();
     const url=new URL('https://discord.com/oauth2/authorize');
-    url.search=new URLSearchParams({client_id:env.DISCORD_CLIENT_ID,response_type:'code',redirect_uri:env.REDIRECT_URI,scope:'identify',state,code_challenge:await challenge(verifier),code_challenge_method:'S256'}).toString();
+    url.search=new URLSearchParams({client_id:env.DISCORD_CLIENT_ID,response_type:'code',redirect_uri:env.REDIRECT_URI,scope:b.community===true?'identify guilds.members.read':'identify',state,code_challenge:await challenge(verifier),code_challenge_method:'S256'}).toString();
     return json({code,pollSecret,expires,url:url.href});
    }
    if(u.pathname==='/v1/discord/poll'){
@@ -95,6 +106,19 @@ export default {
    }
    const s=await auth(req,env,now);if(!s)return error('Sign in again.',401);
    if(u.pathname==='/v1/discord/profile')return json({profile:await profile(env,s.discord_id)});
+   if(u.pathname==='/v1/discord/community/visibility'){
+    if(typeof b.visible!=='boolean')return error('Invalid request.');
+    const current=await profile(env,s.discord_id);
+    if(b.visible&&(!current||current.memberVerifiedAt<=now-MEMBER_TTL))return error('Verify server membership first.',403);
+    await sql(env,'INSERT INTO discord_community(discord_id,visible) VALUES(?,?) ON CONFLICT(discord_id) DO UPDATE SET visible=excluded.visible',s.discord_id,b.visible?1:0).run();
+    return json({profile:await profile(env,s.discord_id)});
+   }
+   if(u.pathname==='/v1/discord/community'){
+    const current=await profile(env,s.discord_id);
+    if(!current?.communityVisible||current.memberVerifiedAt<=now-MEMBER_TTL)return error('Community is private until you opt in and verify membership.',403);
+    const list=await sql(env,'SELECT p.hub_id AS hubId,p.name,p.avatar FROM discord_profiles p JOIN discord_community c ON c.discord_id=p.discord_id WHERE c.visible=1 AND c.verified_at>? ORDER BY p.name COLLATE NOCASE LIMIT 50',now-MEMBER_TTL).all();
+    return json({members:list.results});
+   }
    if(u.pathname==='/v1/discord/logout'){await sql(env,'DELETE FROM discord_sessions WHERE client=? AND token_hash=?',s.client,s.token_hash).run();return json({ok:true});}
    return error('Not found.',404);
   }catch{return error('Service unavailable.',503);}
