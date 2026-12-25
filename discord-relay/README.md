@@ -14,3 +14,14 @@ Approved additions for bundled release: automated change from Christmas to New Y
 
 ## Public deployment (2.2.0)
 Public Worker: https://simrail-hub-discord.suslik-kuba.workers.dev. Separate EU D1 database named simrail-hub-discord, never TEST or Steam. Public client uses its own exact OAuth redirect; no secret or bot token. Public mode explicitly enabled by separate config. Privacy disclosure at /privacy; explicit account deletion revokes all devices and removes profile/community records. Daily public cap 6000 API requests, 200 sign-ins, 12 per IP; signed-in clients refresh profile every 15 minutes. No cron, paid functionality or upgrade. TEST remains owner-only; no TEST Hub ID migration. Multi-user isolated simulated test verifies membership, private default, session isolation and deletion. The package uses the public service only on stable channel.
+
+
+## Community social TEST (friends, groups, ride proposals)
+
+- Friends are Hub connections, not Discord friends. Both people must join the verified Hub community. A request requires the other person to accept. Hidden or expired community profiles are withheld.
+- A single driver group per profile; the owner invites accepted friends (max. six). Invitations must be accepted. A pending invite does not reveal the group member list. The owner can remove members or dissolve the group.
+- A group owner can publish a bounded timetable suggestion (server, station, simulated time and distinct train numbers) to accepted, verified group members only. This is a proposal, never a guaranteed meeting or a reservation. Membership changes clear the proposal.
+- No additional Discord OAuth scope, bot token, gateway, cron or paid resource. Manual refresh and a 30-action daily cap per profile; existing global cap remains.
+- Migration: apply social.sql to the existing isolated TEST database before deploying the TEST worker. Do not deploy the public worker or migrate its database until the public release is approved. For public rollout migrate the existing public DB first and update the public privacy page to cover friends, groups and the selected timetable proposal.
+- Use node scripts/verify-discord-account.mjs, node scripts/verify-discord-social.mjs, and npm test. After npm run build, node scripts/verify-discord-social-ui.mjs verifies the rendered UI with isolated mocked accounts, and npm run test:ui verifies the normal fixture workflow. No package is necessary for development.
+- TEST remains owner-only; multi-user behavior was validated with simulated identities, not real members.

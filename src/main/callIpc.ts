@@ -98,6 +98,7 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
   on('discord:community',()=>safe('discord-identity',async()=>discord().communityMembers()));
   on('discord:visibility',value=>safe('discord-identity',async()=>{if(typeof value!=='boolean')throw Error('Invalid visibility');return discord().membershipVisibility(value);}));
   on('discord:logout',()=>safe('discord-identity',async()=>discord().logout()));
+  on('discord:social',action=>safe('discord-identity',async()=>discord().socialAction(action)));
   on('discord:delete',()=>safe('discord-identity',async()=>discord().deleteAccount()));
   on('account:refresh',()=>safe('steam-account',async()=> (await account()).status(true)));
   on('account:status',()=>safe('steam-account',async()=> (await account()).status()));

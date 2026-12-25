@@ -1,0 +1,45 @@
+
+.discord-social-dialog{width:min(920px,calc(100vw - 32px));max-height:90vh}
+.hub-social{border:1px solid #33565f;border-radius:12px;padding:16px;margin-top:12px;background:linear-gradient(145deg,#172c2b,#14202a);color:#e4f2ee}
+.hub-social-header{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.hub-social-header h3{margin:2px 0 12px;font-size:23px;color:#edfff4}
+.hub-social-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}
+.hub-social-tabs button,.hub-social-actions button,.hub-social-header button,.hub-social-add button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px}
+.hub-social-tabs .active,.hub-social-primary{background:#176b41;border-color:#41b87a!important;color:#fff!important}
+.hub-social-badge{background:#dbb35c;color:#15201c;border-radius:12px;padding:0 6px}
+.hub-social-person{display:flex;align-items:center;gap:11px;padding:12px 8px;border-top:1px solid #38534d}
+.hub-social-avatar{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:8px;background:#203d3b;overflow:hidden}
+.hub-social-avatar img{width:42px;height:42px;object-fit:cover}
+.hub-social-name{display:flex;flex-direction:column;min-width:0;flex:1}
+.hub-social-name strong{color:#eaffef;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hub-social-name small{color:#9bc1bb;font-size:11px;overflow-wrap:anywhere}
+.hub-social-actions{display:flex;justify-content:flex-end;align-items:center;gap:7px;flex-wrap:wrap;margin-top:4px}
+.hub-social-pill{font-size:12px;color:#a6e2bb;background:#203d2c;padding:3px 8px;border-radius:5px}
+.hub-social h4{font-size:15px;margin:16px 0 6px;color:#e4f2ee}
+.hub-social-empty{padding:10px 12px;border:1px dashed #46615d;border-radius:7px;color:#afc5c0;margin:8px 0}
+.hub-social-add{display:flex;align-items:flex-end;gap:10px;margin-top:12px}
+.hub-social-add label{display:flex;flex-direction:column;gap:4px;flex:1;font-size:12px;font-weight:600}
+.hub-social-add input{min-width:0;padding:9px;background:#101d25;border:1px solid #527689;border-radius:6px;color:#e2fff0}
+.hub-social-error{border-left:3px solid #dcb35c;padding:8px;color:#ffdd9b}
+@media(max-width:680px){.hub-social-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.hub-social-person{flex-wrap:wrap}.hub-social-actions{flex:1 1 100%;justify-content:flex-start}.hub-social-add{flex-direction:column;align-items:stretch}}
+
+.discord-profile-content{padding:18px 22px;line-height:1.55}
+.discord-profile-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 16px}
+.discord-profile-identity{display:flex;align-items:center;gap:14px;min-width:0}
+.discord-profile-avatar{height:56px;width:56px;display:grid;place-items:center;flex-shrink:0;border-radius:12px;border:1px solid #47705e;background:#203d39;overflow:hidden;color:#a5eac5}
+.discord-profile-avatar img{height:100%;width:100%;object-fit:cover}
+.discord-profile-identity h3{margin:0;color:#e5fff1;font-size:21px;font-weight:700;overflow-wrap:anywhere}
+.discord-profile-identity span,.discord-profile-identity small{display:block;color:#aac7c9;font-size:12px;overflow-wrap:anywhere}
+.discord-profile-identity small{font-size:11px;color:#90aaa8}
+.discord-community-banner{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid #465d66;border-radius:10px;background:#172b32}
+.discord-community-banner.verified{border-color:#3a785c;background:linear-gradient(95deg,#183a30,#15252c)}
+.discord-community-symbol{display:grid;place-items:center;width:40px;height:40px;border-radius:9px;flex-shrink:0;color:#7ce6a9;background:#21483b}
+.discord-community-text{display:flex;flex-direction:column;flex:1;min-width:0}
+.discord-community-text strong{font-size:15px;color:#eafdf2}
+.discord-community-text span{font-size:12px;color:#b8d2cf}
+.discord-community-text small{color:#8eaba8;font-size:11px}
+.discord-community-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.discord-profile-privacy{margin-top:12px;color:#9eb8b7;font-size:12px}
+.discord-profile-privacy summary{cursor:pointer;min-height:30px}
+.discord-profile-privacy button{font-size:12px}
+@media(max-width:680px){.discord-profile-top{align-items:flex-start;flex-direction:column}.discord-community-banner{flex-wrap:wrap}.discord-community-text{flex-basis:70%}.discord-community-controls{margin-left:52px}}

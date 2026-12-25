@@ -11,12 +11,24 @@ function fixture(enabled=true,evil=false,endpoint=DISCORD_TEST_ENDPOINT,wrongRed
   if(path==='/v1/discord/start'){const u=new URL(evil?'https://evil.invalid/oauth2/authorize':'https://discord.com/oauth2/authorize');u.search=new URLSearchParams({client_id:DISCORD_CLIENT_ID,redirect_uri:(wrongRedirect?DISCORD_TEST_ENDPOINT:endpoint)+'/discord/callback',scope:'identify',response_type:'code',code_challenge_method:'S256',state:'c'.repeat(64),code_challenge:'d'.repeat(43)}).toString();return Response.json({code,pollSecret,expires:now+600000,url:u.href});}
   if(path==='/v1/discord/poll')return Response.json({state:'ready',token,expires:now+86400000,profile:user});
   expect((init?.headers as Record<string,string>).Authorization).toBe('Bearer '+token);
+  if(path==='/v1/discord/social')return Response.json({relations:[],group:null});
   return Response.json((path.endsWith('/logout')||path.endsWith('/delete'))?{ok:true}:{profile:user});
  });
  const make=()=>new DiscordAccountService(db,vault,fetcher as typeof fetch,open,enabled,()=>now,endpoint);
  return {make,records,fetcher,open,tick:()=>{now+=6000;}};
 }
 describe('Discord identity service',()=>{
+ it('validates community mutations at the main-process boundary and exposes no session credentials',async()=>{
+  const f=fixture(),s=f.make();await expect(s.socialAction({action:'state'})).rejects.toThrow();
+  await s.connect();f.tick();await s.status();
+  const n=f.fetcher.mock.calls.length;
+  await expect(s.socialAction({action:'request',hubId:'invalid'})).rejects.toThrow();
+  await expect(s.socialAction({action:'group-plan',plan:{server:'CZ1',station:'Centralna',at:Date.now(),trainNumbers:['123','123']}})).rejects.toThrow();
+  expect(f.fetcher.mock.calls.length).toBe(n);
+  expect(await s.socialAction({action:'state'})).toEqual({relations:[],group:null});
+  const body=JSON.parse(String(f.fetcher.mock.calls.at(-1)?.[1]?.body));expect(body).toEqual({action:'state'});
+ });
+
  it('uses the public callback only for the public endpoint and deletes on explicit action',async()=>{
   const bad=fixture(true,false,DISCORD_PUBLIC_ENDPOINT,true);expect((await bad.make().connect()).pending).toBe(false);expect(bad.open).not.toHaveBeenCalled();
   const f=fixture(true,false,DISCORD_PUBLIC_ENDPOINT),s=f.make();expect((await s.connect()).pending).toBe(true);

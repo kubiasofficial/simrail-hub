@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import type {Database} from './Database';
-import type {DiscordAccountStatus,DiscordProfile} from '../types/discordAccount';
+import type {DiscordAccountStatus,DiscordProfile,DiscordSocialAction,DiscordSocialState,DiscordRideProposal} from '../types/discordAccount';
 export const DISCORD_TEST_ENDPOINT='https://simrail-hub-discord-test.suslik-kuba.workers.dev';
 export const DISCORD_PUBLIC_ENDPOINT='https://simrail-hub-discord.suslik-kuba.workers.dev';
 export const DISCORD_CLIENT_ID='1585919019926552628';
@@ -13,6 +13,36 @@ function profile(p:unknown):DiscordProfile {
  if(!x||!/^SRH-[0-9A-F]{20}$/.test(x.hubId)||typeof x.name!=='string'||!x.name||x.name.length>100||x.avatar!==null&&!(typeof x.avatar==='string'&&/^https:\/\/cdn\.discordapp\.com\/avatars\/\d{17,20}\/(a_)?[a-f0-9]{32}\.png\?size=128$/.test(x.avatar)))throw Error('Neplatný profil.');
  return {hubId:x.hubId,name:x.name,avatar:x.avatar,...(Number.isFinite(x.memberVerifiedAt)?{memberVerifiedAt:Number(x.memberVerifiedAt),communityVisible:x.communityVisible===true}:{})};
 }
+
+const socialActions=new Set(['state','request','accept','remove','group-create','group-invite','group-accept','group-leave','group-kick','group-plan','group-plan-clear']);
+const targetActions=new Set(['request','accept','remove','group-invite','group-kick']);
+function safePlan(raw:unknown):DiscordRideProposal{
+ const p=raw as DiscordRideProposal;
+ if(!p||typeof p.server!=='string'||!/^[-\w]{1,40}$/.test(p.server)||typeof p.station!=='string'||p.station.trim().length<1||p.station.length>100||/[\u0000-\u001f]/.test(p.station)||!Number.isSafeInteger(p.at)||p.at<0||p.at>4102444800000||!Array.isArray(p.trainNumbers)||p.trainNumbers.length<2||p.trainNumbers.length>6||p.trainNumbers.some(n=>typeof n!=='string'||!/^\d{1,12}$/.test(n))||new Set(p.trainNumbers).size!==p.trainNumbers.length)throw Error('Neplatný návrh jízdy.');
+ return {server:p.server,station:p.station.trim(),at:p.at,trainNumbers:p.trainNumbers};
+}
+function socialInput(raw:unknown){
+ const b=raw as DiscordSocialAction;
+ if(!b||typeof b!=='object'||!socialActions.has(b.action))throw Error('Neplatná akce.');
+ if(b.action==='group-plan')return {action:b.action,plan:safePlan(b.plan)};
+ if(targetActions.has(b.action)){
+  const hubId=(b as {hubId?:unknown}).hubId;
+  if(typeof hubId!=='string'||!/^SRH-[0-9A-F]{20}$/.test(hubId))throw Error('Neplatné Hub ID.');
+  return {action:b.action,hubId};
+ }
+ return {action:b.action};
+}
+function socialResult(raw:unknown):DiscordSocialState{
+ const s=raw as DiscordSocialState;
+ if(!s||!Array.isArray(s.relations)||s.relations.length>50)throw Error('Neplatná odpověď.');
+ const relations=s.relations.map(x=>{if(!['friend','incoming','outgoing'].includes(x.status))throw Error('Neplatná žádost.');return {...profile(x),status:x.status};});
+ if(s.group===null)return {relations,group:null};
+ const g=s.group;
+ if(!g||!uuid.test(g.id)||typeof g.own!=='boolean'||typeof g.accepted!=='boolean'||!Array.isArray(g.members)||g.members.length>6)throw Error('Neplatná skupina.');
+ const proposal=g.proposal===null?null:{...safePlan(g.proposal),createdAt:Number(g.proposal.createdAt)};if(proposal&&!Number.isSafeInteger(proposal.createdAt))throw Error('Neplatný čas návrhu.');
+ return {relations,group:{proposal,id:g.id,own:g.own,accepted:g.accepted,owner:g.owner===null?null:profile(g.owner),members:g.members.map(m=>{if(typeof m.accepted!=='boolean')throw Error('Neplatný člen.');return {...profile(m),accepted:m.accepted};})}};
+}
+
 export class DiscordAccountService {
  private client:string;private session:Session|null=null;private pending:Pending|null=null;private data:DiscordProfile|null=null;private error:string|null=null;
  private next=0;private flight:Promise<void>|null=null;private generation=0;private busy=false;
@@ -28,7 +58,7 @@ export class DiscordAccountService {
   if(!this.enabled)throw Error('Testovací přihlášení není aktivní.');
   const headers:Record<string,string>={'Content-Type':'application/json'};if(session){headers.Authorization='Bearer '+session.token;headers['X-SimRail-Client']=this.client;}
   const r=await this.fetcher(this.endpoint+path,{method:'POST',headers,body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(15000)});
-  const t=await r.text();if(t.length>16000)throw Error('Neplatná odpověď služby.');return {status:r.status,ok:r.ok,data:JSON.parse(t)};
+  const t=await r.text();if(t.length>40000)throw Error('Neplatná odpověď služby.');return {status:r.status,ok:r.ok,data:JSON.parse(t)};
  }
  async connect(community=false){
   if(!this.enabled||this.busy||this.pending||this.session&&!community)return this.snapshot();
@@ -82,6 +112,20 @@ export class DiscordAccountService {
   if(!r.ok||!Array.isArray(r.data.members)||r.data.members.length>50)throw Error('Seznam komunity není dostupný.');
   return r.data.members.map(profile);
  }
+
+ async socialAction(action:unknown):Promise<DiscordSocialState>{
+  const body=socialInput(action);
+  if(!this.enabled||!this.session||this.pending)throw Error('Přihlas se a ověř členství.');
+  const generation=this.generation,r=await this.request('/v1/discord/social',body,this.session);
+  if(generation!==this.generation)throw Error('Přihlášení se změnilo.');
+  if(r.status===403)throw Error('Ověř členství a připoj se ke komunitě.');
+  if(r.status===429)throw Error('Bezplatný limit akcí. Zkus to později.');
+  if(r.status===404)throw Error('Člen není dostupný nebo Hub ID neexistuje.');
+  if(r.status===409)throw Error('Akci nelze dokončit: skupina je plná, člen má již skupinu nebo žádost není platná.');
+  if(!r.ok)throw Error('Komunitní služba je dočasně nedostupná.');
+  return socialResult(r.data);
+ }
+
  async deleteAccount(){
   if(!this.enabled||!this.session||this.pending)throw Error('Sign in before deleting your profile.');
   const session=this.session,generation=this.generation;

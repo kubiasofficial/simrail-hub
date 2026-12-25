@@ -79,6 +79,7 @@ export interface IpcMap {
   'discord:community':{args:[];result:Res<import('./discordAccount').DiscordProfile[]>};
   'discord:visibility':{args:[boolean];result:Res<import('./discordAccount').DiscordAccountStatus>};
   'discord:logout':{args:[];result:Res<import('./discordAccount').DiscordAccountStatus>};
+  'discord:social':{args:[import('./discordAccount').DiscordSocialAction];result:Res<import('./discordAccount').DiscordSocialState>};
   'discord:delete':{args:[];result:Res<import('./discordAccount').DiscordAccountStatus>};
   'account:refresh':{args:[];result:Res<import('./steamAccount').SteamAccountStatus>};
   'account:status':{args:[];result:Res<import('./steamAccount').SteamAccountStatus>};
@@ -144,7 +145,7 @@ export interface IpcMap {
 }
 export type CallChannel = keyof IpcMap;
 export const CALL_CHANNELS: readonly CallChannel[] = [
-  'discord:status','discord:connect','discord:verify-community','discord:community','discord:visibility','discord:logout','discord:delete',
+  'discord:status','discord:connect','discord:verify-community','discord:community','discord:visibility','discord:logout','discord:delete','discord:social',
   'account:refresh','account:status','account:connect','account:logout','account:visibility','account:ranking','account:end-active',
   'duty:start','duty:end','driving:connect','driving:status','driving:start','driving:end','driving:resume','driving:retry',
   'gameNotice:show','gameNotice:clear','minimap:window','panel:open','radio:remote','radio:publish','radio:now-playing','dlc:list','update:status','update:auto-check','update:install','audio:gong','audio:radio','recordings:status','recordings:choose','recordings:render',
