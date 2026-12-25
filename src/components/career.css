@@ -13,3 +13,4 @@
 @media(prefers-reduced-motion:reduce){.career-award-medal,.career-award-xp{animation:none}}html[data-animations=off] :is(.career-award-medal,.career-award-xp){animation:none}
 @media(max-width:600px){.career-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .v2-home-welcome .career-home-badge{pointer-events:auto;cursor:pointer}.career-home-badge:hover{color:#e0ffe8}.career-home-badge:focus-visible{outline:2px solid #80dba6;outline-offset:3px;border-radius:4px}
+.career-sound-toggle{display:flex;align-items:center;gap:7px;color:#c3dfcf;font-size:12px}.career-sound-toggle input{accent-color:#7acda0}

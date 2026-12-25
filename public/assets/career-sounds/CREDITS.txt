@@ -1,0 +1,5 @@
+Kenney – Interface Sounds (2020), CC0 1.0.
+Original pack: https://kenney.nl/assets/interface-sounds
+Verified CC0 WAV mirror: https://github.com/Calinou/kenney-interface-sounds
+xp.wav = confirmation_001.wav | Git blob 57b0731148815280947db27a3015c483c3fa24e7
+achievement.wav = confirmation_004.wav | Git blob 4aa7f6599f0b3291308dc23b39eb555a85dee478
