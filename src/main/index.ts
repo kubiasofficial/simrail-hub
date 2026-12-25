@@ -1,4 +1,4 @@
-import {winter} from '../services/winter';
+import {winter,isChristmasPhase} from '../services/winter';
 import {validRadioCommand,radioSnapshot,EMPTY_RADIO_STATE,type RadioRemoteState} from '../types/radioRemote';
 import {GameNoticeWindow} from './GameNoticeWindow';
 import {MinimapWindow} from './MinimapWindow';
@@ -206,7 +206,7 @@ if (!app.requestSingleInstanceLock()) {
     registerGameIpc(() => mainWindow, ctx.settings, trustedFrame);
     let festive=false;
     const syncIcon=async()=>{
-      const next=(await ctx.settings.get()).winter.enabled && !!winter(Date.now());
+      const next=(await ctx.settings.get()).winter.enabled && isChristmasPhase(winter(Date.now()));
       if(next===festive || !mainWindow || mainWindow.isDestroyed())return;
       mainWindow.setIcon(join(__dirname,'../../build',next?'icon-christmas.png':'icon.png'));
       festive=next;

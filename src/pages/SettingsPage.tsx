@@ -153,11 +153,11 @@ export function SettingsPage() {
       </Section>
 
       <Section title="Zimní výzdoba">
-        <Row label="Sváteční motiv" hint="1. 12. – 6. 1.">
+        <Row label="Sváteční motiv" hint="1.–26. 12. Vánoce · 27. 12.–6. 1. novoroční motiv">
           <input aria-label="Sváteční motiv" type="checkbox" checked={s.winter.enabled} onChange={e=>void update({winter:{enabled:e.target.checked}})}/>
         </Row>
-        <Row label="Sněžení"><input aria-label="Sněžení" type="checkbox" disabled={!s.winter.enabled} checked={s.winter.snow} onChange={e=>void update({winter:{snow:e.target.checked}})}/></Row>
-        <Row label="Projíždějící vlaky"><input aria-label="Projíždějící vlaky" type="checkbox" disabled={!s.winter.enabled} checked={s.winter.trains} onChange={e=>void update({winter:{trains:e.target.checked}})}/></Row>
+        <Row label="Sněžení" hint="Od 27. 12. místo sněhu zlaté jiskry."><input aria-label="Sněžení" type="checkbox" disabled={!s.winter.enabled} checked={s.winter.snow} onChange={e=>void update({winter:{snow:e.target.checked}})}/></Row>
+        <Row label="Projíždějící vlaky" hint="Ve vánočním motivu do 26. 12."><input aria-label="Projíždějící vlaky" type="checkbox" disabled={!s.winter.enabled} checked={s.winter.trains} onChange={e=>void update({winter:{trains:e.target.checked}})}/></Row>
       </Section>
 
       <Section title="Data a servery">

@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {useSettings} from '@/stores/settings';
-import {winter,type Winter} from '@/services/winter';
+import {winter,isNewYearPhase,type Winter} from '@/services/winter';
+import {NewYearScene} from './NewYearScene';
 import {paint} from './winterArt';
 import '../styles/winter.css';
 
@@ -91,12 +92,12 @@ export function WinterScene({season}:{season:Winter}){
     return ()=>query.removeEventListener('change',sync);
   },[]);
   const motion=animations&&!reduced;
+  if(isNewYearPhase(season))return <NewYearScene season={season} motion={motion}/>;
   return <div className="winter-scene" data-motion={motion}>
     <img alt="" src={sprite('lights')} width="1440" height="68" className="winter-lights"/>
     <img alt="" src={sprite('tree')} width="300" height="340" className="winter-tree"/>
     {options.trains&&<><div className="winter-rail"/><Train/></>}
     {options.snow&&<Snow/>}
     {season.target&&<Countdown target={season.target} advent={season.phase==='advent'}/>}
-    {motion&&season.phase==='eve'&&<div className="winter-fireworks" aria-hidden="true">{Array.from({length:16},(_,i)=><i key={i} style={{transform:'rotate('+i*22.5+'deg) translateY(-45px)'}}/>)}</div>}
   </div>;
 }

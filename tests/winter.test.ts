@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest';
-import {winter} from '../src/services/winter';
+import {winter,isChristmasPhase,isNewYearPhase} from '../src/services/winter';
 import {normalizeSettings,applyPatch} from '../src/services/settingsSchema';
 
 it.each([
@@ -25,4 +25,22 @@ it('keeps seasonal audio independent from visuals and migrates old profiles',()=
  expect(changed.winter).toEqual({enabled:true,trains:true,snow:false});
  expect(changed.announcements.seasonal).toBe(false);
  expect(normalizeSettings({winter:{enabled:'no'}}).winter.enabled).toBe(true);
+});
+
+it('changes the Christmas presentation at Prague midnight on Dec 27 and restores normal in January',()=>{
+ expect(isChristmasPhase(winter(Date.parse('2026-12-26T22:59:59Z')))).toBe(true);
+ expect(isNewYearPhase(winter(Date.parse('2026-12-26T23:00:00Z')))).toBe(true);
+ expect(isChristmasPhase(winter(Date.parse('2026-12-26T23:00:00Z')))).toBe(false);
+ expect(winter(Date.parse('2026-12-27T12:00:00Z'))?.targetYear).toBe(2027);
+ expect(winter(Date.parse('2026-12-31T23:00:00Z'))?.targetYear).toBe(2027);
+ expect(isNewYearPhase(winter(Date.parse('2027-01-06T22:59:59Z')))).toBe(true);
+ expect(isNewYearPhase(winter(Date.parse('2027-01-06T23:00:00Z')))).toBe(false);
+ expect(winter(Date.parse('2029-12-27T12:00:00Z'))?.targetYear).toBe(2030);
+});
+it('permits a single brief animation window at actual local midnight, not during the whole day',()=>{
+ expect(winter(Date.parse('2026-12-31T22:59:59Z'))?.celebrate).toBe(false);
+ expect(winter(Date.parse('2026-12-31T23:00:00Z'))?.celebrate).toBe(true);
+ expect(winter(Date.parse('2026-12-31T23:00:11Z'))?.celebrate).toBe(true);
+ expect(winter(Date.parse('2026-12-31T23:00:12Z'))?.celebrate).toBe(false);
+ expect(winter(Date.parse('2027-01-01T10:00:00Z'))?.celebrate).toBe(false);
 });

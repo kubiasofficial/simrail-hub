@@ -1,6 +1,7 @@
 import {DiscordHomeWelcome} from '@/components/DiscordHomeWelcome';
 import {useEffect,useState,type CSSProperties} from 'react';
 import {homePhoto} from '@/services/homeBackground';
+import {isChristmasPhase,isNewYearPhase} from '@/services/winter';
 import {FolderSearch,Play,RefreshCw} from 'lucide-react';
 import {useGame} from '@/stores/game';
 import {useAutomaticUpdates} from '@/stores/automaticUpdates';
@@ -16,7 +17,9 @@ export function HomePage() {
     try{return homePhoto(window.localStorage);}catch{return homePhoto(null);}
   });
   // Custom-property URLs otherwise resolve relative to the bundled stylesheet, not Home.
-  const backgroundUrl=new URL('./assets/home/rotation/'+background+'.webp',window.location.href).href;
+  const newYear=isNewYearPhase(season);
+  const displayBackground=newYear?'platform':background;
+  const backgroundUrl=new URL('./assets/home/rotation/'+displayBackground+'.webp',window.location.href).href;
   const backgroundStyle={'--home-background':'url('+JSON.stringify(backgroundUrl)+')'} as CSSProperties;
   useEffect(()=>{startupShown=true;},[]);
   const {detect,launch,pickFolder,result,error,loading,launching}=useGame();
@@ -25,7 +28,7 @@ export function HomePage() {
   const busy=update?.status==='checking'||update?.status==='downloading'||update?.status==='ready';
   useEffect(()=>{void detect();},[detect]);
 
-  return <section className="v2-home" data-winter={season?.phase} data-startup={startup} data-background={background} style={backgroundStyle} aria-labelledby="v2-home-title">
+  return <section className="v2-home" data-winter={season?.phase} data-new-year={newYear||undefined} data-startup={startup} data-background={displayBackground} style={backgroundStyle} aria-labelledby="v2-home-title">
     {season&&<WinterScene season={season}/>}
     <DiscordHomeWelcome/>
     <div className="v2-home-content">
@@ -36,7 +39,7 @@ export function HomePage() {
         <circle cx="156" cy="28" r="7" fill="currentColor" stroke="#14241e" strokeWidth="2"/>
         </g>
         {startup&&<use className="v2-track-shine" href="#home-track-mark" clipPath="url(#home-track-sweep)"/>}
-        {season&&season.phase!=='winter'&&season.phase!=='newYear'&&<g transform="translate(234 -3) rotate(14)"><path fill="#b82330" d="M0 5 Q3 -39 39 -8 L47 1 Q33 -6 29 5Z"/><rect x="-3" y="0" width="36" height="9" rx="4" fill="white"/><circle cx="47" cy="1" r="6" fill="white"/></g>}
+        {isChristmasPhase(season)&&<g transform="translate(234 -3) rotate(14)"><path fill="#b82330" d="M0 5 Q3 -39 39 -8 L47 1 Q33 -6 29 5Z"/><rect x="-3" y="0" width="36" height="9" rx="4" fill="white"/><circle cx="47" cy="1" r="6" fill="white"/></g>}
       </svg>
       <h1 id="v2-home-title">SimRail Hub</h1>
       {season&&<WinterGreeting phase={season.phase}/>}

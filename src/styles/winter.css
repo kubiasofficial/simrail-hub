@@ -22,9 +22,6 @@
 .winter-count strong { grid-column:1/-1;max-width:210px;justify-self:center;letter-spacing:.18em;color:#ffda92;font-size:12px }
 .winter-count b { display:block;position:relative;min-width:46px;padding:7px 3px;margin-bottom:5px;border:1px solid #526169;border-radius:5px;background:#1b262f;color:white;font:700 26px Consolas,monospace }
 .winter-count b::after { content:'';position:absolute;inset:50% 0 auto;height:1px;background:#080e1677 }
-.winter-fireworks { position:absolute;top:31%;left:14%;animation:winter-burst 6s ease-out infinite }
-.winter-fireworks i {position:absolute;background:#ffdb8d;width:3px;height:7px;border-radius:50%;box-shadow:0 0 9px gold}
-@keyframes winter-burst {0%{opacity:0;transform:scale(.1)}5%{opacity:1}26%,100%{opacity:0;transform:scale(1.7)}}
 [data-window-active=false] .winter-scene * {animation-play-state:paused!important}
 @media(max-height:740px),(max-width:1180px){
   .v2-home[data-winter] {padding:67px 12px 85px}

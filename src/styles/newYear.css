@@ -1,0 +1,36 @@
+/* New Year's theme starts on December 27, separate from the Christmas scene. */
+.v2-home[data-winter][data-new-year=true] {padding:clamp(36px,7vh,84px) 25px;overflow:hidden}
+.v2-home[data-winter][data-new-year=true]::before {background-position:center 53%;filter:brightness(.58) saturate(.72);clip-path:inset(0)}
+.v2-home[data-winter][data-new-year=true]::after {background:radial-gradient(ellipse at 75% 4%,#eac68226,transparent 30%),linear-gradient(180deg,#07182788 0%,#0b172887 52%,#090f16e8 100%)}
+.v2-home[data-winter][data-new-year=true] .v2-home-content {z-index:1;gap:clamp(14px,2.7vh,28px)}
+.v2-home[data-winter][data-new-year=true] .v2-home-welcome {top:clamp(20px,3.8vh,38px)}
+.new-year-scene {position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none;z-index:0}
+.new-year-halo {position:absolute;right:3%;top:-90px;width:440px;height:440px;border-radius:50%;background:radial-gradient(circle,#fcd69219,transparent 65%)}
+.new-year-mark {position:absolute;top:2.5%;right:7%;font-size:clamp(100px,17vw,235px);font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.08em;line-height:1;text-align:right;white-space:nowrap;display:flex;align-items:center;color:#f0d7a462;text-shadow:0 0 42px #f4c77844;opacity:.92;mask-image:linear-gradient(black 12%,#000d 63%,transparent 100%)}
+.new-year-flip {display:inline-grid;perspective:500px;transform-style:preserve-3d}
+.new-year-flip span {grid-area:1/1;transform-origin:center;backface-visibility:hidden;white-space:nowrap}
+.new-year-next {color:#ffe2a4a0;text-shadow:0 0 52px #f5bc5166;opacity:0}
+.new-year-scene[data-motion=true] .new-year-old {animation:new-year-out 12s ease-in-out infinite both}
+.new-year-scene[data-motion=true] .new-year-next {animation:new-year-in 12s ease-in-out infinite both}
+@keyframes new-year-out {0%,15%{transform:rotateX(0);opacity:1}28%,90%{transform:rotateX(-88deg);opacity:0}100%{transform:rotateX(0);opacity:1}}
+@keyframes new-year-in {0%,15%{transform:rotateX(88deg);opacity:0}28%,90%{transform:rotateX(0);opacity:1}100%{transform:rotateX(88deg);opacity:0}}
+.new-year-foreground {position:absolute;inset:0;background-image:var(--home-background);background-position:center 53%;background-size:cover;background-repeat:no-repeat;filter:brightness(.55) saturate(.65);mask-image:linear-gradient(transparent 27%,#0002 37%,#0008 58%,transparent 94%);opacity:.28}
+.new-year-sparks {position:absolute;inset:0;overflow:hidden}
+.new-year-sparks i {position:absolute;border-radius:50%;background:#ffe8b3;box-shadow:0 0 10px 1px #ffcf7e66;opacity:.24}
+.new-year-scene[data-motion=true] .new-year-sparks i {animation:new-year-spark ease-in-out infinite}
+@keyframes new-year-spark {0%,100%{transform:translateY(12px);opacity:0}25%{opacity:.37}72%{opacity:.3}99%{transform:translateY(-42px);opacity:0}}
+.new-year-count {position:absolute;left:clamp(18px,2.6vw,36px);bottom:clamp(22px,4.7vh,38px);text-align:left;color:#f1ddba;display:flex;flex-direction:column;gap:10px}
+.new-year-count>strong{font-size:12px;line-height:1.1;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#e6c17e}
+.new-year-count-boxes {display:flex;gap:7px}
+.new-year-count-boxes>div {display:grid;place-items:center;background:linear-gradient(#213033bb,#101719d9);border:1px solid #bba06c6f;border-radius:6px;min-width:62px;padding:7px 4px;box-shadow:0 2px 6px #0004}
+.new-year-count-boxes b {font:700 29px Consolas,monospace;font-variant-numeric:tabular-nums}
+.new-year-count-boxes span {margin-top:3px;font-size:9px;color:#b7c4c6;text-transform:uppercase;letter-spacing:.11em}
+.new-year-line {position:absolute;inset:auto 0 0;height:3px;background:linear-gradient(90deg,transparent,#ae8647aa,transparent)}
+.new-year-fireworks {position:absolute;inset:0}
+.new-year-burst {position:absolute;opacity:0;animation:new-year-burst 4s ease-out 1 both}
+.new-year-burst i {position:absolute;width:3px;height:6px;border-radius:50%;background:#ffd78b;box-shadow:0 0 9px #f8c570}
+@keyframes new-year-burst {0%{opacity:0;scale:.1}20%{opacity:.8}100%{opacity:0;scale:2}}
+[data-window-active=false] .new-year-scene :is(.new-year-old,.new-year-next,.new-year-sparks i){animation-play-state:paused!important}
+@media(max-width:1180px),(max-height:740px){.v2-home[data-winter][data-new-year=true]{padding:clamp(24px,4vh,44px) 25px 116px}.new-year-count-boxes>div {min-width:46px;padding:5px 3px}.new-year-count-boxes b{font-size:22px}.new-year-mark{top:3%;right:5%;font-size:clamp(85px,15vw,185px)}}
+@media(max-height:520px){.v2-home[data-winter][data-new-year=true]{padding:25px 15px 116px}.v2-home[data-winter][data-new-year=true] .v2-home-welcome {top:auto!important}.new-year-count{bottom:14px}.new-year-mark{font-size:clamp(85px,13vw,160px)}}
+@media(prefers-reduced-motion:reduce){.new-year-sparks i{animation:none!important}}
