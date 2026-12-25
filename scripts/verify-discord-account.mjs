@@ -20,8 +20,8 @@ globalThis.fetch=async (url,options)=>{
 };
 const post=(path,b={},headers={})=>worker.fetch(new Request('https://test.invalid'+path,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(b)}),env);
 const cb=(state,extra='')=>worker.fetch(new Request(env.REDIRECT_URI+'?state='+state+'&code=mock&iss=https%3A%2F%2Fdiscord.com'+extra),env);
-async function start(client=crypto.randomUUID(),community=false){
- const x=await post('/v1/discord/start',{clientId:client,community});assert.equal(x.status,200);const j=await x.json(),u=new URL(j.url);
+async function start(client=crypto.randomUUID(),community=false,joinCommunity=false){
+ const x=await post('/v1/discord/start',{clientId:client,community,joinCommunity});assert.equal(x.status,200);const j=await x.json(),u=new URL(j.url);
  assert.equal(u.origin,'https://discord.com');assert.equal(u.searchParams.get('scope'),community?'identify guilds.members.read':'identify');providerScope=community?'identify guilds.members.read':'identify';challenge=u.searchParams.get('code_challenge');return {client,j,state:u.searchParams.get('state')};
 }
 try{
@@ -59,6 +59,16 @@ try{
  assert.equal((await post('/v1/discord/community/visibility',{visible:true},mh)).status,200);
  db.prepare('UPDATE discord_community SET verified_at=?').run(Date.now()-86400001);
  assert.equal((await post('/v1/discord/community',{},mh)).status,403);
+ const rejoin=await start(b.client,true,true);assert.equal((await cb(rejoin.state)).status,200);
+ const j=await (await post('/v1/discord/poll',{code:rejoin.j.code,pollSecret:rejoin.j.pollSecret})).json();
+ assert.equal(j.profile.communityVisible,true);assert.equal(j.profile.hubId,m.profile.hubId);
+ const jh={Authorization:'Bearer '+j.token,'X-SimRail-Client':b.client};
+ assert.equal((await post('/v1/discord/community',{},jh)).status,200);
+ assert.equal((await post('/v1/discord/community/visibility',{visible:false},jh)).status,200);
+ const verifyOnly=await start(b.client,true,false);assert.equal((await cb(verifyOnly.state)).status,200);
+ const v=await (await post('/v1/discord/poll',{code:verifyOnly.j.code,pollSecret:verifyOnly.j.pollSecret})).json();
+ assert.equal(v.profile.communityVisible,false);
+ console.log('AUTOMATIC JOIN TEST OK: explicit join, auto visibility, hide retained on verify-only');
  console.log('COMMUNITY TEST OK: private default, verified membership, opt-in, opt-out, expiry');
  console.log('DISCORD OAUTH TEST OK: PKCE, state, polling secret, replay, device logout, stable ID, owner restriction');
 }finally{globalThis.fetch=old;db.close();}

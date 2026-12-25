@@ -33,7 +33,7 @@ export class DiscordAccountService {
   if(!this.enabled||this.busy||this.pending||this.session&&!community)return this.snapshot();
   this.busy=true;this.error=null;const generation=++this.generation;
   try{
-   const r=await this.request('/v1/discord/start',{clientId:this.client,community}),q=r.data;
+   const r=await this.request('/v1/discord/start',{clientId:this.client,community,joinCommunity:community}),q=r.data;
    if(generation!==this.generation)return this.snapshot();
    if(!r.ok)throw Error('Přihlášení není dostupné. Zkus to později.');
    const u=new URL(String(q.url));if(u.origin!=='https://discord.com'||u.pathname!=='/oauth2/authorize'||u.username||u.password||u.searchParams.get('client_id')!==DISCORD_CLIENT_ID||u.searchParams.get('redirect_uri')!==DISCORD_TEST_ENDPOINT+'/discord/callback'||u.searchParams.get('scope')!==(community?'identify guilds.members.read':'identify')||u.searchParams.get('response_type')!=='code'||u.searchParams.get('code_challenge_method')!=='S256'||!hex.test(u.searchParams.get('state')||'')||!/^[a-zA-Z0-9_-]{43}$/.test(u.searchParams.get('code_challenge')||'')||!uuid.test(q.code)||!hex.test(q.pollSecret)||!Number.isFinite(q.expires)||q.expires<=this.now()||q.expires>this.now()+660000)throw Error('Neplatná přihlašovací adresa.');

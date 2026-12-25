@@ -29,7 +29,7 @@ async function callback(req,env,now){
  const q=new URL(req.url).searchParams;
  if(q.getAll('state').length!==1||!hex.test(q.get('state')||'')||q.getAll('code').length>1||q.getAll('iss').length>1||q.has('iss')&&q.get('iss')!=='https://discord.com')return page(false);
  // Atomically consume the callback before making the external request.
- const p=await sql(env,"UPDATE login_pending SET phase='exchanging' WHERE state=? AND phase='pending' AND expires>? RETURNING code,verifier",q.get('state'),now).first();
+ const p=await sql(env,"UPDATE login_pending SET phase=CASE WHEN phase='pending-join' THEN 'exchanging-join' ELSE 'exchanging' END WHERE state=? AND phase IN ('pending','pending-join') AND expires>? RETURNING code,verifier,phase",q.get('state'),now).first();
  if(!p)return page(false);
  try{
   const c=q.get('code');if(!c||c.length>512||q.has('error'))throw Error('denied');
@@ -54,13 +54,16 @@ async function callback(req,env,now){
     const member=await fetch('https://discord.com/api/v10/users/@me/guilds/'+GUILD_ID+'/member',{headers:{Authorization:'Bearer '+token.access_token},redirect:'manual',signal:AbortSignal.timeout(12000)});
     if(member.ok){const m=await member.json();if(Array.isArray(m.roles)&&typeof m.joined_at==='string'&&(!m.user||m.user.id===u.id))verified=now;}
    }catch{}
-   await sql(env,'INSERT INTO discord_community(discord_id,verified_at) VALUES(?,?) ON CONFLICT(discord_id) DO UPDATE SET verified_at=excluded.verified_at',u.id,verified).run();
+   // New client explicitly discloses automatic profile visibility before this join.
+   // Legacy verification alone is not consent; explicit hidden profiles remain hidden unless they rejoin.
+   const join=verified>0&&p.phase==='exchanging-join'?1:0;
+   await sql(env,'INSERT INTO discord_community(discord_id,verified_at,visible) VALUES(?,?,?) ON CONFLICT(discord_id) DO UPDATE SET verified_at=excluded.verified_at,visible=CASE WHEN excluded.visible=1 THEN 1 ELSE discord_community.visible END',u.id,verified,join).run();
   }
-  const ready=await sql(env,"UPDATE login_pending SET phase='ready',discord_id=?,verifier='' WHERE code=? AND phase='exchanging' AND expires>?",u.id,p.code,Date.now()).run();
+  const ready=await sql(env,"UPDATE login_pending SET phase='ready',discord_id=?,verifier='' WHERE code=? AND phase IN ('exchanging','exchanging-join') AND expires>?",u.id,p.code,Date.now()).run();
   // Discord user tokens stay in memory only; never returned or written to D1.
   return page(changed(ready));
  }catch{
-  await sql(env,"UPDATE login_pending SET phase='failed',verifier='' WHERE code=? AND phase='exchanging'",p.code).run();
+  await sql(env,"UPDATE login_pending SET phase='failed',verifier='' WHERE code=? AND phase IN ('exchanging','exchanging-join')",p.code).run();
   return page(false);
  }
 }
@@ -84,7 +87,7 @@ export default {
     if(!await cap(env,'login:'+day+':'+ipHash,12,until)||!await cap(env,'starts:'+day,100,until))return error('Login limit reached.',429);
     await env.DB.batch([sql(env,'DELETE FROM login_pending WHERE expires<=?',now),sql(env,'DELETE FROM discord_sessions WHERE expires<=?',now),sql(env,'DELETE FROM discord_rates WHERE expires<=?',now)]);
     const code=crypto.randomUUID(),pollSecret=random(),state=random(),verifier=random(),expires=now+600000;
-    await sql(env,'INSERT INTO login_pending(code,client,poll_hash,state,verifier,expires) VALUES(?,?,?,?,?,?)',code,b.clientId,await hash(pollSecret),state,verifier,expires).run();
+    await sql(env,'INSERT INTO login_pending(code,client,poll_hash,state,verifier,expires,phase) VALUES(?,?,?,?,?,?,?)',code,b.clientId,await hash(pollSecret),state,verifier,expires,b.community===true&&b.joinCommunity===true?'pending-join':'pending').run();
     const url=new URL('https://discord.com/oauth2/authorize');
     url.search=new URLSearchParams({client_id:env.DISCORD_CLIENT_ID,response_type:'code',redirect_uri:env.REDIRECT_URI,scope:b.community===true?'identify guilds.members.read':'identify',state,code_challenge:await challenge(verifier),code_challenge_method:'S256'}).toString();
     return json({code,pollSecret,expires,url:url.href});
