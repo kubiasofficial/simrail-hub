@@ -47,3 +47,8 @@ presence-relay/.dev.vars*
 account-relay/.wrangler/
 account-relay/.dev.vars*
 account-relay/wrangler.local.*
+
+# Isolated Discord TEST bindings
+discord-relay/.wrangler/
+discord-relay/.dev.vars*
+discord-relay/wrangler.test.local.jsonc

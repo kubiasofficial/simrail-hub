@@ -73,6 +73,9 @@ export interface IpcMap {
   'panel:open':{args:['map'|'radio',string|null,string|null];result:Res<null>};
   'radio:remote':{args:[import('./radioRemote').RadioCommand|null];result:Res<import('./radioRemote').RadioRemoteState>};
   'radio:publish':{args:[import('./radioRemote').RadioRemoteState];result:Res<null>};
+  'discord:status':{args:[];result:Res<import('./discordAccount').DiscordAccountStatus>};
+  'discord:connect':{args:[];result:Res<import('./discordAccount').DiscordAccountStatus>};
+  'discord:logout':{args:[];result:Res<import('./discordAccount').DiscordAccountStatus>};
   'account:refresh':{args:[];result:Res<import('./steamAccount').SteamAccountStatus>};
   'account:status':{args:[];result:Res<import('./steamAccount').SteamAccountStatus>};
   'account:connect':{args:[];result:Res<import('./steamAccount').SteamAccountStatus>};
@@ -137,6 +140,7 @@ export interface IpcMap {
 }
 export type CallChannel = keyof IpcMap;
 export const CALL_CHANNELS: readonly CallChannel[] = [
+  'discord:status','discord:connect','discord:logout',
   'account:refresh','account:status','account:connect','account:logout','account:visibility','account:ranking','account:end-active',
   'duty:start','duty:end','driving:connect','driving:status','driving:start','driving:end','driving:resume','driving:retry',
   'gameNotice:show','gameNotice:clear','minimap:window','panel:open','radio:remote','radio:publish','radio:now-playing','dlc:list','update:status','update:auto-check','update:install','audio:gong','audio:radio','recordings:status','recordings:choose','recordings:render',

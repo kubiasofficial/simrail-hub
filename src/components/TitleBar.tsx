@@ -1,3 +1,4 @@
+import {DiscordAccountButton} from './DiscordAccountButton';
 import {useNavigation,type PageId} from '@/stores/navigation';
 import {LanguageMenu} from '@/components/LanguageMenu';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -76,7 +77,7 @@ export function TitleBar() {
             {morePages.map(item=><button key={item.id} aria-current={page===item.id?'page':undefined} onClick={()=>{navigate(item.id);setMoreOpen(false);moreButton.current?.focus();}}>{item.label}</button>)}
           </nav>
         </div>
-        <LanguageMenu/>
+        <DiscordAccountButton/><LanguageMenu/>
         <button className={btn} aria-label="Nastavení" aria-current={page==='settings'?'page':undefined} onClick={()=>navigate('settings')}><Settings size={17}/></button>
         <button className={btn} aria-label="Minimalizovat" onClick={() => void window.simrailHub?.minimize()}>
           <Minus size={15} />

@@ -1,0 +1,75 @@
+import {randomUUID} from 'node:crypto';
+import type {Database} from './Database';
+import type {DiscordAccountStatus,DiscordProfile} from '../types/discordAccount';
+export const DISCORD_TEST_ENDPOINT='https://simrail-hub-discord-test.suslik-kuba.workers.dev';
+export const DISCORD_CLIENT_ID='1585919019926552628';
+const hex=/^[a-f0-9]{64}$/,uuid=/^[a-f0-9-]{36}$/i,key='discord.identity.session.v1';
+interface Vault {encrypt(text:string):string;decrypt(text:string):string}
+interface Session {token:string;expires:number}
+interface Pending {code:string;pollSecret:string;expires:number}
+function profile(p:unknown):DiscordProfile {
+ const x=p as DiscordProfile;
+ if(!x||!/^SRH-[0-9A-F]{20}$/.test(x.hubId)||typeof x.name!=='string'||!x.name||x.name.length>100||x.avatar!==null&&!(typeof x.avatar==='string'&&/^https:\/\/cdn\.discordapp\.com\/avatars\/\d{17,20}\/(a_)?[a-f0-9]{32}\.png\?size=128$/.test(x.avatar)))throw Error('Neplatný profil.');
+ return {hubId:x.hubId,name:x.name,avatar:x.avatar};
+}
+export class DiscordAccountService {
+ private client:string;private session:Session|null=null;private pending:Pending|null=null;private data:DiscordProfile|null=null;private error:string|null=null;
+ private next=0;private flight:Promise<void>|null=null;private generation=0;private busy=false;
+ constructor(private db:Pick<Database,'getKv'|'setKv'>,private vault:Vault,private fetcher:typeof fetch,private open:(url:string)=>Promise<void>,private enabled:boolean,private now=Date.now){
+  const stored=db.getKv('discord.identity.client.v1');this.client=stored&&uuid.test(stored)?stored:randomUUID();
+  if(!enabled)return;
+  db.setKv('discord.identity.client.v1',this.client);
+  try{const raw=db.getKv(key);if(raw){const s=JSON.parse(vault.decrypt(raw)) as Session;if(hex.test(s.token)&&Number.isFinite(s.expires)&&s.expires>now()&&s.expires<now()+31*86400000)this.session=s;}}catch{}
+ }
+ private snapshot():DiscordAccountStatus{return {enabled:this.enabled,pending:!!this.pending,connected:!!this.session,profile:this.data,error:this.error};}
+ private clear(){this.session=null;this.data=null;this.db.setKv(key,'');}
+ private async request(path:string,body:unknown,session?:Session){
+  if(!this.enabled)throw Error('Testovací přihlášení není aktivní.');
+  const headers:Record<string,string>={'Content-Type':'application/json'};if(session){headers.Authorization='Bearer '+session.token;headers['X-SimRail-Client']=this.client;}
+  const r=await this.fetcher(DISCORD_TEST_ENDPOINT+path,{method:'POST',headers,body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(15000)});
+  const t=await r.text();if(t.length>16000)throw Error('Neplatná odpověď služby.');return {status:r.status,ok:r.ok,data:JSON.parse(t)};
+ }
+ async connect(){
+  if(!this.enabled||this.busy||this.pending||this.session)return this.snapshot();
+  this.busy=true;this.error=null;const generation=++this.generation;
+  try{
+   const r=await this.request('/v1/discord/start',{clientId:this.client}),q=r.data;
+   if(generation!==this.generation)return this.snapshot();
+   if(!r.ok)throw Error('Přihlášení není dostupné. Zkus to později.');
+   const u=new URL(String(q.url));if(u.origin!=='https://discord.com'||u.pathname!=='/oauth2/authorize'||u.username||u.password||u.searchParams.get('client_id')!==DISCORD_CLIENT_ID||u.searchParams.get('redirect_uri')!==DISCORD_TEST_ENDPOINT+'/discord/callback'||u.searchParams.get('scope')!=='identify'||u.searchParams.get('response_type')!=='code'||u.searchParams.get('code_challenge_method')!=='S256'||!hex.test(u.searchParams.get('state')||'')||!/^[a-zA-Z0-9_-]{43}$/.test(u.searchParams.get('code_challenge')||'')||!uuid.test(q.code)||!hex.test(q.pollSecret)||!Number.isFinite(q.expires)||q.expires<=this.now()||q.expires>this.now()+660000)throw Error('Neplatná přihlašovací adresa.');
+   this.pending={code:q.code,pollSecret:q.pollSecret,expires:q.expires};this.next=this.now()+5000;await this.open(u.href);
+  }catch{if(generation===this.generation){this.pending=null;this.error='Přihlášení se nepodařilo otevřít. Zkus to znovu.';}}finally{this.busy=false;}
+  return this.snapshot();
+ }
+ private async refresh(){
+  const generation=this.generation, pending=this.pending,session=this.session,now=this.now();
+  if(pending&&pending.expires<=now){this.pending=null;this.error='Přihlášení vypršelo.';return;}
+  if(session&&session.expires<=now){this.clear();return;}
+  if(now<this.next)return;
+  if(pending){
+   this.next=now+5000;
+   const r=await this.request('/v1/discord/poll',{code:pending.code,pollSecret:pending.pollSecret});
+   if(generation!==this.generation)return;
+   if(r.status===429){this.next=now+60000;this.error='Bezplatný limit služby. Zkus to později.';return;}
+   if(r.status===410){this.pending=null;this.error='Přihlášení skončilo. Zkus to znovu.';return;}
+   if(!r.ok)throw Error('Čekám na připojení ke službě.');
+   if(r.data.state==='ready'){
+    const q=r.data;if(!hex.test(q.token)||!Number.isFinite(q.expires)||q.expires<=now||q.expires>now+31*86400000)throw Error('Neplatná relace.');
+    const p=profile(q.profile),s={token:q.token,expires:q.expires};this.db.setKv(key,this.vault.encrypt(JSON.stringify(s)));this.session=s;this.data=p;this.pending=null;this.next=now+300000;this.error=null;
+   }
+  }else if(session){
+   this.next=now+300000;const r=await this.request('/v1/discord/profile',{},session);
+   if(generation!==this.generation)return;
+   if(r.status===401){this.clear();this.error='Přihlášení vypršelo.';return;}
+   if(!r.ok)throw Error('Profil je dočasně nedostupný.');
+   this.data=profile(r.data.profile);this.error=null;
+  }
+ }
+ async status(){if(!this.enabled)return this.snapshot();if(!this.flight){this.flight=this.refresh().catch(()=>{this.error='Služba Discord je dočasně nedostupná.';this.next=this.now()+30000;}).finally(()=>{this.flight=null;});}await this.flight;return this.snapshot();}
+ async logout(){
+  if(!this.enabled)return this.snapshot();
+  this.generation++;const session=this.session;this.pending=null;this.clear();this.error=null;
+  if(session)try{const r=await this.request('/v1/discord/logout',{},session);if(!r.ok&&r.status!==401)throw Error();}catch{this.error='Místní odhlášení hotové. Odvolání na serveru se nezdařilo; relace vyprší.';}
+  return this.snapshot();
+ }
+}
