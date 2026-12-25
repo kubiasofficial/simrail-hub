@@ -57,3 +57,21 @@
  .v2-main-nav button{padding-inline:.57rem;font-size:.92rem}
  .v2-brand{padding-left:.8rem}
 }
+
+/* A quiet, local-only identity greeting; does not rearrange the main launcher controls. */
+.v2-home-welcome {
+ position:absolute; z-index:2; top:clamp(20px,3.8vh,38px); left:clamp(18px,2.4vw,36px);
+ display:flex; align-items:center; gap:11px; max-width:min(320px,32vw);
+ color:#f6faf8; text-align:left; pointer-events:none;
+}
+.v2-home[data-winter] .v2-home-welcome {top:clamp(61px,8.5vh,85px)}
+.v2-home-welcome-avatar {
+ display:grid; place-items:center; flex:0 0 42px; width:42px;height:42px; overflow:hidden;
+ border:1px solid #54d396ae; border-radius:50%; background:#152822; color:#a0e3bf; box-shadow:0 2px 12px #0005;
+}
+.v2-home-welcome-avatar img { width:100%;height:100%;object-fit:cover; }
+.v2-home-welcome-text {display:flex;flex-direction:column;min-width:0;gap:2px;text-shadow:0 2px 7px #000b;}
+.v2-home-welcome-text span {color:#d5dfdf;font-size:.81rem;font-weight:500;line-height:1.15;}
+.v2-home-welcome-text strong {font-size:clamp(.96rem,1.3vw,1.23rem);font-weight:720;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+@media (max-width:1100px) { .v2-home-welcome{max-width:25vw;gap:8px}.v2-home-welcome-avatar{flex-basis:36px;width:36px;height:36px} }
+@media (max-height:520px) { .v2-home-welcome {position:relative;top:auto!important;left:auto;justify-self:start;margin-bottom:16px;max-width:100%} }

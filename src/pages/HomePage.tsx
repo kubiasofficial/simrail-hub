@@ -1,3 +1,4 @@
+import {DiscordHomeWelcome} from '@/components/DiscordHomeWelcome';
 import {useEffect,useState,type CSSProperties} from 'react';
 import {homePhoto} from '@/services/homeBackground';
 import {FolderSearch,Play,RefreshCw} from 'lucide-react';
@@ -26,6 +27,7 @@ export function HomePage() {
 
   return <section className="v2-home" data-winter={season?.phase} data-startup={startup} data-background={background} style={backgroundStyle} aria-labelledby="v2-home-title">
     {season&&<WinterScene season={season}/>}
+    <DiscordHomeWelcome/>
     <div className="v2-home-content">
       <svg className="v2-track-logo" viewBox="0 0 270 57" fill="none" aria-hidden="true">
         <defs><clipPath id="home-track-sweep"><rect className="v2-track-sweep" x="-38" width="38" height="57"/></clipPath></defs>

@@ -1,10 +1,12 @@
 import {useEffect,useState} from 'react';
 import {LogIn,LogOut,UserRound,Copy,Users,ShieldCheck,RefreshCw} from 'lucide-react';
 import {AppDialog} from './AppDialog';
-import type {DiscordAccountStatus,DiscordProfile} from '@/types/discordAccount';
+import {useDiscordIdentity} from '@/stores/discordIdentity';
+import type {DiscordProfile} from '@/types/discordAccount';
 export function DiscordAccountButton(){
- const [data,setData]=useState<DiscordAccountStatus|null>(null),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[members,setMembers]=useState<DiscordProfile[]|null>(null);
- useEffect(()=>{let alive=true;let timer:ReturnType<typeof setInterval>|undefined;const refresh=async()=>{try{const r=await window.simrailHub!.call('discord:status');if(alive&&r.ok)setData(r.data);}catch{}};
+ const data=useDiscordIdentity(s=>s.data),setData=useDiscordIdentity(s=>s.accept);
+ const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[members,setMembers]=useState<DiscordProfile[]|null>(null);
+ useEffect(()=>{let alive=true;let timer:ReturnType<typeof setInterval>|undefined;const refresh=async()=>{const revision=useDiscordIdentity.getState().revision;try{const r=await window.simrailHub!.call('discord:status');if(alive&&r.ok&&useDiscordIdentity.getState().revision===revision)setData(r.data);}catch{}};
  void window.simrailHub?.getAppInfo().then(info=>{if(alive&&info.channel==='test'){void refresh();timer=setInterval(()=>void refresh(),5000);}}).catch(()=>{});
  return()=>{alive=false;if(timer)clearInterval(timer);};},[]);
  const verified=!!data?.profile?.memberVerifiedAt&&Date.now()-data.profile.memberVerifiedAt<86400000;
