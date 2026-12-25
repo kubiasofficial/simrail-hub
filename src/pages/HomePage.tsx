@@ -2,9 +2,11 @@ import {DiscordHomeWelcome} from '@/components/DiscordHomeWelcome';
 import {useEffect,useState,type CSSProperties} from 'react';
 import {homePhoto} from '@/services/homeBackground';
 import {isChristmasPhase,isNewYearPhase} from '@/services/winter';
-import {FolderSearch,Play,RefreshCw} from 'lucide-react';
+import {FolderSearch,Play,RefreshCw,Users,UserRoundPlus,TrainFront} from 'lucide-react';
 import {useGame} from '@/stores/game';
 import {useAutomaticUpdates} from '@/stores/automaticUpdates';
+import {useDiscordIdentity} from '@/stores/discordIdentity';
+import './homeFacelift.css';
 
 import {useWinter,WinterScene,WinterGreeting} from '@/components/WinterHome';
 
@@ -12,6 +14,7 @@ let startupShown=false;
 
 export function HomePage() {
   const season=useWinter();
+  const discordReady=useDiscordIdentity(s=>s.data?.enabled===true),openSocial=useDiscordIdentity(s=>s.openSocial);
   const [startup]=useState(()=>!startupShown);
   const [background]=useState(()=>{
     try{return homePhoto(window.localStorage);}catch{return homePhoto(null);}
@@ -28,9 +31,8 @@ export function HomePage() {
   const busy=update?.status==='checking'||update?.status==='downloading'||update?.status==='ready';
   useEffect(()=>{void detect();},[detect]);
 
-  return <section className="v2-home" data-winter={season?.phase} data-new-year={newYear||undefined} data-startup={startup} data-background={displayBackground} style={backgroundStyle} aria-labelledby="v2-home-title">
+  return <section className="v2-home v2-home-facelift" data-winter={season?.phase} data-new-year={newYear||undefined} data-startup={startup} data-background={displayBackground} style={backgroundStyle} aria-labelledby="v2-home-title">
     {season&&<WinterScene season={season}/>}
-    <DiscordHomeWelcome/>
     <div className="v2-home-content">
       <svg className="v2-track-logo" viewBox="0 0 270 57" fill="none" aria-hidden="true">
         <defs><clipPath id="home-track-sweep"><rect className="v2-track-sweep" x="-38" width="38" height="57"/></clipPath></defs>
@@ -43,20 +45,23 @@ export function HomePage() {
         {newYear&&<g className="new-year-logo-sparks" fill="#F7D587"><path d="M253 -22 258 -10 270 -5 258 0 253 12 248 0 236 -5 248 -10Z"/><path fill="#FFF1BA" d="M232 -24 234 -19 239 -17 234 -15 232 -10 230 -15 225 -17 230 -19Z"/></g>}
       </svg>
       <h1 id="v2-home-title">SimRail Hub</h1>
-      {season&&<WinterGreeting phase={season.phase}/>}
+      {season?<WinterGreeting phase={season.phase}/>:<p className="v2-home-greeting">Připraveni vyrazit na koleje?</p>}
+      <DiscordHomeWelcome/>
       <div className="v2-home-actions">
         {result?.install
           ? <button className="v2-action v2-action-primary" disabled={loading||launching} onClick={()=>void launch()}><Play size={22} fill="currentColor"/>{launching?'Spouštím…':'Spustit hru'}</button>
           : <button className="v2-action v2-action-primary" disabled={loading||!result&&!error} onClick={()=>void pickFolder()}><FolderSearch size={22}/>{loading||!result&&!error?'Hledám SimRail…':'Vybrat složku SimRailu'}</button>}
         <button className="v2-action" disabled={busy} onClick={()=>void checkUpdates()}><RefreshCw size={22}/>Zkontrolovat aktualizace</button>
       </div>
-      <a className="v2-home-discord" href="https://discord.gg/jg2rxtZ68W" target="_blank" rel="noreferrer">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.5 5.2a17 17 0 0 0-4-1.2l-.5 1a15 15 0 0 0-6 0l-.5-1a17 17 0 0 0-4 1.2A17 17 0 0 0 2 17a16 16 0 0 0 5 2.6l1-1.7-1.6-.8.4-.3a12 12 0 0 0 10.4 0l.4.3-1.6.8 1 1.7a16 16 0 0 0 5-2.6 17 17 0 0 0-2.5-11.8ZM8.7 14.8c-1 0-1.7-.8-1.7-1.8s.7-1.8 1.7-1.8 1.7.8 1.7 1.8-.7 1.8-1.7 1.8Zm6.6 0c-1 0-1.7-.8-1.7-1.8s.7-1.8 1.7-1.8 1.7.8 1.7 1.8-.7 1.8-1.7 1.8Z"/></svg>
-        Komunitní Discord <span aria-hidden="true">↗</span>
-      </a>
+      <nav className="v2-home-links" aria-label="Komunitní funkce">
+        <button type="button" disabled={!discordReady} onClick={()=>openSocial('members')}><Users size={20}/>Komunita</button>
+        <button type="button" disabled={!discordReady} onClick={()=>openSocial('friends')}><UserRoundPlus size={20}/>Přátelé</button>
+        <button type="button" disabled={!discordReady} onClick={()=>openSocial('rides')}><TrainFront size={20}/>Společná jízda</button>
+      </nav>
       {!loading&&!result?.install&&(result||error)&&<p className="v2-home-status">SimRail nebyl nalezen. Vyber složku, ve které je hra nainstalovaná.</p>}
       {error&&<p className="v2-home-status" role="alert">{error}</p>}
       {update&&update.status!=='idle'&&update.status!=='downloading'&&update.status!=='ready'&&<p className="v2-home-status" data-status={update.status} role="status">{update.message}</p>}
     </div>
+    <footer className="v2-home-footer"><span>SimRail Hub</span><i className="v2-home-footer-line" aria-hidden="true"/><span>Společně na trati</span><a className="v2-home-discord" href="https://discord.gg/jg2rxtZ68W" target="_blank" rel="noreferrer">Komunitní Discord ↗</a></footer>
   </section>;
 }

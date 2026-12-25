@@ -3,11 +3,13 @@ import {useEffect,useState} from 'react';
 import {LogIn,LogOut,UserRound,Copy,Users,ShieldCheck} from 'lucide-react';
 import {AppDialog} from './AppDialog';
 import {DiscordSocialPanel} from './DiscordSocialPanel';
-import {useDiscordIdentity} from '@/stores/discordIdentity';
+import {useDiscordIdentity,type DiscordSocialTab} from '@/stores/discordIdentity';
 import type {DiscordProfile} from '@/types/discordAccount';
 
 export function DiscordAccountButton(){
  const data=useDiscordIdentity(s=>s.data),setData=useDiscordIdentity(s=>s.accept);
+ const socialRequest=useDiscordIdentity(s=>s.socialRequest);
+ const [initialTab,setInitialTab]=useState<DiscordSocialTab>('members');
  const [test,setTest]=useState(false),[deleteConfirm,setDeleteConfirm]=useState(false);
  const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[members,setMembers]=useState<DiscordProfile[]|null>(null);
  useEffect(()=>{
@@ -16,6 +18,7 @@ export function DiscordAccountButton(){
   void window.simrailHub?.getAppInfo().then(info=>{if(alive&&(info.channel==='test'||info.channel==='stable')){setTest(info.channel==='test');void refresh();timer=setInterval(()=>void refresh(),5000);}}).catch(()=>{});
   return()=>{alive=false;if(timer)clearInterval(timer);};
  },[]);
+ useEffect(()=>{if(socialRequest&&data?.enabled){setInitialTab(socialRequest.tab);setOpen(true);setDeleteConfirm(false);setMessage('');}},[socialRequest,data?.enabled]);
  const verified=!!data?.profile?.memberVerifiedAt&&Date.now()-data.profile.memberVerifiedAt<86400000;
  const visible=data?.profile?.communityVisible===true;
  useEffect(()=>{
@@ -38,7 +41,7 @@ export function DiscordAccountButton(){
  const privacyUrl=test?'https://simrail-hub-discord-test.suslik-kuba.workers.dev/privacy':'https://simrail-hub-discord.suslik-kuba.workers.dev/privacy';
  const p=data.profile;
  return <>
-  <button type="button" className="steam-profile-button no-drag" aria-label="Discord profil" onClick={()=>{setOpen(true);setDeleteConfirm(false);setMessage('');}}>{p?.avatar?<img src={p.avatar} alt="" width={26} height={26}/>:<UserRound size={17}/>}<span data-no-translate>{p?.name??'Discord'}</span><i className={data.connected?'online':'signed-out'}/></button>
+  <button type="button" className="steam-profile-button no-drag" aria-label="Discord profil" onClick={()=>{setInitialTab('members');setOpen(true);setDeleteConfirm(false);setMessage('');}}>{p?.avatar?<img src={p.avatar} alt="" width={26} height={26}/>:<UserRound size={17}/>}<span data-no-translate>{p?.name??'Discord'}</span><i className={data.connected?'online':'signed-out'}/></button>
   {open&&<AppDialog title="Discord · Hub profil" className={'steam-profile-dialog'+(p?' discord-social-dialog':'')} close={()=>setOpen(false)}><div className="steam-profile-dialog-body discord-profile-content">
   <span className="eyebrow">SIMRAIL HUB{test?' · TEST':''}</span>
   {data.pending?<><p role="status">Dokonči přihlášení v prohlížeči. Hub čeká na potvrzení.</p><button disabled={busy} onClick={()=>void action('discord:logout')}>Zrušit a odhlásit se</button></>:p?<>
@@ -53,7 +56,7 @@ export function DiscordAccountButton(){
    {verified&&!visible&&<button className="secondary-action" disabled={busy} onClick={()=>void visibility(true)}>Připojit se</button>}
    {visible&&<button disabled={busy} onClick={()=>void visibility(false)}>Skrýt profil</button>}</div>
   </div>
-  {verified&&visible&&<DiscordSocialPanel key={p.hubId} self={p} members={members} refreshMembers={refreshList}/>}
+  {verified&&visible&&<DiscordSocialPanel key={p.hubId} initialTab={initialTab} self={p} members={members} refreshMembers={refreshList}/>}
   <details className="discord-profile-privacy"><summary>Soukromí a správa profilu</summary><p>Nečteme zprávy, e-maily, role, seznam přátel v Discordu ani další servery. Přátelství a skupiny v Hubu vznikají až po potvrzení. Sdílíme jen vybraný návrh jízdy ve skupině. Profil můžeš kdykoliv skrýt.</p><p><a href={privacyUrl} target="_blank" rel="noreferrer">Zásady soukromí</a> · Přihlášení je dobrovolné. Relace platí maximálně 30 dnů.</p><button disabled={busy} onClick={()=>setDeleteConfirm(v=>!v)}>Smazat Discord profil Hubu</button>
   {deleteConfirm&&<div role="alert" style={{marginTop:10}}><p>Trvale smaže tvůj Hub profil, přátelství i členství ve skupině a odhlásí všechna zařízení. Nové přihlášení vytvoří nové Hub ID. Steam ani herní data se nesmažou.</p><div className="steam-account-actions"><button disabled={busy} onClick={()=>{setDeleteConfirm(false);void action('discord:delete');}}>Potvrdit smazání profilu</button><button disabled={busy} onClick={()=>setDeleteConfirm(false)}>Zrušit</button></div></div>}
   </details></>:<>

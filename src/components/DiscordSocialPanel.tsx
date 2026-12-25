@@ -4,13 +4,13 @@ import {Users,UserRound,UserPlus,RefreshCw,Check,X,TrainFront} from 'lucide-reac
 import type {DiscordProfile,DiscordSocialAction,DiscordSocialState} from '@/types/discordAccount';
 import {SharedRidePlanner} from './SharedRidePlanner';
 import './discordSocial.css';
-type Tab='members'|'friends'|'group'|'rides';
+import type {DiscordSocialTab as Tab} from '@/stores/discordIdentity';
 const labels:Record<Tab,string>={members:'Komunita',friends:'Přátelé',group:'Skupina',rides:'Společná jízda'};
 function Person({profile,children}:{profile:DiscordProfile;children?:React.ReactNode}){
  return <div className="hub-social-person"><div className="hub-social-avatar">{profile.avatar?<img src={profile.avatar} alt=""/>:<UserRound size={23}/>}</div><div className="hub-social-name"><strong data-no-translate>{profile.name}</strong><small data-no-translate>{profile.hubId}</small></div><div className="hub-social-actions">{children}</div></div>;
 }
-export function DiscordSocialPanel({self,members,refreshMembers}:{self:DiscordProfile;members:DiscordProfile[]|null;refreshMembers:()=>Promise<void>}){
- const [tab,setTab]=useState<Tab>('members'),[data,setData]=useState<DiscordSocialState|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[id,setId]=useState('');
+export function DiscordSocialPanel({self,members,refreshMembers,initialTab='members'}:{initialTab?:Tab;self:DiscordProfile;members:DiscordProfile[]|null;refreshMembers:()=>Promise<void>}){
+ const [tab,setTab]=useState<Tab>(initialTab),[data,setData]=useState<DiscordSocialState|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[id,setId]=useState('');
  const requestId=useRef(0);const mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;requestId.current++;};},[]);
  async function act(action:DiscordSocialAction){
@@ -22,6 +22,7 @@ export function DiscordSocialPanel({self,members,refreshMembers}:{self:DiscordPr
   finally{if(mounted.current&&n===requestId.current)setBusy(false);}
  }
  useEffect(()=>{void act({action:'state'});},[self.hubId]);
+ useEffect(()=>{setTab(initialTab);},[initialTab]);
  const group=data?.group,relations=data?.relations??[],friends=relations.filter(x=>x.status==='friend'),incoming=relations.filter(x=>x.status==='incoming'),outgoing=relations.filter(x=>x.status==='outgoing');
  const membersAccepted=group?.members.filter(x=>x.accepted)??[];
  const availableMembers=(members??[]).filter(m=>m.hubId!==self.hubId);

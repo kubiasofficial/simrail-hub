@@ -60,12 +60,12 @@ export function TitleBar() {
   const btn = 'v2-window-button no-drag';
 
   return (
-    <header className="v2-titlebar drag">
+    <header className="v2-titlebar drag" data-home={page==='home'||undefined}>
       <div className="v2-brand">
-        <span>SimRail Hub</span>{isChristmasPhase(winter)&&<span className="winter-star" aria-hidden="true">❄</span>}
+        <>{page==='home'&&<svg className="v2-home-brand-mark" viewBox="0 0 270 57" fill="none" aria-hidden="true"><path d="M4 28h152c29 0 47-23 74-23h36M4 40h152m0-12c29 0 47 23 74 23h36" stroke="currentColor" strokeWidth="5"/><circle cx="156" cy="28" r="7" fill="currentColor"/></svg>}<span>SimRail Hub</span></>{isChristmasPhase(winter)&&<span className="winter-star" aria-hidden="true">❄</span>}
         {isNewYearPhase(winter)&&<span className="winter-star new-year-star" aria-hidden="true">&#10022;</span>}
         {testChannel&&<small title={'Verze '+version}>TEST</small>}
-        {fixtures&&<small>Ukázková data</small>}
+        {fixtures&&<small className="v2-fixtures-badge">Ukázková data</small>}
       </div>
       <nav className="v2-main-nav no-drag" aria-label="Hlavní navigace">
         {primaryPages.map(item=><button key={item.id} aria-current={page===item.id?'page':undefined} onClick={()=>navigate(item.id)}>{item.label}</button>)}

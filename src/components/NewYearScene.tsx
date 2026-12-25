@@ -28,6 +28,7 @@ export function NewYearScene({season,motion}:{season:Winter;motion:boolean}){
  const before=season.phase==='december'||season.phase==='eve';
  return <div className="new-year-scene" data-motion={motion}>
    <div className="new-year-halo"/>
+   {before&&<div className="v2-home-year-transition" aria-hidden="true">{season.targetYear-1} → {season.targetYear}</div>}
    <YearMark year={season.targetYear} before={before} animate={motion}/>
    <div className="new-year-foreground"/>
    {particles&&<div className="new-year-sparks" aria-hidden="true">{sparks.map((s,i)=><i key={i} style={{left:s.x+'%',top:s.y+'%',width:s.size,height:s.size,animationDelay:s.delay+'s',animationDuration:s.duration+'s'} as CSSProperties}/>)}</div>}
