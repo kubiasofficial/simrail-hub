@@ -7,8 +7,8 @@ it.each([
  ['2026-12-23T22:59:59Z','advent'],['2026-12-23T23:00:00Z','christmas'],
  ['2026-12-26T22:59:59Z','christmas'],['2026-12-26T23:00:00Z','december'],
  ['2026-12-30T23:00:00Z','eve'],['2026-12-31T23:00:00Z','newYear'],
- ['2027-01-01T23:00:00Z','winter'],['2027-01-06T22:59:59Z','winter'],
- ['2027-01-06T23:00:00Z',null],['2027-07-14T20:00:00Z',null]
+ ['2027-01-01T23:00:00Z','winter'],['2027-01-02T22:59:59Z','winter'],
+ ['2027-01-02T23:00:00Z',null],['2027-07-14T20:00:00Z',null]
 ])('applies the Prague calendar at %s',(at,phase)=>{
  expect(winter(Date.parse(at))?.phase??null).toBe(phase);
 });
@@ -33,8 +33,8 @@ it('changes the Christmas presentation at Prague midnight on Dec 27 and restores
  expect(isChristmasPhase(winter(Date.parse('2026-12-26T23:00:00Z')))).toBe(false);
  expect(winter(Date.parse('2026-12-27T12:00:00Z'))?.targetYear).toBe(2027);
  expect(winter(Date.parse('2026-12-31T23:00:00Z'))?.targetYear).toBe(2027);
- expect(isNewYearPhase(winter(Date.parse('2027-01-06T22:59:59Z')))).toBe(true);
- expect(isNewYearPhase(winter(Date.parse('2027-01-06T23:00:00Z')))).toBe(false);
+ expect(isNewYearPhase(winter(Date.parse('2027-01-02T22:59:59Z')))).toBe(true);
+ expect(isNewYearPhase(winter(Date.parse('2027-01-02T23:00:00Z')))).toBe(false);
  expect(winter(Date.parse('2029-12-27T12:00:00Z'))?.targetYear).toBe(2030);
 });
 it('permits a single brief animation window at actual local midnight, not during the whole day',()=>{
@@ -49,8 +49,8 @@ it('switches the Windows runtime icon with Prague seasonal boundaries and the pr
    ['2026-12-26T22:59:59Z','icon-christmas.png'],
    ['2026-12-26T23:00:00Z','icon-new-year.png'],
    ['2026-12-31T23:00:00Z','icon-new-year.png'],
-   ['2027-01-06T22:59:59Z','icon-new-year.png'],
-   ['2027-01-06T23:00:00Z','icon.png']
+   ['2027-01-02T22:59:59Z','icon-new-year.png'],
+   ['2027-01-02T23:00:00Z','icon.png']
  ]){
    expect(seasonalIcon(true,Date.parse(stamp))).toBe(icon);
    expect(seasonalIcon(false,Date.parse(stamp))).toBe('icon.png');

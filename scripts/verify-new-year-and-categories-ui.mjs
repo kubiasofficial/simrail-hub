@@ -43,7 +43,8 @@ try{
  await iconAt('2026-12-26T23:00:00Z',true,'icon-new-year.png');
  await iconAt('2026-12-31T23:00:00Z',false,'icon.png');
  await iconAt('2026-12-31T23:00:00Z',true,'icon-new-year.png');
- await iconAt('2027-01-06T23:00:00Z',true,'icon.png');
+ await iconAt('2027-01-02T22:59:59Z',true,'icon-new-year.png');
+ await iconAt('2027-01-02T23:00:00Z',true,'icon.png');
  await app.evaluate(()=>{Date.now=globalThis.__originalNow;});
  console.log('NATIVE ICON OK: Christmas > New Year > disabled > New Year > normal');
  await page.emulateMedia({reducedMotion:'no-preference'});
@@ -83,9 +84,11 @@ try{
  await expect(scene).toBeVisible();
  await expect(page.locator('.new-year-logo-sparks')).toBeVisible(); await expect(page.locator('.new-year-star')).toBeVisible();
  await expect(page.locator('.new-year-fireworks')).toHaveCount(0);
- await date('2027-01-06T23:00:00Z');
+ await date('2027-01-02T22:59:59Z');
+ await expect(scene).toBeVisible(); await expect(page.locator('.new-year-logo-sparks')).toBeVisible();
+ await date('2027-01-02T23:00:00Z');
  await expect(page.locator('.new-year-scene,.winter-scene')).toHaveCount(0);
- await expect(page.locator('.new-year-logo-sparks,.new-year-star')).toHaveCount(0);
+ await expect(page.locator('.new-year-logo-sparks,.new-year-star,.winter-greeting,.winter-star,.winter-lights,.winter-train,.winter-tree')).toHaveCount(0);
  await expect(page.locator('.v2-home')).not.toHaveAttribute('data-new-year','true');
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.getByRole('button',{name:'Více',exact:true}).click();
@@ -112,7 +115,7 @@ try{
  await page.screenshot({path:join(out,'Kategorie-compact.png')});
  console.log('CATEGORY UI OK: 24 codes, alias searches, group filter, details, no results and compact width.');
  expect(errors).toEqual([]);
- console.log('NEW YEAR UI OK: Dec 26 Christmas, Dec 27 change, 2026→2027 animation, compact, reduced motion, midnight only, Jan 7 off.');
+ console.log('NEW YEAR UI OK: Dec 26 Christmas, Dec 27 change, 2026→2027 animation, compact, reduced motion, midnight only, Jan 3 off.');
 }finally{
  try{await app?.close();}finally{const sub=relative(parent,profile);if(sub.startsWith('simrail-new-year-')&&!sub.includes('..')&&!isAbsolute(sub))await rm(profile,{recursive:true,force:true,maxRetries:5});}
 }
