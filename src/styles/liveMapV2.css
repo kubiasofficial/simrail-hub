@@ -177,3 +177,41 @@
 .spawn-vehicle-bubble{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border:1px solid #6b8998;border-radius:50%;overflow:hidden;background:#1f3542;color:#96bbcb}
 .spawn-vehicle-bubble img{width:100%;height:100%;object-fit:cover;object-position:40% center;display:block}
 .spawn-list-rows td:first-child{min-width:170px}
+
+/* Approved graphite network map. Scoped to Mapa (not the cab, dispatcher or minimap). */
+.v2-network-map .map-base-osm-dark{filter:grayscale(1) invert(1) brightness(.77) contrast(1.09)}
+.v2-network-map .live-map-canvas,.v2-network-map .leaflet-container{background:#171717}
+.v2-network-map .map-entity .rail-train.pc-positioned .train-body{
+ width:var(--dispatch-train-diameter);height:var(--dispatch-train-diameter);border-radius:50%;
+ background:#171b1c!important;border:2px solid var(--category-color);box-shadow:0 1px 3px #000b
+}
+.v2-network-map .map-entity .rail-train.pc-positioned.chosen .train-body{background:#13675e!important;border-color:#b3f1df}
+.v2-network-map .map-entity .rail-train.pc-positioned:not(.chosen) .train-number{
+ background:color-mix(in srgb,var(--category-color) 76%,#e0e9e9);border:0;color:#101719;
+ font-size:12px;font-weight:800;line-height:16px;top:-21px;min-width:28px;padding:0 4px;
+ border-radius:3px;box-shadow:0 1px 3px #000a
+}
+.v2-network-map .map-entity .rail-train.pc-positioned.ai .train-body:after{
+ content:"AI";display:block;position:absolute;bottom:-4px;right:-5px;color:#eee;background:#26292b;
+ border:1px solid #89939a;border-radius:3px;font:700 7px/10px system-ui;padding:0 2px;width:auto;height:auto
+}
+.v2-network-map .map-entity .compact-train .train-number:after{content:none}
+.v2-network-map .map-entity .pc-station.dispatcher-building{
+ --station-side:28px;border-radius:5px;border:2px solid #5ae6a1;background:#204e37;
+ color:#afffcd;opacity:1;box-shadow:0 2px 6px #000a
+}
+.v2-network-map .map-entity .pc-station.dispatcher-building.occupied{
+ --station-side:34px;background:#29343e;border-color:#e77aae;color:#fce0f2;
+ box-shadow:0 0 0 3px #e77aae40,0 2px 6px #000a
+}
+.v2-network-map .map-entity .pc-station.dispatcher-building.unknown{border-color:#9c9c9c;background:#303030;color:#ddd}
+.v2-network-map .map-entity .pc-station.dispatcher-building[data-overview=true]{--station-side:20px}
+.v2-network-map .map-entity .pc-station.dispatcher-building.occupied[data-overview=true]{--station-side:26px}
+.v2-network-map .map-entity .pc-station.dispatcher-building .map-station-name{
+ background:#222529eb;color:#f2f2f2;border:1px solid #707070;border-radius:4px;
+ font-size:calc(12px / var(--marker-scale));line-height:calc(16px / var(--marker-scale));
+ font-weight:650;padding:1px 5px;box-shadow:0 2px 3px #0006;max-width:210px
+}
+.v2-network-map .map-entity .pc-station[data-overview=true][data-major=false]:not(.selected):not(.route-stop){opacity:.82}
+.v2-network-map .map-entity .pc-station.dispatcher-building.selected{outline:2px solid #e8fff5;outline-offset:3px}
+.v2-network-map .map-entity .data-stale{filter:grayscale(.7);opacity:.55}

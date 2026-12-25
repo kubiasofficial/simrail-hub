@@ -187,6 +187,10 @@ export class MapMarkers {
   const screenPoints=new Map(inView.map(t=>[t.number,this.map.latLngToContainerPoint([t.lat,t.lon])]));
   const pixels=o.trains?[...screenPoints.values()]:[];
   const scale=o.markerSize==='small'?.82:o.markerSize==='large'?1.2:1;
+  // Only the main network map uses the approved larger visual markers.
+  const trainDiameter=o.pcNetwork?24:DISPATCH_TRAIN_DIAMETER;
+  const stationMarkerScale=o.pcNetwork?(o.markerSize==='large'?1.08:1):scale;
+  const stationMarkerSize=(s:StationCoord)=>o.pcNetwork?(dispatcherStatus(s)==='occupied'?(pcOverview?26:34):(pcOverview?20:28))*stationMarkerScale:stationSize(s)*scale;
   const pointFor=(t:Train)=>{
    const {x,y}=screenPoints.get(t.number)!;
    return {id:t.number,x,y,priority:o.pcNetwork?priority(t):0};
@@ -210,7 +214,7 @@ export class MapMarkers {
   }
   const groups=new Map<string,Train[]>();if(o.trains&&!o.pcOverlap)for(const t of visible){const p=this.map.project([t.lat,t.lon]),key=o.clustering!==false&&zoom<11&&o.train!==t.number?'cluster:'+Math.floor(p.x/42)+':'+Math.floor(p.y/42):'train:'+identity(t);const group=groups.get(key);if(group)group.push(t);else groups.set(key,[t]);}
   const individualOffsets=individual&&o.trains?dispatchTrainOffsets(
-   (o.pcNetwork&&pcOverview?visible.filter(t=>priority(t)>0):visible).map(pointFor),scale
+   (o.pcNetwork&&pcOverview?visible.filter(t=>priority(t)>0):visible).map(pointFor),scale*trainDiameter/DISPATCH_TRAIN_DIAMETER
   ):null;
   const entries:PcGroup[]=o.pcOverlap
    ?!o.trains?[]:individualOffsets?visible.map(t=>{
@@ -227,26 +231,27 @@ export class MapMarkers {
    const cluster=g.trains.length>1||!!g.protectedTrain;
    const protectedMarker=!!g.protectedTrain||g.trains[0].number===o.train||g.trains[0].number===o.ownTrain;
    const radius=cluster?(g.protectedTrain?13:16)
-    :(individual?DISPATCH_TRAIN_DIAMETER/2+(protectedMarker?7:1):pcOverview&&!protectedMarker?12:15)*scale;
+    :(individual?trainDiameter/2+(protectedMarker?7:1):pcOverview&&!protectedMarker?12:15)*scale;
    return {x:p.x-radius,y:p.y-radius,w:2*radius,h:2*radius};
   });
   const collides=(r:MapLabelRect)=>iconRects.some(a=>mapLabelOverlaps(a,r))||labelRects.some(a=>mapLabelOverlaps(a,r));
   const visibleStations=o.stations?stations.filter(s=>bounds.contains([s.lat,s.lon])):[];
   const stationLabels=new Map<StationCoord,[number,number]>();
   if(o.inlinePeople){
-   for(const station of visibleStations){const p=this.map.latLngToContainerPoint([station.lat,station.lon]);const size=stationSize(station)*(o.markerSize==='small'?.82:o.markerSize==='large'?1.2:1);iconRects.push({x:p.x-size/2,y:p.y-size/2,w:size,h:size});}
+   for(const station of visibleStations){const p=this.map.latLngToContainerPoint([station.lat,station.lon]);const size=stationMarkerSize(station);iconRects.push({x:p.x-size/2,y:p.y-size/2,w:size,h:size});}
   }
   const numberRect=(p:L.Point,number:string)=>{const w=Math.max(37,number.length*7+12);return {x:p.x-w/2,y:p.y-38,w,h:20};};
   const placeStationLabels=(major:boolean)=>{
    const ranked=visibleStations.map(s=>({s,rank:pcStationRank(s.name),priority:s.name===o.station||!!o.routeStops?.has(s.name)}))
     .filter(x=>major?(x.priority||x.rank>0&&zoom>=PC_REGIONAL_ZOOM||o.pcNetwork&&x.rank>=2):(!x.priority&&x.rank===0&&zoom>=11))
     .sort((a,b)=>Number(b.s.name===o.station)-Number(a.s.name===o.station)||b.rank-a.rank||Number(b.priority)-Number(a.priority)||a.s.name.localeCompare(b.s.name));
-   const stationIcons=visibleStations.map(s=>{const p=this.map.latLngToContainerPoint([s.lat,s.lon]);const size=o.inlinePeople?stationSize(s)*(o.markerSize==='small'?.82:o.markerSize==='large'?1.2:1):22;return {x:p.x-size/2,y:p.y-size/2,w:size,h:size};});
+   const stationIcons=visibleStations.map(s=>{const p=this.map.latLngToContainerPoint([s.lat,s.lon]);const size=o.inlinePeople?stationMarkerSize(s):22;return {x:p.x-size/2,y:p.y-size/2,w:size,h:size};});
    for(const {s,rank} of ranked){
     const p=this.map.latLngToContainerPoint([s.lat,s.lon]);
     const w=Math.min(210,Math.ceil(s.name.length*(rank?8:6.5)+12)),h=22;
-    const side=w/2+17;
-    for(const [x,y] of [[0,25],[side,0],[-side,0],[0,-25],[side,22],[-side,22],[side,-22],[-side,-22],[0,42],[0,-42]]){
+    const side=w/2+(o.pcNetwork?stationMarkerSize(s)/2+4:17);
+    const vertical=o.pcNetwork?stationMarkerSize(s)/2+h/2+4:25;
+    for(const [x,y] of (o.pcNetwork?[[0,vertical],[side,0],[-side,0],[0,-vertical],[side,vertical],[-side,vertical],[side,-vertical],[-side,-vertical],[0,42],[0,-42]]:[[0,25],[side,0],[-side,0],[0,-25],[side,22],[-side,22],[side,-22],[-side,-22],[0,42],[0,-42]])){
      const rect={x:p.x+x-w/2,y:p.y+y-h/2,w,h};
      if(collides(rect)||stationIcons.some(icon=>mapLabelOverlaps(icon,rect)))continue;
      stationLabels.set(s,[x,y]);labelRects.push(rect);break;
@@ -353,7 +358,7 @@ export class MapMarkers {
     if(!r.querySelector('.train-body')){const body=document.createElement('span');body.className='train-body';body.innerHTML=trainSvg;r.append(body);const dir=document.createElement('span');dir.className='train-direction';dir.innerHTML='<span class="ahead-arrow"></span>';r.append(dir);}
     if(individual){
      e.marker.getElement()?.setAttribute('aria-label','Vlak '+t.number);
-     r.style.setProperty('--dispatch-train-diameter',DISPATCH_TRAIN_DIAMETER+'px');
+     r.style.setProperty('--dispatch-train-diameter',trainDiameter+'px');
      const labelScale=o.pcNetwork&&compactOverview?scale*.76:scale;
      r.style.setProperty('--dispatch-label-x',labelX/labelScale+'px');
      r.style.setProperty('--dispatch-label-y',labelY/labelScale+'px');
@@ -374,7 +379,7 @@ export class MapMarkers {
    if(!o.pcOverlap&&pixels.some(t=>(t.x-p.x)**2+(t.y-p.y)**2<34**2)){let best=Infinity;for(const candidate of [[-32,24],[32,24],[-38,-15],[38,-15],[0,42]]){const score=pixels.reduce((sum,t)=>sum+Math.max(0,36**2-(t.x-p.x-candidate[0])**2-(t.y-p.y-candidate[1])**2),0);if(score<best){best=score;offset=candidate;}if(!score)break;}}
    const pcPosition=stationLabels.get(s),rank=o.pcOverlap?pcStationRank(s.name):0;
    const label=o.pcOverlap?!!pcPosition:(selected||zoom>=11||route)&&reserve(p.x+offset[0],p.y+offset[1]+26,s.name,selected),sig=[selected,route,status,avatar,label,...offset,o.pcOverlap,rank,pcOverview,pcPosition?.join(','),o.markerSize,!!o.train,fresh].join('|'),e=this.upsert(key,s.lat,s.lon,'station-entity',s.name,()=>this.selectStation(s)),r=e.root;
-   if(e.signature!==sig){if(!r.querySelector('svg'))r.innerHTML=stationSvg;r.className='map-station-symbol variant-a dispatcher-building '+status+(selected?' selected':'')+(route?' route-stop':'')+(o.train&&!selected&&!route?' is-muted':'')+(!fresh?' data-stale':'');r.dataset.size=o.markerSize??'medium';const scale=o.inlinePeople?(o.markerSize==='small'?.82:o.markerSize==='large'?1.2:1):selected||route?1:o.markerSize==='small'?.65:o.markerSize==='large'?1:.75;r.style.setProperty('--marker-scale',String(scale));if(o.pcOverlap){r.classList.add('pc-station');r.dataset.major=String(rank>0);r.dataset.overview=String(pcOverview);r.style.setProperty('--station-label-x',((pcPosition?.[0]??0)/scale)+'px');r.style.setProperty('--station-label-y',((pcPosition?.[1]??0)/scale)+'px');}r.title=s.name+' · '+(status==='occupied'?'Výpravna obsazena hráčem':status==='free'?'Výpravna bez hráče':'Obsazení neznámé');r.style.setProperty('--station-dx',offset[0]+'px');r.style.setProperty('--station-dy',offset[1]+'px');r.classList.toggle('station-callout',!!offset[0]||!!offset[1]);r.style.setProperty('--leader-length',Math.hypot(...offset)+'px');r.style.setProperty('--leader-angle',Math.atan2(-offset[1],-offset[0])*180/Math.PI+'deg');if(o.inlinePeople){
+   if(e.signature!==sig){if(!r.querySelector('svg'))r.innerHTML=stationSvg;r.className='map-station-symbol variant-a dispatcher-building '+status+(selected?' selected':'')+(route?' route-stop':'')+(o.train&&!selected&&!route?' is-muted':'')+(!fresh?' data-stale':'');r.dataset.size=o.markerSize??'medium';const scale=o.inlinePeople?stationMarkerScale:selected||route?1:o.markerSize==='small'?.65:o.markerSize==='large'?1:.75;r.style.setProperty('--marker-scale',String(scale));if(o.pcOverlap){r.classList.add('pc-station');r.dataset.major=String(rank>0);r.dataset.overview=String(pcOverview);r.style.setProperty('--station-label-x',((pcPosition?.[0]??0)/scale)+'px');r.style.setProperty('--station-label-y',((pcPosition?.[1]??0)/scale)+'px');}r.title=s.name+' · '+(status==='occupied'?'Výpravna obsazena hráčem':status==='free'?'Výpravna bez hráče':'Obsazení neznámé');r.style.setProperty('--station-dx',offset[0]+'px');r.style.setProperty('--station-dy',offset[1]+'px');r.classList.toggle('station-callout',!!offset[0]||!!offset[1]);r.style.setProperty('--leader-length',Math.hypot(...offset)+'px');r.style.setProperty('--leader-angle',Math.atan2(-offset[1],-offset[0])*180/Math.PI+'deg');if(o.inlinePeople){
     if(status==='occupied'&&!r.querySelector('.marker-person'))r.insertAdjacentHTML('beforeend',personSvg);
     this.avatar(avatar,r,status==='occupied',true);
    }else this.avatar(avatar,r,zoom>=10);this.label(r,'map-station-name',s.name,label);e.signature=sig;this.operations.icons++;}
