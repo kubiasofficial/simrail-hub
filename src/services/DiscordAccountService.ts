@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto';
 import type {Database} from './Database';
 import type {DiscordAccountStatus,DiscordProfile} from '../types/discordAccount';
 export const DISCORD_TEST_ENDPOINT='https://simrail-hub-discord-test.suslik-kuba.workers.dev';
+export const DISCORD_PUBLIC_ENDPOINT='https://simrail-hub-discord.suslik-kuba.workers.dev';
 export const DISCORD_CLIENT_ID='1585919019926552628';
 const hex=/^[a-f0-9]{64}$/,uuid=/^[a-f0-9-]{36}$/i,key='discord.identity.session.v1';
 interface Vault {encrypt(text:string):string;decrypt(text:string):string}
@@ -15,7 +16,7 @@ function profile(p:unknown):DiscordProfile {
 export class DiscordAccountService {
  private client:string;private session:Session|null=null;private pending:Pending|null=null;private data:DiscordProfile|null=null;private error:string|null=null;
  private next=0;private flight:Promise<void>|null=null;private generation=0;private busy=false;
- constructor(private db:Pick<Database,'getKv'|'setKv'>,private vault:Vault,private fetcher:typeof fetch,private open:(url:string)=>Promise<void>,private enabled:boolean,private now=Date.now){
+ constructor(private db:Pick<Database,'getKv'|'setKv'>,private vault:Vault,private fetcher:typeof fetch,private open:(url:string)=>Promise<void>,private enabled:boolean,private now=Date.now,private endpoint=DISCORD_TEST_ENDPOINT){
   const stored=db.getKv('discord.identity.client.v1');this.client=stored&&uuid.test(stored)?stored:randomUUID();
   if(!enabled)return;
   db.setKv('discord.identity.client.v1',this.client);
@@ -26,7 +27,7 @@ export class DiscordAccountService {
  private async request(path:string,body:unknown,session?:Session){
   if(!this.enabled)throw Error('Testovací přihlášení není aktivní.');
   const headers:Record<string,string>={'Content-Type':'application/json'};if(session){headers.Authorization='Bearer '+session.token;headers['X-SimRail-Client']=this.client;}
-  const r=await this.fetcher(DISCORD_TEST_ENDPOINT+path,{method:'POST',headers,body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(15000)});
+  const r=await this.fetcher(this.endpoint+path,{method:'POST',headers,body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(15000)});
   const t=await r.text();if(t.length>16000)throw Error('Neplatná odpověď služby.');return {status:r.status,ok:r.ok,data:JSON.parse(t)};
  }
  async connect(community=false){
@@ -36,7 +37,7 @@ export class DiscordAccountService {
    const r=await this.request('/v1/discord/start',{clientId:this.client,community,joinCommunity:community}),q=r.data;
    if(generation!==this.generation)return this.snapshot();
    if(!r.ok)throw Error('Přihlášení není dostupné. Zkus to později.');
-   const u=new URL(String(q.url));if(u.origin!=='https://discord.com'||u.pathname!=='/oauth2/authorize'||u.username||u.password||u.searchParams.get('client_id')!==DISCORD_CLIENT_ID||u.searchParams.get('redirect_uri')!==DISCORD_TEST_ENDPOINT+'/discord/callback'||u.searchParams.get('scope')!==(community?'identify guilds.members.read':'identify')||u.searchParams.get('response_type')!=='code'||u.searchParams.get('code_challenge_method')!=='S256'||!hex.test(u.searchParams.get('state')||'')||!/^[a-zA-Z0-9_-]{43}$/.test(u.searchParams.get('code_challenge')||'')||!uuid.test(q.code)||!hex.test(q.pollSecret)||!Number.isFinite(q.expires)||q.expires<=this.now()||q.expires>this.now()+660000)throw Error('Neplatná přihlašovací adresa.');
+   const u=new URL(String(q.url));if(u.origin!=='https://discord.com'||u.pathname!=='/oauth2/authorize'||u.username||u.password||u.searchParams.get('client_id')!==DISCORD_CLIENT_ID||u.searchParams.get('redirect_uri')!==this.endpoint+'/discord/callback'||u.searchParams.get('scope')!==(community?'identify guilds.members.read':'identify')||u.searchParams.get('response_type')!=='code'||u.searchParams.get('code_challenge_method')!=='S256'||!hex.test(u.searchParams.get('state')||'')||!/^[a-zA-Z0-9_-]{43}$/.test(u.searchParams.get('code_challenge')||'')||!uuid.test(q.code)||!hex.test(q.pollSecret)||!Number.isFinite(q.expires)||q.expires<=this.now()||q.expires>this.now()+660000)throw Error('Neplatná přihlašovací adresa.');
    this.pending={code:q.code,pollSecret:q.pollSecret,expires:q.expires};this.next=this.now()+5000;await this.open(u.href);
   }catch{if(generation===this.generation){this.pending=null;this.error='Přihlášení se nepodařilo otevřít. Zkus to znovu.';}}finally{this.busy=false;}
   return this.snapshot();
@@ -55,10 +56,10 @@ export class DiscordAccountService {
    if(!r.ok)throw Error('Čekám na připojení ke službě.');
    if(r.data.state==='ready'){
     const q=r.data;if(!hex.test(q.token)||!Number.isFinite(q.expires)||q.expires<=now||q.expires>now+31*86400000)throw Error('Neplatná relace.');
-    const p=profile(q.profile),s={token:q.token,expires:q.expires};this.db.setKv(key,this.vault.encrypt(JSON.stringify(s)));this.session=s;this.data=p;this.pending=null;this.next=now+300000;this.error=null;
+    const p=profile(q.profile),s={token:q.token,expires:q.expires};this.db.setKv(key,this.vault.encrypt(JSON.stringify(s)));this.session=s;this.data=p;this.pending=null;this.next=now+900000;this.error=null;
    }
   }else if(session){
-   this.next=now+300000;const r=await this.request('/v1/discord/profile',{},session);
+   this.next=now+900000;const r=await this.request('/v1/discord/profile',{},session);
    if(generation!==this.generation)return;
    if(r.status===401){this.clear();this.error='Přihlášení vypršelo.';return;}
    if(!r.ok)throw Error('Profil je dočasně nedostupný.');
@@ -80,6 +81,14 @@ export class DiscordAccountService {
   if(generation!==this.generation)return [];
   if(!r.ok||!Array.isArray(r.data.members)||r.data.members.length>50)throw Error('Seznam komunity není dostupný.');
   return r.data.members.map(profile);
+ }
+ async deleteAccount(){
+  if(!this.enabled||!this.session||this.pending)throw Error('Sign in before deleting your profile.');
+  const session=this.session,generation=this.generation;
+  const r=await this.request('/v1/discord/delete',{confirm:true},session);
+  if(generation!==this.generation)return this.snapshot();
+  if(!r.ok||r.data.ok!==true)throw Error('Profile deletion failed. Please try again.');
+  this.generation++;this.clear();this.error=null;return this.snapshot();
  }
  async logout(){
   if(!this.enabled)return this.snapshot();

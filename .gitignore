@@ -52,3 +52,5 @@ account-relay/wrangler.local.*
 discord-relay/.wrangler/
 discord-relay/.dev.vars*
 discord-relay/wrangler.test.local.jsonc
+
+discord-relay/wrangler.public.local.jsonc

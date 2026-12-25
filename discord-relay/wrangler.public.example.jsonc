@@ -1,0 +1,10 @@
+{
+ "name":"simrail-hub-discord",
+ "main":"worker.mjs",
+ "compatibility_date":"2026-12-25",
+ "workers_dev":true,
+ "preview_urls":false,
+ "vars":{"ENABLED":"public","DISCORD_CLIENT_ID":"REPLACE_WITH_APPLICATION_ID","REDIRECT_URI":"https://simrail-hub-discord.suslik-kuba.workers.dev/discord/callback"},
+ "d1_databases":[{"binding":"DB","database_name":"simrail-hub-discord","database_id":"REPLACE_WITH_PUBLIC_DB_ID"}],
+ "observability":{"enabled":false}
+}

@@ -68,6 +68,47 @@ try{
  const verifyOnly=await start(b.client,true,false);assert.equal((await cb(verifyOnly.state)).status,200);
  const v=await (await post('/v1/discord/poll',{code:verifyOnly.j.code,pollSecret:verifyOnly.j.pollSecret})).json();
  assert.equal(v.profile.communityVisible,false);
+ // Use a clean simulated public DB, never the existing TEST profile.
+ db.exec('DELETE FROM login_pending; DELETE FROM discord_sessions; DELETE FROM discord_community; DELETE FROM discord_profiles; DELETE FROM discord_rates;');
+ env.ENABLED='public';delete env.DISCORD_TEST_USER_ID;
+ const health=await worker.fetch(new Request('https://test.invalid/health'),env);
+ assert.equal((await health.json()).channel,'public');
+ assert.equal((await worker.fetch(new Request('https://test.invalid/privacy'),env)).status,200);
+ assert.equal((await post('/v1/discord/profile')).status,401);
+ assert.equal((await post('/v1/discord/delete',{confirm:true})).status,401);
+ async function loginAs(id,client=crypto.randomUUID(),join=false){
+   providerUser=id;const a=await start(client,join,join);
+   assert.equal((await cb(a.state)).status,200);
+   const p=await post('/v1/discord/poll',{code:a.j.code,pollSecret:a.j.pollSecret});
+   assert.equal(p.status,200);const data=await p.json();
+   return {id,client,data,h:{Authorization:'Bearer '+data.token,'X-SimRail-Client':client}};
+ }
+ const alice=await loginAs('123456789012345678',crypto.randomUUID(),true);
+ const bob=await loginAs('987654321098765432',crypto.randomUUID(),false);
+ assert.notEqual(alice.data.profile.hubId,bob.data.profile.hubId);
+ assert.equal(bob.data.profile.communityVisible,false);
+ assert.equal((await post('/v1/discord/community',{},bob.h)).status,403);
+ assert.equal((await post('/v1/discord/community',{},alice.h)).status,200);
+ assert.equal((await (await post('/v1/discord/community',{},alice.h)).json()).members.length,1);
+ const bobJoined=await loginAs(bob.id,bob.client,true);
+ assert.equal(bobJoined.data.profile.hubId,bob.data.profile.hubId);
+ assert.equal((await (await post('/v1/discord/community',{},alice.h)).json()).members.length,2);
+ assert.equal((await post('/v1/discord/profile',{},bob.h)).status,401);
+ const otherDevice=await loginAs(alice.id,crypto.randomUUID(),false);
+ assert.equal(otherDevice.data.profile.hubId,alice.data.profile.hubId);
+ assert.equal((await post('/v1/discord/delete',{},alice.h)).status,400);
+ assert.equal((await post('/v1/discord/delete',{confirm:true},alice.h)).status,200);
+ assert.equal((await post('/v1/discord/profile',{},alice.h)).status,401);
+ assert.equal((await post('/v1/discord/profile',{},otherDevice.h)).status,401);
+ const remaining=await (await post('/v1/discord/community',{},bobJoined.h)).json();
+ assert.equal(remaining.members.length,1);assert.equal(remaining.members[0].hubId,bobJoined.data.profile.hubId);
+ assert.equal(db.prepare('SELECT count(*) AS n FROM discord_profiles').get().n,1);
+ assert.equal(db.prepare('SELECT count(*) AS n FROM discord_sessions').get().n,1);
+ assert.equal(db.prepare('SELECT count(*) AS n FROM discord_community').get().n,1);
+ const newAlice=await loginAs(alice.id,alice.client,false);
+ assert.notEqual(newAlice.data.profile.hubId,alice.data.profile.hubId);
+ assert.equal(newAlice.data.profile.communityVisible,false);
+ console.log('PUBLIC TEST OK: two distinct identities, private default, verified join, isolated sessions, opt-in and account deletion on all devices');
  console.log('AUTOMATIC JOIN TEST OK: explicit join, auto visibility, hide retained on verify-only');
  console.log('COMMUNITY TEST OK: private default, verified membership, opt-in, opt-out, expiry');
  console.log('DISCORD OAUTH TEST OK: PKCE, state, polling secret, replay, device logout, stable ID, owner restriction');
