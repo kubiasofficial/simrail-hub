@@ -19,6 +19,33 @@ try{
   await page.locator('.v2-home').waitFor();
   await page.waitForFunction(async()=>!!(await window.simrailHub.call('settings:get')).winter);
  }
+ await app.evaluate(({BrowserWindow,nativeImage})=>{
+   const win=BrowserWindow.getAllWindows()[0];
+   const setIcon=win.setIcon.bind(win);
+   globalThis.__iconCalls=[];
+   globalThis.__originalNow=Date.now;
+   win.setIcon=(path)=>{
+     const image=nativeImage.createFromPath(path);
+     if(image.isEmpty())throw Error('Missing native icon: '+path);
+     globalThis.__iconCalls.push({file:path.split(/[\\/]/).pop(),size:image.getSize()});
+     return setIcon(path);
+   };
+ });
+ async function iconAt(at,enabled,expected){
+   await app.evaluate((_,at)=>{Date.now=()=>Date.parse(at);},at);
+   await page.evaluate(enabled=>window.simrailHub.call('settings:update',{winter:{enabled}}),enabled);
+   await expect.poll(()=>app.evaluate(()=>globalThis.__iconCalls.at(-1)?.file)).toBe(expected);
+   const size=await app.evaluate(()=>globalThis.__iconCalls.at(-1)?.size);
+   expect(size).toEqual({width:256,height:256});
+ }
+ await iconAt('2026-12-26T22:59:59Z',false,'icon.png');
+ await iconAt('2026-12-26T22:59:59Z',true,'icon-christmas.png');
+ await iconAt('2026-12-26T23:00:00Z',true,'icon-new-year.png');
+ await iconAt('2026-12-31T23:00:00Z',false,'icon.png');
+ await iconAt('2026-12-31T23:00:00Z',true,'icon-new-year.png');
+ await iconAt('2027-01-06T23:00:00Z',true,'icon.png');
+ await app.evaluate(()=>{Date.now=globalThis.__originalNow;});
+ console.log('NATIVE ICON OK: Christmas > New Year > disabled > New Year > normal');
  await page.emulateMedia({reducedMotion:'no-preference'});
  await date('2026-12-26T22:59:59Z');
  await expect(page.locator('.winter-tree')).toBeVisible();
@@ -27,6 +54,7 @@ try{
  await date('2026-12-26T23:00:00Z');
  const scene=page.locator('.new-year-scene');
  await expect(scene).toBeVisible();
+ await expect(page.locator('.new-year-logo-sparks')).toBeVisible(); await expect(page.locator('.new-year-star')).toBeVisible();
  await expect(page.locator('.winter-tree,.winter-lights,.winter-train')).toHaveCount(0);
  await expect(page.locator('.v2-home')).toHaveAttribute('data-background','platform');
  await expect(page.locator('.new-year-count')).toContainText('2027');
@@ -53,9 +81,11 @@ try{
  await page.screenshot({path:join(out,'01-01-Novoroční.png')});
  await date('2027-01-01T10:00:00Z');
  await expect(scene).toBeVisible();
+ await expect(page.locator('.new-year-logo-sparks')).toBeVisible(); await expect(page.locator('.new-year-star')).toBeVisible();
  await expect(page.locator('.new-year-fireworks')).toHaveCount(0);
  await date('2027-01-06T23:00:00Z');
  await expect(page.locator('.new-year-scene,.winter-scene')).toHaveCount(0);
+ await expect(page.locator('.new-year-logo-sparks,.new-year-star')).toHaveCount(0);
  await expect(page.locator('.v2-home')).not.toHaveAttribute('data-new-year','true');
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.getByRole('button',{name:'Více',exact:true}).click();

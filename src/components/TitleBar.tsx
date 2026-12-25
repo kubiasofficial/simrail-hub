@@ -1,4 +1,4 @@
-import {isChristmasPhase} from '@/services/winter';
+import {isChristmasPhase,isNewYearPhase} from '@/services/winter';
 import {DiscordAccountButton} from './DiscordAccountButton';
 import {useNavigation,type PageId} from '@/stores/navigation';
 import {LanguageMenu} from '@/components/LanguageMenu';
@@ -63,6 +63,7 @@ export function TitleBar() {
     <header className="v2-titlebar drag">
       <div className="v2-brand">
         <span>SimRail Hub</span>{isChristmasPhase(winter)&&<span className="winter-star" aria-hidden="true">❄</span>}
+        {isNewYearPhase(winter)&&<span className="winter-star new-year-star" aria-hidden="true">&#10022;</span>}
         {testChannel&&<small title={'Verze '+version}>TEST</small>}
         {fixtures&&<small>Ukázková data</small>}
       </div>

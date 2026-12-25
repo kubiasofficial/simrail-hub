@@ -40,6 +40,7 @@ export function HomePage() {
         </g>
         {startup&&<use className="v2-track-shine" href="#home-track-mark" clipPath="url(#home-track-sweep)"/>}
         {isChristmasPhase(season)&&<g transform="translate(234 -3) rotate(14)"><path fill="#b82330" d="M0 5 Q3 -39 39 -8 L47 1 Q33 -6 29 5Z"/><rect x="-3" y="0" width="36" height="9" rx="4" fill="white"/><circle cx="47" cy="1" r="6" fill="white"/></g>}
+        {newYear&&<g className="new-year-logo-sparks" fill="#F7D587"><path d="M253 -22 258 -10 270 -5 258 0 253 12 248 0 236 -5 248 -10Z"/><path fill="#FFF1BA" d="M232 -24 234 -19 239 -17 234 -15 232 -10 230 -15 225 -17 230 -19Z"/></g>}
       </svg>
       <h1 id="v2-home-title">SimRail Hub</h1>
       {season&&<WinterGreeting phase={season.phase}/>}

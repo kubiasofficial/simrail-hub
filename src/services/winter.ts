@@ -13,3 +13,4 @@ export function winter(now: number) {
 export type Winter = NonNullable<ReturnType<typeof winter>>;
 export const isChristmasPhase=(season:Winter|null|undefined)=>season?.phase==='advent'||season?.phase==='christmas';
 export const isNewYearPhase=(season:Winter|null|undefined)=>!!season&&!isChristmasPhase(season);
+export const seasonalIcon=(enabled:boolean,now:number)=>{const season=enabled?winter(now):null;return isChristmasPhase(season)?'icon-christmas.png':isNewYearPhase(season)?'icon-new-year.png':'icon.png';};

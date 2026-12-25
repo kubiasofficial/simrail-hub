@@ -66,6 +66,7 @@
       "dist-electron/**",
       "build/icon.png",
       "build/icon-christmas.png",
+      "build/icon-new-year.png",
       "package.json"
     ],
     "asar": true,

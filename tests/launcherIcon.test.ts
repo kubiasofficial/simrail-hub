@@ -18,5 +18,7 @@ it('retains the approved seasonal switch and both runtime assets',()=>{
  expect(sha('build/icon-christmas.png')).toBe('10b42af0ee1d2f09068fd7e09b5d018f0d1b741e73833822c96d91be095cfa11');
  expect(stable.files).toContain('build/icon.png');
  expect(stable.files).toContain('build/icon-christmas.png');
+ expect(stable.files).toContain('build/icon-new-year.png');
+ expect(sha('build/icon-new-year.png')).toBe('47242e8edcb4055caba8281efc67ab75cf6ca8fe6d0303f75de446a7d804d8db');
  expect(test.files).toEqual(stable.files);
 });

@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest';
-import {winter,isChristmasPhase,isNewYearPhase} from '../src/services/winter';
+import {winter,isChristmasPhase,isNewYearPhase,seasonalIcon} from '../src/services/winter';
 import {normalizeSettings,applyPatch} from '../src/services/settingsSchema';
 
 it.each([
@@ -43,4 +43,16 @@ it('permits a single brief animation window at actual local midnight, not during
  expect(winter(Date.parse('2026-12-31T23:00:11Z'))?.celebrate).toBe(true);
  expect(winter(Date.parse('2026-12-31T23:00:12Z'))?.celebrate).toBe(false);
  expect(winter(Date.parse('2027-01-01T10:00:00Z'))?.celebrate).toBe(false);
+});
+it('switches the Windows runtime icon with Prague seasonal boundaries and the preference',()=>{
+ for(const [stamp,icon] of [
+   ['2026-12-26T22:59:59Z','icon-christmas.png'],
+   ['2026-12-26T23:00:00Z','icon-new-year.png'],
+   ['2026-12-31T23:00:00Z','icon-new-year.png'],
+   ['2027-01-06T22:59:59Z','icon-new-year.png'],
+   ['2027-01-06T23:00:00Z','icon.png']
+ ]){
+   expect(seasonalIcon(true,Date.parse(stamp))).toBe(icon);
+   expect(seasonalIcon(false,Date.parse(stamp))).toBe('icon.png');
+ }
 });
