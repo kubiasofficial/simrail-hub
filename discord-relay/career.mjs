@@ -6,14 +6,17 @@ const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control
 const error=(message,status=400)=>json({error:message},status);
 const publicRun=r=>({id:r.id,kind:r.kind,server:r.server,target:r.target,started:r.started,observedAt:r.last_at,ended:r.ended??null,seconds:r.seconds,metres:r.metres,xp:r.xp,state:r.state,verified:!!r.verified});
 const empty={xp:0,rides:0,duties:0,metres:0,dutySeconds:0};
+// One bulk statement, inside the same atomic batch as the verified XP award.
+const unlockAchievements="WITH goals(achievement) AS (VALUES ('first-ride'),('100-km'),('1000-km'),('first-duty'),('signal-master'),('guardian'),('universal'),('master'),('legend'))\n INSERT OR IGNORE INTO career_achievements(discord_id,achievement,unlocked,run_id)\n SELECT p.discord_id,g.achievement,r.ended,r.id\n FROM career_profiles p JOIN career_runs r ON r.id=? AND r.discord_id=p.discord_id\n CROSS JOIN goals g\n WHERE p.discord_id=? AND r.state='ended' AND r.ended=? AND r.xp>0 AND CASE g.achievement\n WHEN 'first-ride' THEN p.rides>=1\n WHEN '100-km' THEN p.metres>=100000\n WHEN '1000-km' THEN p.metres>=1000000\n WHEN 'first-duty' THEN p.duties>=1\n WHEN 'signal-master' THEN p.duty_seconds>=36000\n WHEN 'guardian' THEN p.duty_seconds>=360000\n WHEN 'universal' THEN p.rides>=1 AND p.duties>=1\n WHEN 'master' THEN p.xp>=4500\n WHEN 'legend' THEN p.xp>=24500\n ELSE 0 END";
 async function state(env,id,award=null){
  const p=await sql(env,'SELECT xp,rides,duties,metres,duty_seconds AS dutySeconds FROM career_profiles WHERE discord_id=?',id).first();
- if(!p)return {linked:false,totals:empty,active:null,history:[],award:null};
+ if(!p)return {linked:false,totals:empty,active:null,history:[],award:null,achievements:[]};
  const a=await sql(env,"SELECT * FROM career_runs WHERE discord_id=? AND state='active'",id).first();
  const h=await sql(env,"SELECT * FROM career_runs WHERE discord_id=? AND state<>'active' ORDER BY ended DESC LIMIT 25",id).all();
- return {linked:true,totals:p,active:a?publicRun(a):null,history:h.results.map(publicRun),award:award?publicRun(award):null};
+ const achievements=await sql(env,'SELECT achievement AS id,unlocked AS unlockedAt,run_id AS runId FROM career_achievements WHERE discord_id=? ORDER BY unlocked,achievement LIMIT 9',id).all();
+ return {linked:true,totals:p,active:a?publicRun(a):null,history:h.results.map(publicRun),award:award?publicRun(award):null,achievements:achievements.results};
 }
-export function careerDeletion(env,id){return [sql(env,'DELETE FROM career_runs WHERE discord_id=?',id),sql(env,'DELETE FROM career_profiles WHERE discord_id=?',id)];}
+export function careerDeletion(env,id){return [sql(env,'DELETE FROM career_achievements WHERE discord_id=?',id),sql(env,'DELETE FROM career_runs WHERE discord_id=?',id),sql(env,'DELETE FROM career_profiles WHERE discord_id=?',id)];}
 async function bounded(response,limit){
  if(!response.ok||Number(response.headers.get('Content-Length')||0)>limit)throw Error('unavailable');
  const reader=response.body?.getReader();if(!reader)throw Error('empty');
@@ -119,7 +122,8 @@ export async function career(req,env,session,now,b,cap,fetcher=globalThis.fetch)
  // One compare-and-swap and one aggregate change in the same D1 transaction. Replays return existing result.
  const changes=await env.DB.batch([
   sql(env,"UPDATE career_runs SET state='ended',ended=?,last_at=?,verified=?,lat=NULL,lon=NULL,seconds=?,metres=?,xp=? WHERE id=? AND state='active' AND last_at=?",now,now,current?1:0,seconds,metres,xp,b.id,existing.last_at),
-  sql(env,'UPDATE career_profiles SET xp=xp+?,rides=rides+?,duties=duties+?,metres=metres+?,duty_seconds=duty_seconds+? WHERE discord_id=? AND changes()=1',xp,xp&&existing.kind==='ride'?1:0,xp&&existing.kind==='duty'?1:0,xp&&existing.kind==='ride'?metres:0,xp&&existing.kind==='duty'?seconds:0,id)
+  sql(env,'UPDATE career_profiles SET xp=xp+?,rides=rides+?,duties=duties+?,metres=metres+?,duty_seconds=duty_seconds+? WHERE discord_id=? AND changes()=1',xp,xp&&existing.kind==='ride'?1:0,xp&&existing.kind==='duty'?1:0,xp&&existing.kind==='ride'?metres:0,xp&&existing.kind==='duty'?seconds:0,id),
+  sql(env,unlockAchievements,b.id,id,now)
  ]);
  const finished=await sql(env,'SELECT * FROM career_runs WHERE id=? AND discord_id=?',b.id,id).first();
  if(finished?.state!=='ended')return error('Záznam se právě aktualizuje. Zkus ukončení znovu.',409);

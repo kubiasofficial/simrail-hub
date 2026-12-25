@@ -1,0 +1,18 @@
+
+.achievement-gallery{border:1px solid #456b5c;border-radius:8px;background:#10241f80;padding:10px;color:#daebe0}
+.achievement-gallery>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:650}
+.achievement-gallery>summary::-webkit-details-marker{display:none}.achievement-gallery>summary>span{display:flex;gap:7px;align-items:center}.achievement-gallery>summary svg{color:#8edfb0}.achievement-gallery>summary strong{font-variant-numeric:tabular-nums;color:#a6e9bc}.achievement-gallery>summary strong::after{content:" ▾";color:#7aab95}.achievement-gallery[open]>summary strong::after{content:" ▴"}
+.achievement-intro{font-size:11px;color:#abc0b7;margin:12px 0 8px;line-height:1.45}
+.achievement-group h4{font-size:10px;text-transform:uppercase;letter-spacing:1.35px;margin:12px 0 5px;color:#a3d8c0}
+.achievement-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.achievement-card{display:flex;gap:8px;align-items:center;min-height:110px;padding:8px;border:1px solid color-mix(in srgb,var(--badge-accent) 46%,#263d43);border-radius:8px;background:linear-gradient(120deg,color-mix(in srgb,var(--badge-accent) 9%,#172c34),#13242c)}
+.achievement-icon{position:relative;width:65px;flex:0 0 65px}.achievement-icon img{width:100%;display:block;filter:drop-shadow(0 3px 4px #0007)}
+.achievement-card[data-locked=true] .achievement-icon img{filter:grayscale(1) brightness(.65) drop-shadow(0 3px 4px #0007)}.achievement-card[data-locked=true]{border-color:#53656a;background:#13252c}
+.achievement-lock{position:absolute;bottom:2px;right:2px;background:#23343e;color:#b9c9cc;border:1px solid #65797f;border-radius:50%;width:21px;height:21px;display:grid;place-items:center}
+.achievement-info{display:grid;gap:4px;flex:1;min-width:0}.achievement-info strong{font-size:12px;font-weight:700;line-height:1.18;color:#edf6f1}.achievement-info small{font-size:10px;color:#acc3c1;line-height:1.25}.achievement-info .achievement-tier{font-size:9px;letter-spacing:.7px;text-transform:uppercase;color:color-mix(in srgb,var(--badge-accent) 70%,#fff);font-weight:750}.achievement-card[data-locked=true] .achievement-tier{color:#9eafb2}
+.achievement-date{font-size:9px;color:#99cfb2;font-variant-numeric:tabular-nums;line-height:1.25}
+.achievement-card[data-locked=true] .achievement-date{color:#a5b8b9}
+.achievement-progress{height:4px;background:#0b191d;border-radius:4px;overflow:hidden}.achievement-progress i{display:block;height:100%;background:var(--badge-accent);border-radius:4px}
+.achievement-award{width:100%;border:1px solid #47795d;border-radius:10px;background:#12332a;padding:10px;margin-top:3px;animation:achievement-arrival .45s ease-out}.achievement-award>b{font-size:11px;letter-spacing:2px;color:#b5edbf}.achievement-award>div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:5px}.achievement-award article{display:grid;justify-items:center;gap:3px;max-width:145px}.achievement-award img{width:80px;height:auto;filter:drop-shadow(0 4px 10px var(--badge-accent))}.achievement-award strong{font-size:13px;line-height:1.25}.achievement-award span{color:var(--badge-accent);font-size:10px;text-transform:uppercase;letter-spacing:.9px}
+@keyframes achievement-arrival{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}@media(prefers-reduced-motion:reduce){.achievement-award{animation:none}}html[data-animations=off] .achievement-award{animation:none}
+@media(max-width:850px){.achievement-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.achievement-grid{grid-template-columns:1fr}}

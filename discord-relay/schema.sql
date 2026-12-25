@@ -55,3 +55,11 @@ CREATE TABLE IF NOT EXISTS career_runs (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS career_one_active ON career_runs(discord_id) WHERE state='active';
 CREATE INDEX IF NOT EXISTS career_history ON career_runs(discord_id,ended DESC);
+
+CREATE TABLE IF NOT EXISTS career_achievements (
+ discord_id TEXT NOT NULL REFERENCES career_profiles(discord_id) ON DELETE CASCADE,
+ achievement TEXT NOT NULL CHECK(achievement IN ('first-ride','100-km','1000-km','first-duty','signal-master','guardian','universal','master','legend')),
+ unlocked INTEGER NOT NULL,
+ run_id TEXT NOT NULL,
+ PRIMARY KEY(discord_id,achievement)
+);

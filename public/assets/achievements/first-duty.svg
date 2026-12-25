@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 156" role="img" aria-label="První služba"><defs><linearGradient id="rim-first-duty" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#f5cb91"/><stop offset=".42" stop-color="#b87542"/><stop offset=".64" stop-color="#f5cb91"/><stop offset="1" stop-color="#492a1c"/></linearGradient><radialGradient id="field-first-duty"><stop stop-color="#492a1c"/><stop offset="1" stop-color="#13202a"/></radialGradient><linearGradient id="window-first-duty" x2="0" y2="1"><stop stop-color="#b5ecf2"/><stop offset="1" stop-color="#52777d"/></linearGradient><filter id="sh-first-duty" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-opacity=".45"/></filter></defs>
+ <path d="M70 5 125 30v70q0 26-55 51-55-25-55-51V30Z" fill="#0b151a" stroke="#b87542" stroke-width="2" filter="url(#sh-first-duty)"/>
+ <path d="M70 9 121 33v65q0 24-51 49-51-25-51-49V33Z" fill="url(#rim-first-duty)"/>
+ <path d="M70 17 113 37v59q0 21-43 43-43-22-43-43V37Z" fill="url(#field-first-duty)" stroke="#492a1c" stroke-width="2"/>
+ <path d="M70 22 109 40v53q0 20-39 41-39-21-39-41V40Z" fill="none" stroke="#f5cb91" opacity=".28"/>
+ <g transform="translate(10 9)" stroke="#f5cb91" color="#f5cb91" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M29 79V54l31-24 31 24v25Z" fill="#283b38"/><path d="M25 55 60 28l35 27M23 81h74M50 80V62h20v18M36 58h9v12h-9zm39 0h9v12h-9z"/><circle cx="60" cy="43" r="5" fill="#e0b07b"/><path d="M37 92h46m-39 6h32" opacity=".8"/></g>
+ <path d="M45 120h50M51 125h38" stroke="#b87542" stroke-width="1.5" opacity=".6"/><path d="m70 130 3 3-3 3-3-3Z" fill="#f5cb91"/>
+ </svg>

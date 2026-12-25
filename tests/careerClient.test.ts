@@ -7,7 +7,7 @@ describe('career main-process integration',()=>{
  it('starts only after opt-in, throttles observations, credits only server award, and clears on logout',async()=>{
   let now=Date.now();const records=new Map<string,string>([['discord.identity.client.v1',client],['discord.identity.session.v1','enc:'+JSON.stringify({token,expires:now+86400000})]]);
   const empty={xp:0,rides:0,duties:0,metres:0,dutySeconds:0};
-  const data:CareerData={linked:false,totals:empty,active:null,history:[],award:null};
+  const data:CareerData={linked:false,totals:empty,active:null,history:[],award:null,achievements:[]};
   const calls:string[]=[];
   const fetcher=vi.fn(async(url:string|URL|Request,init?:RequestInit)=>{
    expect(String(url).startsWith(DISCORD_TEST_ENDPOINT)).toBe(true);

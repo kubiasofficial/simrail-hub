@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import type {CareerData,CareerStatus,CareerRun,CareerKind} from '../types/career';
+import {achievementIds} from '../types/careerAchievements';
 import type {Database} from './Database';
 import type {DiscordAccountStatus,DiscordProfile,DiscordSocialAction,DiscordSocialState,DiscordRideProposal} from '../types/discordAccount';
 export const DISCORD_TEST_ENDPOINT='https://simrail-hub-discord-test.suslik-kuba.workers.dev';
@@ -49,7 +50,9 @@ function careerResult(raw:unknown):CareerData{
  const n=(v:unknown)=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
  const run=(r:CareerRun)=>r&&uuid.test(r.id)&&['ride','duty'].includes(r.kind)&&typeof r.server==='string'&&r.server.length<=40&&typeof r.target==='string'&&r.target.length<=150&&n(r.started)&&n(r.observedAt)&&(r.ended===null||n(r.ended))&&n(r.seconds)&&n(r.metres)&&n(r.xp)&&['active','ended','interrupted'].includes(r.state)&&typeof r.verified==='boolean';
  if(!d||typeof d.linked!=='boolean'||!d.totals||!['xp','rides','duties','metres','dutySeconds'].every(k=>n(d.totals[k as keyof typeof d.totals]))||!Array.isArray(d.history)||d.history.length>25||!d.history.every(run)||d.active!==null&&!run(d.active)||d.award!==null&&!run(d.award))throw Error('Neplatná odpověď kariéry.');
- return d;
+ const earned=d.achievements??[];
+ if(!Array.isArray(earned)||earned.length>9||earned.some(a=>!a||!achievementIds.has(a.id)||!n(a.unlockedAt)||!uuid.test(a.runId))||new Set(earned.map(a=>a.id)).size!==earned.length)throw Error('Neplatné odznaky kariéry.');
+ return {...d,achievements:earned};
 }
 export class DiscordAccountService {
  private client:string;private session:Session|null=null;private pending:Pending|null=null;private data:DiscordProfile|null=null;private error:string|null=null;
