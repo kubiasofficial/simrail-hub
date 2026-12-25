@@ -92,6 +92,26 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
   })();
   let discordIdentity:DiscordAccountService|null=null;
   const discord=()=>discordIdentity??=new DiscordAccountService(ctx.db,{encrypt:text=>{if(!safeStorage.isEncryptionAvailable())throw Error('Windows encryption unavailable.');return safeStorage.encryptString(text).toString('base64');},decrypt:text=>safeStorage.decryptString(Buffer.from(text,'base64'))},net.fetch.bind(net) as typeof fetch,url=>shell.openExternal(url),!ctx.fixtures&&(testChannel||runtimeIdentity.channel==='stable'),Date.now,testChannel?DISCORD_TEST_ENDPOINT:DISCORD_PUBLIC_ENDPOINT);
+  // Career actions share a single local queue. No renderer can submit XP or a location sample.
+  let careerQueue:Promise<unknown>=Promise.resolve(),careerPulsePending=false;
+  const careerSerial=<T>(fn:()=>Promise<T>):Promise<T>=>{const next=careerQueue.then(fn,fn);careerQueue=next.catch(()=>{});return next;};
+  const careerOpt=()=>!ctx.fixtures&&(testChannel||runtimeIdentity.channel==='stable');
+  const startCareer=(id:string,kind:import('../types/career').CareerKind,server:string,target:string)=>{if(careerOpt())void careerSerial(()=>discord().careerStart(id,kind,server,target)).catch(()=>{});};
+  const endCareer=(id:string)=>{if(careerOpt())void careerSerial(()=>discord().careerEnd(id)).catch(()=>{});};
+  on('career:status',()=>safe('career',async()=>discord().careerStatus()));
+  on('career:link',()=>safe('career',async()=>careerSerial(async()=>{
+   if(!careerOpt())throw Error('Kariéra není v této instalaci aktivní.');
+   const endpoint=testChannel?'https://simrail-hub-accounts-test.suslik-kuba.workers.dev':'https://simrail-hub-accounts.suslik-kuba.workers.dev';
+   return discord().careerLink((await account()).careerProof(endpoint));
+  })));
+  on('career:delete',confirmed=>safe('career',async()=>{if(confirmed!==true)throw Error('Potvrď smazání kariéry.');return careerSerial(()=>discord().careerDelete());}));
+  on('career:dismiss',()=>safe('career',async()=>discord().dismissCareerNotice()));
+  on('career:finish',id=>safe('career',async()=>{const j=(await journal()).status();if(j.drive?.id===id||j.duty?.id===id)throw Error('Nejdřív ukonči evidenci jízdy či směny.');return careerSerial(()=>discord().careerEnd(cleanText(id,36)));}));
+  const careerTimer=setInterval(()=>{if(!careerOpt()||!discordIdentity||!journalPromise||careerPulsePending)return;careerPulsePending=true;void careerSerial(async()=>{
+   const state=(await journal()).status();const active=(await discord().careerStatus()).data?.active;
+   if(active&&(state.duty?.id===active.id||!state.interrupted&&state.drive?.id===active.id))await discord().careerPulse(active.id);
+  }).catch(()=>{}).finally(()=>{careerPulsePending=false;});},30000);
+  app.once('before-quit',()=>clearInterval(careerTimer));
   on('discord:status',()=>safe('discord-identity',async()=>discord().status()));
   on('discord:connect',()=>safe('discord-identity',async()=>discord().connect()));
   on('discord:verify-community',()=>safe('discord-identity',async()=>discord().connect(true)));
@@ -135,6 +155,7 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
       const end=completion.observe(drive,sample.ok?sample.data:null,Date.now());
       if(!end)return;
       service.endDrive(drive.id,end.location,true,'',null,end.endedAt);
+        endCareer(drive.id);
       if(!dryRun)void account().then(a=>a.end(drive.id)).catch(()=>{});
     }catch{completion.reset();}finally{checkingCompletion=false;}
   }
@@ -146,11 +167,11 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
     const stations=await tracking.getStations(server);
     if(stations.filter(s=>s.name===station).length!==1)throw Error('Stanici na zvoleném serveru nelze jednoznačně ověřit.');
     const service=await journal();
-    return service.startDuty({nickname,server,station},id,dryRun||community?.isVerified()===true);
+    const status=service.startDuty({nickname,server,station},id,dryRun||community?.isVerified()===true);if(status.duty?.id===id)startCareer(id,'duty',server,station);return status;
   }));
   on('duty:end',id=>safe('duty',async()=>{
     const service=await journal();
-    return service.endDuty(cleanText(id,36),dryRun||community?.isVerified()===true);
+    const status=service.endDuty(cleanText(id,36),dryRun||community?.isVerified()===true);endCareer(cleanText(id,36));return status;
   }));
   on('driving:status',()=>safe('driving',drivingStatus));
   on('driving:connect',()=>safe('driving',async()=>{await journal();if(community)await community.connect();return drivingStatus();}));
@@ -166,13 +187,14 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
     const announcementEnd=q.announcementEnd===undefined?undefined:cleanText(q.announcementEnd,150);
     if(announcementEnd&&!playablePassengerStops(detail.timetable?.points??[]).some(stop=>stop.name===announcementEnd&&stop.index>=(t.timetableIndex??0)&&stop.name!==origin.origin))throw Error('Zvolená zastávka pro rozloučení už není před vlakem.');
     const status=(await journal()).startDrive({nickname,server,number,runId:t.runId,driverSteamId,endpoint:driveEndpoint(detail),from:detail.timetable?.startStation??t.startStation??'Neuvedeno',to:detail.timetable?.endStation??t.endStation??'Neuvedeno',...origin,...(announcementEnd?{announcementEnd}:{})});
-    if(!dryRun&&status.drive){const id=status.drive.id;void account().then(a=>a.start(id,server,number)).catch(()=>{/* optional statistics cannot fail a confirmed takeover */});}return status;
+    if(status.drive)startCareer(status.drive.id,'ride',server,number);
+      if(!dryRun&&status.drive){const id=status.drive.id;void account().then(a=>a.start(id,server,number)).catch(()=>{/* optional statistics cannot fail a confirmed takeover */});}return status;
   }));
   on('driving:end',raw=>safe('driving',async()=>{
     const q=object(raw),id=cleanText(q.id,100),location=cleanText(q.location,150),note=q.note===''?'':cleanText(q.note,500),service=await journal(),active=service.status().drive;let verified=false;
     if(active){const d=await tracking.getDetail(active.server,active.number);if(d.ok&&d.data.train&&d.data.train.runId===active.runId){const model=computeOnboard({train:d.data.train,timetable:d.data.timetable,stations:d.data.stations,nowSod:d.data.serverSod,tracker:new DelayTracker(),connection:Date.now()-d.data.fetchedAt<15000?'live':'stale'});verified=model.connection==='live'&&model.current===location;}}
     const delay=typeof q.delayMin==='number'&&Number.isFinite(q.delayMin)&&Math.abs(q.delayMin)<=720&&typeof q.delayAt==='number'&&Math.abs(Date.now()-q.delayAt)<=15000?q.delayMin:null;
-    const status=service.endDrive(id,location,verified,note,delay);if(!dryRun)await account().then(a=>a.end(id)).catch(()=>{/* journal delivery is independent */});return status;
+    const status=service.endDrive(id,location,verified,note,delay);endCareer(id);if(!dryRun)await account().then(a=>a.end(id)).catch(()=>{/* journal delivery is independent */});return status;
   }));
   on('dlc:list',region=>safe('dlc',()=>dlc.get(typeof region==='string'?region:'cz')));
   const radioMetadata=new RadioMetadataService(net.fetch.bind(net) as typeof fetch);

@@ -2,6 +2,7 @@ import {DetachedRadioPage} from '@/pages/DetachedRadioPage';
 import {mountSteamAccount} from '@/stores/steamAccount';
 import {SteamWelcome} from '@/components/SteamProfileButton';
 import {DrivingHost} from '@/components/DrivingControls';
+import {CareerHost} from '@/components/CareerPanel';
 import {MusicRadioHost} from '@/components/MusicRadio';
 import {TrainCategoryGuidePage} from '@/pages/TrainCategoryGuidePage';
 import {DlcPage} from '@/pages/DlcPage';
@@ -46,7 +47,7 @@ function MainApp() {
   return (
     <div className="railway-shell launcher-v2 flex h-full flex-col">
       <Localization/><TitleBar /><SteamWelcome/><FirstLaunchGuide/><ReleaseHighlights/><MusicRadioHost/>
-      <UpdatePanel compact/><DrivingHost/>
+      <UpdatePanel compact/><DrivingHost/><CareerHost/>
       <div className="flex min-h-0 flex-1">
         <main data-page={page} className={`min-w-0 flex-1 ${page === 'map' || page === 'dispatch' ? 'overflow-hidden' : page==='home'||page==='servers' ? 'overflow-y-auto' : 'overflow-y-auto p-8'}`}>
           {page === 'home' && <HomePage />}

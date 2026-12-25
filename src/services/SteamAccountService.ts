@@ -15,6 +15,8 @@ export class SteamAccountService {
   if(base){const u=new URL(base);if(u.origin!==base||!(u.protocol==='https:'||u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname)))throw Error('Neplatná adresa TEST služby Steamu.');}
   try{const raw=db.getKv(KEY);if(raw){const s=JSON.parse(vault.decrypt(raw)) as Session;if(s.base===base&&TOKEN.test(s.token)&&/^7656\d{13}$/.test(s.steamId)&&s.expires>now())this.session=s;}}catch{/* never restore unreadable/plaintext credentials */}
  }
+ /** Main-process proof only; never exposed over preload or renderer. */
+ careerProof(expectedEndpoint:string){if(this.base!==expectedEndpoint||this.pending||!this.session||this.session.expires<=this.now())throw Error('Nejdřív se přihlas přes Steam v profilu Hubu.');return {steamClient:this.client,steamToken:this.session.token};}
  private snapshot():SteamAccountStatus {const verification=this.verification?{...this.verification}:null;if(verification?.state==='verified'&&(!verification.verifiedAt||this.now()-verification.verifiedAt>90000))verification.state='unavailable';return {verification,retryAt:this.blockedUntil>this.now()?this.blockedUntil:null,enabled:!!this.base,connected:!!this.session&&this.session.expires>this.now(),pending:!!this.pending,...structuredClone(this.data),activeTripId:this.active??this.data.history.find(t=>t.state==='active')?.id??null,error:this.error??this.tripError};}
  private async request(path:string,data:unknown={},authenticated=true):Promise<Record<string,any>>{
   if(!this.base)throw Error('Steam přihlášení čeká na aktivaci samostatné TEST služby. Veřejný launcher se nemění.');

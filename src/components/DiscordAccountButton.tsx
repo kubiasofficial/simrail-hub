@@ -3,6 +3,7 @@ import {useEffect,useState} from 'react';
 import {LogIn,LogOut,UserRound,Copy,Users,ShieldCheck} from 'lucide-react';
 import {AppDialog} from './AppDialog';
 import {DiscordSocialPanel} from './DiscordSocialPanel';
+import {CareerPanel} from './CareerPanel';
 import {useDiscordIdentity,type DiscordSocialTab} from '@/stores/discordIdentity';
 import type {DiscordProfile} from '@/types/discordAccount';
 
@@ -46,6 +47,7 @@ export function DiscordAccountButton(){
   <span className="eyebrow">SIMRAIL HUB{test?' · TEST':''}</span>
   {data.pending?<><p role="status">Dokonči přihlášení v prohlížeči. Hub čeká na potvrzení.</p><button disabled={busy} onClick={()=>void action('discord:logout')}>Zrušit a odhlásit se</button></>:p?<>
   <div className="discord-profile-top"><div className="discord-profile-identity"><div className="discord-profile-avatar">{p.avatar?<img src={p.avatar} alt=""/>:<UserRound size={35}/>}</div><div><h3 data-no-translate>{p.name}</h3><span data-no-translate>{p.hubId}</span><small>Jedinečné Hub ID na všech zařízeních</small></div></div><div className="steam-account-actions"><button onClick={()=>void navigator.clipboard.writeText(p.hubId).then(()=>setMessage('Hub ID zkopírováno.')).catch(()=>setMessage('Kopírování se nezdařilo.'))}><Copy size={16}/> Kopírovat Hub ID</button><button disabled={busy} onClick={()=>void action('discord:logout')}><LogOut size={16}/> Odhlásit se</button></div></div>
+  <CareerPanel/>
   <div className={'discord-community-banner'+(verified&&visible?' verified':'')}>
    <div className="discord-community-symbol">{verified&&visible?<ShieldCheck size={23}/>:<Users size={23}/>}</div>
    <div className="discord-community-text"><strong>{verified&&visible?'Jsi členem komunity SimRail Hub':verified?'Členství ověřeno · profil skrytý':'Připoj se ke komunitě SimRail Hub'}</strong>
@@ -58,7 +60,7 @@ export function DiscordAccountButton(){
   </div>
   {verified&&visible&&<DiscordSocialPanel key={p.hubId} initialTab={initialTab} self={p} members={members} refreshMembers={refreshList}/>}
   <details className="discord-profile-privacy"><summary>Soukromí a správa profilu</summary><p>Nečteme zprávy, e-maily, role, seznam přátel v Discordu ani další servery. Přátelství a skupiny v Hubu vznikají až po potvrzení. Sdílíme jen vybraný návrh jízdy ve skupině. Profil můžeš kdykoliv skrýt.</p><p><a href={privacyUrl} target="_blank" rel="noreferrer">Zásady soukromí</a> · Přihlášení je dobrovolné. Relace platí maximálně 30 dnů.</p><button disabled={busy} onClick={()=>setDeleteConfirm(v=>!v)}>Smazat Discord profil Hubu</button>
-  {deleteConfirm&&<div role="alert" style={{marginTop:10}}><p>Trvale smaže tvůj Hub profil, přátelství i členství ve skupině a odhlásí všechna zařízení. Nové přihlášení vytvoří nové Hub ID. Steam ani herní data se nesmažou.</p><div className="steam-account-actions"><button disabled={busy} onClick={()=>{setDeleteConfirm(false);void action('discord:delete');}}>Potvrdit smazání profilu</button><button disabled={busy} onClick={()=>setDeleteConfirm(false)}>Zrušit</button></div></div>}
+  {deleteConfirm&&<div role="alert" style={{marginTop:10}}><p>Trvale smaže tvůj Hub profil, kariéru (XP a historii), přátelství i členství ve skupině a odhlásí všechna zařízení. Nové přihlášení vytvoří nové Hub ID. Steam ani herní data se nesmažou.</p><div className="steam-account-actions"><button disabled={busy} onClick={()=>{setDeleteConfirm(false);void action('discord:delete');}}>Potvrdit smazání profilu</button><button disabled={busy} onClick={()=>setDeleteConfirm(false)}>Zrušit</button></div></div>}
   </details></>:<>
    <p>Dobrovolné přihlášení pro přátele, skupiny a plánování společných jízd. Steam, hra, mapy i hlášení fungují nezávisle.</p><p>Discord poskytne pouze tvoje jméno, avatar a ID. Nečteme zprávy, e-mail ani přátele.</p>
    {data.connected?<><p>Profil čeká na spojení se službou.</p><button disabled={busy} onClick={()=>void action('discord:logout')}>Odhlásit se</button></>:<button className="secondary-action" disabled={busy} onClick={()=>void action('discord:connect')}><LogIn size={17}/> Přihlásit přes Discord</button>}

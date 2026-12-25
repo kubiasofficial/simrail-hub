@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import type {CareerData,CareerStatus,CareerRun,CareerKind} from '../types/career';
 import type {Database} from './Database';
 import type {DiscordAccountStatus,DiscordProfile,DiscordSocialAction,DiscordSocialState,DiscordRideProposal} from '../types/discordAccount';
 export const DISCORD_TEST_ENDPOINT='https://simrail-hub-discord-test.suslik-kuba.workers.dev';
@@ -43,9 +44,18 @@ function socialResult(raw:unknown):DiscordSocialState{
  return {relations,group:{proposal,id:g.id,own:g.own,accepted:g.accepted,owner:g.owner===null?null:profile(g.owner),members:g.members.map(m=>{if(typeof m.accepted!=='boolean')throw Error('Neplatný člen.');return {...profile(m),accepted:m.accepted};})}};
 }
 
+function careerResult(raw:unknown):CareerData{
+ const d=raw as CareerData;
+ const n=(v:unknown)=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
+ const run=(r:CareerRun)=>r&&uuid.test(r.id)&&['ride','duty'].includes(r.kind)&&typeof r.server==='string'&&r.server.length<=40&&typeof r.target==='string'&&r.target.length<=150&&n(r.started)&&n(r.observedAt)&&(r.ended===null||n(r.ended))&&n(r.seconds)&&n(r.metres)&&n(r.xp)&&['active','ended','interrupted'].includes(r.state)&&typeof r.verified==='boolean';
+ if(!d||typeof d.linked!=='boolean'||!d.totals||!['xp','rides','duties','metres','dutySeconds'].every(k=>n(d.totals[k as keyof typeof d.totals]))||!Array.isArray(d.history)||d.history.length>25||!d.history.every(run)||d.active!==null&&!run(d.active)||d.award!==null&&!run(d.award))throw Error('Neplatná odpověď kariéry.');
+ return d;
+}
 export class DiscordAccountService {
  private client:string;private session:Session|null=null;private pending:Pending|null=null;private data:DiscordProfile|null=null;private error:string|null=null;
  private next=0;private flight:Promise<void>|null=null;private generation=0;private busy=false;
+ private careerData:CareerData|null=null;private careerNext=0;private careerFlight:Promise<void>|null=null;private careerError:string|null=null;private careerNotice:CareerRun|null=null;private notified=new Set<string>();
+ private resetCareer(){this.careerData=null;this.careerNext=0;this.careerError=null;this.careerNotice=null;this.notified.clear();}
  constructor(private db:Pick<Database,'getKv'|'setKv'>,private vault:Vault,private fetcher:typeof fetch,private open:(url:string)=>Promise<void>,private enabled:boolean,private now=Date.now,private endpoint=DISCORD_TEST_ENDPOINT){
   const stored=db.getKv('discord.identity.client.v1');this.client=stored&&uuid.test(stored)?stored:randomUUID();
   if(!enabled)return;
@@ -53,7 +63,7 @@ export class DiscordAccountService {
   try{const raw=db.getKv(key);if(raw){const s=JSON.parse(vault.decrypt(raw)) as Session;if(hex.test(s.token)&&Number.isFinite(s.expires)&&s.expires>now()&&s.expires<now()+31*86400000)this.session=s;}}catch{}
  }
  private snapshot():DiscordAccountStatus{return {enabled:this.enabled,pending:!!this.pending,connected:!!this.session,profile:this.data,error:this.error};}
- private clear(){this.session=null;this.data=null;this.db.setKv(key,'');}
+ private clear(){this.session=null;this.data=null;this.resetCareer();this.db.setKv(key,'');}
  private async request(path:string,body:unknown,session?:Session){
   if(!this.enabled)throw Error('Testovací přihlášení není aktivní.');
   const headers:Record<string,string>={'Content-Type':'application/json'};if(session){headers.Authorization='Bearer '+session.token;headers['X-SimRail-Client']=this.client;}
@@ -86,7 +96,7 @@ export class DiscordAccountService {
    if(!r.ok)throw Error('Čekám na připojení ke službě.');
    if(r.data.state==='ready'){
     const q=r.data;if(!hex.test(q.token)||!Number.isFinite(q.expires)||q.expires<=now||q.expires>now+31*86400000)throw Error('Neplatná relace.');
-    const p=profile(q.profile),s={token:q.token,expires:q.expires};this.db.setKv(key,this.vault.encrypt(JSON.stringify(s)));this.session=s;this.data=p;this.pending=null;this.next=now+900000;this.error=null;
+    const p=profile(q.profile),s={token:q.token,expires:q.expires};this.db.setKv(key,this.vault.encrypt(JSON.stringify(s)));this.session=s;this.data=p;this.resetCareer();this.pending=null;this.next=now+900000;this.error=null;
    }
   }else if(session){
    this.next=now+900000;const r=await this.request('/v1/discord/profile',{},session);
@@ -126,6 +136,41 @@ export class DiscordAccountService {
   return socialResult(r.data);
  }
 
+ private careerSnapshot():CareerStatus{return {data:this.careerData,notice:this.careerNotice,error:this.careerError};}
+ private async careerRequest(body:unknown,notice=false){
+  if(!this.enabled||!this.session||this.pending)throw Error('Nejdřív se přihlas přes Discord.');
+  const generation=this.generation,session=this.session;
+  try{
+   const r=await this.request('/v1/discord/career',body,session);
+   if(generation!==this.generation||this.session!==session)return this.careerSnapshot();
+   if(r.status===401){this.clear();throw Error('Přihlášení vypršelo.');}
+   if(!r.ok)throw Error(typeof r.data?.error==='string'?r.data.error.slice(0,200):'Kariéra je dočasně nedostupná.');
+   this.careerData=careerResult(r.data);this.careerError=null;this.careerNext=this.now()+900000;
+   const a=this.careerData.award;if(notice&&a&&!this.notified.has(a.id)){this.notified.add(a.id);this.careerNotice=a;}
+   return this.careerSnapshot();
+  }catch(e){if(generation===this.generation){this.careerError=(e as Error).message;this.careerNext=this.now()+120000;}return this.careerSnapshot();}
+ }
+ async careerStatus(force=false):Promise<CareerStatus>{
+  if(!this.enabled||!this.session||this.pending)return {data:null,notice:null,error:null};
+  if(force&&this.careerNext-this.now()>840000)this.careerNext=0;
+  if(this.now()<this.careerNext)return this.careerSnapshot();
+  if(!this.careerFlight)this.careerFlight=this.careerRequest({action:'state'}).then(()=>{}).finally(()=>{this.careerFlight=null;});
+  await this.careerFlight;return this.careerSnapshot();
+ }
+ async careerLink(proof:{steamClient:string;steamToken:string}){if(this.careerFlight)await this.careerFlight;return this.careerRequest({action:'link',consent:true,...proof});}
+ async careerStart(id:string,kind:CareerKind,server:string,target:string){
+  const s=await this.careerStatus();if(!s.data?.linked)return s;
+  if(s.data.active?.id===id)return s;
+  return this.careerRequest({action:'start',id,kind,server,target});
+ }
+ async careerPulse(id:string){const a=this.careerData?.active;if(a?.id!==id||!this.session||this.now()-a.observedAt<110000||this.careerError&&this.now()<this.careerNext)return this.careerSnapshot();return this.careerRequest({action:'pulse',id});}
+ async careerEnd(id:string){
+  const s=await this.careerStatus();
+  if(s.data?.active?.id!==id)return s;
+  return this.careerRequest({action:'end',id},true);
+ }
+ async careerDelete(){if(this.careerFlight)await this.careerFlight;const s=await this.careerRequest({action:'delete',confirm:true});if(s.data&&!s.data.linked){this.careerNotice=null;this.notified.clear();}return this.careerSnapshot();}
+ dismissCareerNotice(){this.careerNotice=null;return this.careerSnapshot();}
  async deleteAccount(){
   if(!this.enabled||!this.session||this.pending)throw Error('Sign in before deleting your profile.');
   const session=this.session,generation=this.generation;
