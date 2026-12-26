@@ -256,7 +256,13 @@
     "Stav synchronizace": "Synchronization status",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "After a journey or duty, Hub shows the pending statistics update status.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "Statistics are informational; synchronization may take longer. All new features are free.",
-    "Zdarma": "Free"
+    "Zdarma": "Free",
+    "Oprava poloh stanic": "Station location fix",
+    "292 nových mapových bodů": "292 new map points",
+    "Orientační vzdálenost podle OSM.": "Approximate distance based on OSM.",
+    "6 ověřených herních poloh": "6 verified game locations",
+    "Podle skutečných dat ze hry.": "Based on actual game data.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS unchanged. Approximate distances do not trigger announcements."
   },
   "de": {
     "Menu": "Menü",
@@ -515,7 +521,13 @@
     "Stav synchronizace": "Synchronisierungsstatus",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Nach einer Fahrt oder einem Dienst zeigt Hub den Status der ausstehenden Statistikaktualisierung.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "Statistiken dienen der Information; die Synchronisierung kann länger dauern. Alle neuen Funktionen sind kostenlos.",
-    "Zdarma": "Kostenlos"
+    "Zdarma": "Kostenlos",
+    "Oprava poloh stanic": "Korrektur der Stationspositionen",
+    "292 nových mapových bodů": "292 neue Kartenpunkte",
+    "Orientační vzdálenost podle OSM.": "Ungefähre Entfernung anhand von OSM.",
+    "6 ověřených herních poloh": "6 bestätigte Spielpositionen",
+    "Podle skutečných dat ze hry.": "Basierend auf echten Spieldaten.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS unverändert. Ungefähre Entfernungen lösen keine Ansagen aus."
   },
   "pl": {
     "Menu": "Menu",
@@ -774,7 +786,13 @@
     "Stav synchronizace": "Stan synchronizacji",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Po przejeździe lub służbie Hub pokazuje stan oczekiwania na aktualizację statystyk.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "Statystyki mają charakter informacyjny; synchronizacja może potrwać dłużej. Wszystkie nowe funkcje są darmowe.",
-    "Zdarma": "Za darmo"
+    "Zdarma": "Za darmo",
+    "Oprava poloh stanic": "Poprawka położenia stacji",
+    "292 nových mapových bodů": "292 nowe punkty na mapie",
+    "Orientační vzdálenost podle OSM.": "Przybliżona odległość według OSM.",
+    "6 ověřených herních poloh": "6 zweryfikowanych pozycji w grze",
+    "Podle skutečných dat ze hry.": "Na podstawie rzeczywistych danych z gry.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS bez zmian. Przybliżona odległość nie uruchamia zapowiedzi."
   },
   "fr": {
     "Menu": "Menu",
@@ -1007,7 +1025,13 @@
     "Stav synchronizace": "État de synchronisation",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Après un trajet ou un service, Hub affiche l'état d'attente de mise à jour des statistiques.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "Statistiques à titre informatif ; la synchronisation peut prendre plus de temps. Toutes les nouvelles fonctions sont gratuites.",
-    "Zdarma": "Gratuit"
+    "Zdarma": "Gratuit",
+    "Oprava poloh stanic": "Correction des positions des gares",
+    "292 nových mapových bodů": "292 nouveaux points cartographiques",
+    "Orientační vzdálenost podle OSM.": "Distance approximative selon OSM.",
+    "6 ověřených herních poloh": "6 positions de jeu vérifiées",
+    "Podle skutečných dat ze hry.": "D’après les données réelles du jeu.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS inchangé. Les distances approximatives ne déclenchent pas les annonces."
   },
   "sk": {
     "Menu": "Menu",
@@ -1266,7 +1290,13 @@
     "Stav synchronizace": "Stav synchronizácie",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Po jazde alebo službe Hub zobrazí stav čakania na aktualizáciu štatistík.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "Štatistiky sú informatívne, synchronizácia môže trvať dlhšie. Všetky nové funkcie sú zadarmo.",
-    "Zdarma": "Zadarmo"
+    "Zdarma": "Zadarmo",
+    "Oprava poloh stanic": "Oprava polôh staníc",
+    "292 nových mapových bodů": "292 nových mapových bodov",
+    "Orientační vzdálenost podle OSM.": "Orientačná vzdialenosť podľa OSM.",
+    "6 ověřených herních poloh": "6 overených herných polôh",
+    "Podle skutečných dat ze hry.": "Podľa skutočných údajov z hry.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS bez zmeny. Orientačná vzdialenosť nespúšťa hlásenia."
   },
   "nl": {
     "Menu": "Menu",
@@ -1487,7 +1517,13 @@
     "Stav synchronizace": "Synchronisatiestatus",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Na een rit of dienst toont Hub de status van de nog uit te voeren statistiekupdate.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "Statistieken zijn informatief; synchronisatie kan langer duren. Alle nieuwe functies zijn gratis.",
-    "Zdarma": "Gratis"
+    "Zdarma": "Gratis",
+    "Oprava poloh stanic": "Correctie van stationslocaties",
+    "292 nových mapových bodů": "292 nieuwe kaartpunten",
+    "Orientační vzdálenost podle OSM.": "Geschatte afstand op basis van OSM.",
+    "6 ověřených herních poloh": "6 geverifieerde spellocaties",
+    "Podle skutečných dat ze hry.": "Gebaseerd op echte spelgegevens.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS ongewijzigd. Geschatte afstanden starten geen omroepen."
   },
   "bg": {
     "Vítej zpátky,": "Добре дошъл отново,",
@@ -1708,7 +1744,13 @@
     "Stav synchronizace": "Състояние на синхронизацията",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "След пътуване или смяна Hub показва състоянието на изчакващото обновяване на статистиката.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "Статистиката е информативна; синхронизацията може да отнеме повече време. Всички нови функции са безплатни.",
-    "Zdarma": "Безплатно"
+    "Zdarma": "Безплатно",
+    "Oprava poloh stanic": "Корекция на местоположенията на гарите",
+    "292 nových mapových bodů": "292 нови точки на картата",
+    "Orientační vzdálenost podle OSM.": "Приблизително разстояние според OSM.",
+    "6 ověřených herních poloh": "6 проверени позиции в играта",
+    "Podle skutečných dat ze hry.": "Според реалните данни от играта.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS без промяна. Приблизителните разстояния не задействат съобщения."
   },
   "hr": {
     "Vítej zpátky,": "Dobro došao natrag,",
@@ -1929,7 +1971,13 @@
     "Stav synchronizace": "Status sinkronizacije",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Nakon vožnje ili smjene Hub prikazuje status čekanja na ažuriranje statistike.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "Statistika je informativna; sinkronizacija može potrajati dulje. Sve nove funkcije su besplatne.",
-    "Zdarma": "Besplatno"
+    "Zdarma": "Besplatno",
+    "Oprava poloh stanic": "Ispravak položaja postaja",
+    "292 nových mapových bodů": "292 nove točke na karti",
+    "Orientační vzdálenost podle OSM.": "Približna udaljenost prema OSM-u.",
+    "6 ověřených herních poloh": "6 potvrđenih lokacija u igri",
+    "Podle skutečných dat ze hry.": "Na temelju stvarnih podataka iz igre.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS nepromijenjen. Približne udaljenosti ne aktiviraju najave."
   },
   "el": {
     "Vítej zpátky,": "Καλώς ήρθες ξανά,",
@@ -2150,7 +2198,13 @@
     "Stav synchronizace": "Κατάσταση συγχρονισμού",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Μετά από διαδρομή ή βάρδια, το Hub δείχνει την κατάσταση της εκκρεμούς ενημέρωσης στατιστικών.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "Τα στατιστικά είναι ενημερωτικά· ο συγχρονισμός μπορεί να διαρκέσει περισσότερο. Όλες οι νέες λειτουργίες είναι δωρεάν.",
-    "Zdarma": "Δωρεάν"
+    "Zdarma": "Δωρεάν",
+    "Oprava poloh stanic": "Διόρθωση θέσεων σταθμών",
+    "292 nových mapových bodů": "292 νέα σημεία χάρτη",
+    "Orientační vzdálenost podle OSM.": "Κατά προσέγγιση απόσταση βάσει OSM.",
+    "6 ověřených herních poloh": "6 επαληθευμένες θέσεις στο παιχνίδι",
+    "Podle skutečných dat ze hry.": "Με βάση πραγματικά δεδομένα του παιχνιδιού.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS αμετάβλητο. Οι κατά προσέγγιση αποστάσεις δεν ενεργοποιούν ανακοινώσεις."
   },
   "da": {
     "Vítej zpátky,": "Velkommen tilbage,",
@@ -2371,7 +2425,13 @@
     "Stav synchronizace": "Synkroniseringsstatus",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Efter en tur eller vagt viser Hub status for den afventende statistikopdatering.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "Statistikken er vejledende; synkronisering kan tage længere tid. Alle nye funktioner er gratis.",
-    "Zdarma": "Gratis"
+    "Zdarma": "Gratis",
+    "Oprava poloh stanic": "Rettelse af stationspositioner",
+    "292 nových mapových bodů": "292 nye kortpunkter",
+    "Orientační vzdálenost podle OSM.": "Omtrentlig afstand baseret på OSM.",
+    "6 ověřených herních poloh": "6 verificerede spilpositioner",
+    "Podle skutečných dat ze hry.": "Baseret på faktiske spildata.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS uændret. Omtrentlige afstande udløser ikke annonceringer."
   },
   "et": {
     "Vítej zpátky,": "Tere tulemast tagasi,",
@@ -2592,7 +2652,13 @@
     "Stav synchronizace": "Sünkroonimise olek",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Pärast sõitu või vahetust näitab Hub statistika ootel oleva uuenduse olekut.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "Statistika on informatiivne; sünkroonimine võib kauem aega võtta. Kõik uued funktsioonid on tasuta.",
-    "Zdarma": "Tasuta"
+    "Zdarma": "Tasuta",
+    "Oprava poloh stanic": "Jaamade asukohtade parandus",
+    "292 nových mapových bodů": "292 uut kaardipunkti",
+    "Orientační vzdálenost podle OSM.": "Ligikaudne kaugus OSM-i põhjal.",
+    "6 ověřených herních poloh": "6 kontrollitud mänguasukohta",
+    "Podle skutečných dat ze hry.": "Tegelike mänguandmete põhjal.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS muutmata. Ligikaudne kaugus ei käivita teateid."
   },
   "fi": {
     "Vítej zpátky,": "Tervetuloa takaisin,",
@@ -2813,7 +2879,13 @@
     "Stav synchronizace": "Synkronoinnin tila",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Matkan tai vuoron jälkeen Hub näyttää odottavan tilastopäivityksen tilan.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "Tilastot ovat informatiivisia; synkronointi saattaa kestää kauemmin. Kaikki uudet ominaisuudet ovat maksuttomia.",
-    "Zdarma": "Maksuton"
+    "Zdarma": "Maksuton",
+    "Oprava poloh stanic": "Asemien sijaintien korjaus",
+    "292 nových mapových bodů": "292 uutta karttapistettä",
+    "Orientační vzdálenost podle OSM.": "Arvioitu etäisyys OSM:n perusteella.",
+    "6 ověřených herních poloh": "6 vahvistettua pelisijaintia",
+    "Podle skutečných dat ze hry.": "Perustuu todellisiin pelitietoihin.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS ennallaan. Arvioitu etäisyys ei käynnistä kuulutuksia."
   },
   "hu": {
     "Vítej zpátky,": "Üdv újra,",
@@ -3034,7 +3106,13 @@
     "Stav synchronizace": "Szinkronizálási állapot",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Utazás vagy szolgálat után a Hub jelzi a függőben lévő statisztikafrissítés állapotát.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "A statisztikák tájékoztató jellegűek; a szinkronizálás tovább tarthat. Minden új funkció ingyenes.",
-    "Zdarma": "Ingyenes"
+    "Zdarma": "Ingyenes",
+    "Oprava poloh stanic": "Állomáshelyzetek javítása",
+    "292 nových mapových bodů": "292 új térképpont",
+    "Orientační vzdálenost podle OSM.": "Becsült távolság az OSM alapján.",
+    "6 ověřených herních poloh": "6 ellenőrzött játékbeli helyszín",
+    "Podle skutečných dat ze hry.": "Valós játékadatok alapján.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "A GPS változatlan. A becsült távolság nem indít bemondást."
   },
   "it": {
     "Menu": "Menu",
@@ -3255,7 +3333,13 @@
     "Stav synchronizace": "Stato di sincronizzazione",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Dopo un viaggio o un turno, Hub mostra lo stato dell'aggiornamento delle statistiche in attesa.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "Le statistiche sono indicative; la sincronizzazione può richiedere più tempo. Tutte le nuove funzionalità sono gratuite.",
-    "Zdarma": "Gratis"
+    "Zdarma": "Gratis",
+    "Oprava poloh stanic": "Correzione delle posizioni delle stazioni",
+    "292 nových mapových bodů": "292 nuovi punti sulla mappa",
+    "Orientační vzdálenost podle OSM.": "Distanza approssimativa secondo OSM.",
+    "6 ověřených herních poloh": "6 posizioni di gioco verificate",
+    "Podle skutečných dat ze hry.": "Basato su dati reali del gioco.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS invariato. Le distanze approssimative non attivano gli annunci."
   },
   "es": {
     "Menu": "Menú",
@@ -3476,7 +3560,13 @@
     "Stav synchronizace": "Estado de sincronización",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Después de un viaje o turno, Hub muestra el estado de la actualización de estadísticas pendiente.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "Las estadísticas son informativas; la sincronización puede tardar más. Todas las funciones nuevas son gratuitas.",
-    "Zdarma": "Gratis"
+    "Zdarma": "Gratis",
+    "Oprava poloh stanic": "Corrección de ubicaciones de estaciones",
+    "292 nových mapových bodů": "292 nuevos puntos del mapa",
+    "Orientační vzdálenost podle OSM.": "Distancia aproximada según OSM.",
+    "6 ověřených herních poloh": "6 ubicaciones del juego verificadas",
+    "Podle skutečných dat ze hry.": "Basado en datos reales del juego.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS sin cambios. Las distancias aproximadas no activan anuncios."
   },
   "lv": {
     "Vítej zpátky,": "Laipni lūgts atpakaļ,",
@@ -3697,7 +3787,13 @@
     "Stav synchronizace": "Sinhronizācijas statuss",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Pēc brauciena vai maiņas Hub rāda gaidāmā statistikas atjauninājuma statusu.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "Statistika ir informatīva; sinhronizācija var aizņemt vairāk laika. Visas jaunās funkcijas ir bezmaksas.",
-    "Zdarma": "Bezmaksas"
+    "Zdarma": "Bezmaksas",
+    "Oprava poloh stanic": "Staciju atrašanās vietu labojums",
+    "292 nových mapových bodů": "292 jauni kartes punkti",
+    "Orientační vzdálenost podle OSM.": "Aptuvens attālums pēc OSM.",
+    "6 ověřených herních poloh": "6 pārbaudītas spēles atrašanās vietas",
+    "Podle skutečných dat ze hry.": "Pamatojoties uz faktiskajiem spēles datiem.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS nemainīts. Aptuvenie attālumi neaktivizē paziņojumus."
   },
   "lt": {
     "Vítej zpátky,": "Sveikas sugrįžęs,",
@@ -3918,7 +4014,13 @@
     "Stav synchronizace": "Sinchronizavimo būsena",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Po kelionės ar pamainos Hub rodo laukiančio statistikos atnaujinimo būseną.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "Statistika yra informacinė; sinchronizavimas gali užtrukti ilgiau. Visos naujos funkcijos nemokamos.",
-    "Zdarma": "Nemokamai"
+    "Zdarma": "Nemokamai",
+    "Oprava poloh stanic": "Stočių vietų pataisa",
+    "292 nových mapových bodů": "292 nauji žemėlapio taškai",
+    "Orientační vzdálenost podle OSM.": "Apytikslis atstumas pagal OSM.",
+    "6 ověřených herních poloh": "6 patikrintos žaidimo vietos",
+    "Podle skutečných dat ze hry.": "Pagal tikrus žaidimo duomenis.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS nepakeistas. Apytiksliai atstumai neįjungia pranešimų."
   },
   "pt": {
     "Menu": "Menu",
@@ -4139,7 +4241,13 @@
     "Stav synchronizace": "Estado da sincronização",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Após uma viagem ou turno, o Hub mostra o estado da atualização pendente das estatísticas.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "As estatísticas são informativas; a sincronização pode demorar mais. Todas as novas funções são gratuitas.",
-    "Zdarma": "Grátis"
+    "Zdarma": "Grátis",
+    "Oprava poloh stanic": "Correção das localizações das estações",
+    "292 nových mapových bodů": "292 novos pontos no mapa",
+    "Orientační vzdálenost podle OSM.": "Distância aproximada segundo OSM.",
+    "6 ověřených herních poloh": "6 localizações do jogo verificadas",
+    "Podle skutečných dat ze hry.": "Com base em dados reais do jogo.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS inalterado. Distâncias aproximadas não ativam anúncios."
   },
   "ro": {
     "Vítej zpátky,": "Bine ai revenit,",
@@ -4360,7 +4468,13 @@
     "Stav synchronizace": "Starea sincronizării",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "După o călătorie sau tură, Hub afișează starea actualizării în așteptare a statisticilor.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "Statisticile sunt informative; sincronizarea poate dura mai mult. Toate funcțiile noi sunt gratuite.",
-    "Zdarma": "Gratuit"
+    "Zdarma": "Gratuit",
+    "Oprava poloh stanic": "Corectarea pozițiilor stațiilor",
+    "292 nových mapových bodů": "292 de puncte noi pe hartă",
+    "Orientační vzdálenost podle OSM.": "Distanță aproximativă conform OSM.",
+    "6 ověřených herních poloh": "6 poziții verificate în joc",
+    "Podle skutečných dat ze hry.": "Pe baza datelor reale din joc.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS neschimbat. Distanțele aproximative nu declanșează anunțuri."
   },
   "sl": {
     "Vítej zpátky,": "Dobrodošel nazaj,",
@@ -4581,7 +4695,13 @@
     "Stav synchronizace": "Stanje sinhronizacije",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Po vožnji ali izmeni Hub prikaže stanje čakajoče posodobitve statistike.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "Statistika je informativna; sinhronizacija lahko traja dlje. Vse nove funkcije so brezplačne.",
-    "Zdarma": "Brezplačno"
+    "Zdarma": "Brezplačno",
+    "Oprava poloh stanic": "Popravek položajev postaj",
+    "292 nových mapových bodů": "292 novih točk na zemljevidu",
+    "Orientační vzdálenost podle OSM.": "Približna razdalja po OSM.",
+    "6 ověřených herních poloh": "6 preverjenih položajev v igri",
+    "Podle skutečných dat ze hry.": "Na podlagi dejanskih podatkov igre.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS nespremenjen. Približne razdalje ne sprožijo obvestil."
   },
   "sv": {
     "Vítej zpátky,": "Välkommen tillbaka,",
@@ -4802,7 +4922,13 @@
     "Stav synchronizace": "Synkroniseringsstatus",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Efter en resa eller ett pass visar Hub statusen för den väntande statistikuppdateringen.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "Statistiken är informativ; synkronisering kan ta längre tid. Alla nya funktioner är gratis.",
-    "Zdarma": "Gratis"
+    "Zdarma": "Gratis",
+    "Oprava poloh stanic": "Korrigering av stationspositioner",
+    "292 nových mapových bodů": "292 nya kartpunkter",
+    "Orientační vzdálenost podle OSM.": "Ungefärligt avstånd baserat på OSM.",
+    "6 ověřených herních poloh": "6 verifierade spelpositioner",
+    "Podle skutečných dat ze hry.": "Baserat på verkliga speldata.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS oförändrad. Ungefärliga avstånd utlöser inga utrop."
   },
   "ga": {
     "Vítej zpátky,": "Fáilte ar ais,",
@@ -5023,7 +5149,13 @@
     "Stav synchronizace": "Stádas sioncronaithe",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Tar éis turais nó seala, taispeánann Hub stádas nuashonraithe na staitisticí atá ar feitheamh.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "Is chun eolais na staitisticí; d'fhéadfadh sioncronú níos mó ama a ghlacadh. Tá gach gné nua saor in aisce.",
-    "Zdarma": "Saor in aisce"
+    "Zdarma": "Saor in aisce",
+    "Oprava poloh stanic": "Ceartú suíomhanna stáisiún",
+    "292 nových mapových bodů": "292 pointe nua ar an léarscáil",
+    "Orientační vzdálenost podle OSM.": "Fad measta de réir OSM.",
+    "6 ověřených herních poloh": "6 shuíomh deimhnithe sa chluiche",
+    "Podle skutečných dat ze hry.": "Bunaithe ar fhíorshonraí an chluiche.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS gan athrú. Ní spreagann faid mheasta fógraí."
   },
   "mt": {
     "Vítej zpátky,": "Merħba lura,",
@@ -5244,7 +5376,13 @@
     "Stav synchronizace": "Status tas-sinkronizzazzjoni",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Wara vjaġġ jew xift, Hub juri l-istatus tal-aġġornament pendenti tal-istatistika.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "L-istatistika hija informattiva; is-sinkronizzazzjoni tista' tieħu aktar ħin. Il-funzjonijiet ġodda kollha huma b'xejn.",
-    "Zdarma": "B'xejn"
+    "Zdarma": "B'xejn",
+    "Oprava poloh stanic": "Korrezzjoni tal-pożizzjonijiet tal-istazzjonijiet",
+    "292 nových mapových bodů": "292 punt ġdid fuq il-mappa",
+    "Orientační vzdálenost podle OSM.": "Distanza approssimattiva skont OSM.",
+    "6 ověřených herních poloh": "6 pożizzjonijiet ivverifikati fil-logħba",
+    "Podle skutečných dat ze hry.": "Ibbażat fuq dejta reali tal-logħba.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS mhux mibdul. Distanzi approssimattivi ma jattivawx avviżi."
   },
   "lb": {
     "Vítej zpátky,": "Wëllkomm zréck,",
@@ -5465,7 +5603,13 @@
     "Stav synchronizace": "Synchronisatiounsstatus",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "No enger Faart oder Schicht weist Hub de Status vum ausstoenden Update vun de Statistiken.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "D'Statistike sinn informativ; d'Synchronisatioun ka méi laang daueren. All nei Funktioune si gratis.",
-    "Zdarma": "Gratis"
+    "Zdarma": "Gratis",
+    "Oprava poloh stanic": "Korrektur vun de Garepositiounen",
+    "292 nových mapových bodů": "292 nei Kaartpunkten",
+    "Orientační vzdálenost podle OSM.": "Ongeféier Distanz no OSM.",
+    "6 ověřených herních poloh": "6 bestätegt Spillpositiounen",
+    "Podle skutečných dat ze hry.": "Baséiert op reelle Spilldaten.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS onverännert. Ongeféier Distanze léise keng Ukënnegungen aus."
   },
   "tr": {
     "Vítej zpátky,": "Tekrar hoş geldin,",
@@ -5686,6 +5830,12 @@
     "Stav synchronizace": "Eşitleme durumu",
     "Po jízdě a směně Hub zobrazí stav čekání na aktualizaci statistik.": "Yolculuk veya vardiya sonrasında Hub, bekleyen istatistik güncellemesinin durumunu gösterir.",
     "Statistiky jsou informativní, synchronizace může trvat déle. Všechny nové funkce zdarma.": "İstatistikler bilgilendirme amaçlıdır; eşitleme daha uzun sürebilir. Tüm yeni özellikler ücretsizdir.",
-    "Zdarma": "Ücretsiz"
+    "Zdarma": "Ücretsiz",
+    "Oprava poloh stanic": "İstasyon konumları düzeltmesi",
+    "292 nových mapových bodů": "292 yeni harita noktası",
+    "Orientační vzdálenost podle OSM.": "OSM’ye göre yaklaşık mesafe.",
+    "6 ověřených herních poloh": "6 doğrulanmış oyun konumu",
+    "Podle skutečných dat ze hry.": "Gerçek oyun verilerine dayanır.",
+    "GPS beze změny. Orientační vzdálenost nespouští hlášení.": "GPS değişmedi. Yaklaşık mesafeler anonsları tetiklemez."
   }
 }

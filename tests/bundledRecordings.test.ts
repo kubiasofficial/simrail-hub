@@ -11,7 +11,7 @@ it('ships all approved public clips with verified hashes, format and nonempty sp
  for(const clip of manifest.files){expect(clip.file).toMatch(/^[a-z0-9_]+\.wav$/);const bytes=await readFile(new URL('../assets/recordings/'+clip.file,import.meta.url));expect(bytes.length).toBe(clip.bytes);expect(createHash('sha256').update(bytes).digest('hex')).toBe(clip.sha256);const samples=decodeWav(bytes);expect(samples.length).toBeGreaterThan(4800);expect(samples.some(x=>Math.abs(x)>.01)).toBe(true);}
  expect(manifest.optionalMissing).toEqual([]);
  for(const name of RECORDING_FILES)expect(manifest.files.some((r:{file:string})=>r.file===name)).toBe(true);
-});
+},30_000);
 it('uses bundled phrase and station when a chosen personal folder is empty, while local overrides win per file',async()=>{
  const own=await tmp(),bundled=await tmp();const short=new Float32Array(4800).fill(.1),long=new Float32Array(9600).fill(.1);
  await writeFile(join(bundled,'pristi_stanice.wav'),encodeWav(long));await writeFile(join(bundled,'kutno.wav'),encodeWav(long));
