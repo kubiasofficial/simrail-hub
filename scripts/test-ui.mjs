@@ -49,7 +49,12 @@ try {
   await page.reload();
   await expect(page.locator('.first-launch-dialog[open]')).toHaveCount(0);
   const navigate = async (name, id) => {
-    await page.getByRole('navigation', { name: 'Hlavní navigace' }).getByRole('button', { name, exact: true }).click();
+    const nav = page.getByRole('navigation', { name: 'Hlavní navigace' });
+    await nav.getByRole('button', { name: 'Menu', exact: true }).click();
+    await expect(page.locator('main[data-page="menu"]')).toBeVisible();
+    const tile = page.locator('.menu-tile[data-menu-page="' + id + '"]');
+    await expect(tile).toContainText(name);
+    await tile.click();
     await page.locator('main[data-page="' + id + '"]').waitFor();
   };
   await page.locator('main[data-page="home"]').waitFor();
@@ -143,7 +148,7 @@ try {
   };
   await toggle('Sněžení');
   await toggle('Projíždějící vlaky');
-  await page.getByRole('navigation',{name:'Hlavní navigace'}).getByText('Domů',{exact:true}).click();
+  await navigate('Domů','home');
   await scene.waitFor();
   await expect(train).toHaveCount(0);
   await expect(page.locator('.winter-snow')).toHaveCount(0);
