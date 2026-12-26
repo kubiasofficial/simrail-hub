@@ -20,3 +20,5 @@ Track geometry is still derived from OpenStreetMap.
 
 Minimap display-only supplement (minimap-supplement.json): OpenStreetMap contributors, ODbL 1.0.
 https://www.openstreetmap.org/copyright — Overpass railway=rail geometries and OpenStreetMap API 0.6 named station nodes, collected 2026-12-23. Original way and node IDs, timestamp and region list are embedded in the dataset. Derived geometry simplified to 7 metres. It does not change train routing, station-board coordinates, passenger announcements, or the simulation's track layout.
+
+Minimap named station catalog extension (2026-12-26): OpenStreetMap contributors, ODbL 1.0; source query, node identifiers and data timestamp are embedded in minimap-supplement.json. Exact names are matched to named rail nodes close to the mapped rail geometry. The positions are approximate map-only references, not verified positions in the game and not input to announcements or driver tracking.

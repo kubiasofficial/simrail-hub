@@ -35,3 +35,24 @@ it('does not make up a route or line when outside coverage',()=>{
 it('indexes the midpoint of every known OSM line, including additional corridors',()=>{
  const lines=[...graph.edges.map(e=>e[2]),...supplement.lines];let missing=0;for(const line of lines){const a=line[0],b=line[1];const lat=(a[0]+b[0])/2,lon=(a[1]+b[1])/2;if(!background.nearby(lat-.0001,lon-.0001,lat+.0001,lon+.0001).includes(line))missing++;}expect(missing).toBe(0);
 });
+
+import {findStation,normName} from '../src/services/onboard';
+
+it('renders every new OSM reference as a named minimap marker without admitting it to game station logic',()=>{
+ const entries=supplement.stations as (typeof supplement.stations[number]&{source?:string;osmNode?:number;railMetres?:number})[];
+ const added=entries.filter(s=>s.source==='OSM station catalog 2026-12-26');
+ expect(added.length).toBeGreaterThanOrEqual(290);
+ expect(new Set(added.map(s=>normName(s.name))).size).toBe(added.length);
+ for(const station of added){
+  expect(station.osmNode).toBeGreaterThan(0);expect(station.railMetres).toBeLessThanOrEqual(120);
+  expect(background.station(station.name)).toMatchObject({lat:station.lat,lon:station.lon});
+  const point={index:8,name:station.name,pointId:'map-only',line:1,arrival:'12:00',departure:'12:02',isStop:true,stopType:'CommercialStop',km:null,maxSpeed:null,platform:null,track:null};
+  const t=own(station.lat,station.lon);
+  const timetable={runId:'run',trainNumber:t.number,startStation:null,endStation:null,points:[point]} as Timetable;
+  const frame=minimapFrame(t,[t],[],null,[],10000,0,timetable,background);
+  expect(frame.stations.some(p=>normName(p.text)===normName(station.name)&&Math.abs(p.x-124)<1&&Math.abs(p.y-83)<1)).toBe(true);
+  // Existing deliberately verified overrides are separate, not sourced from the map catalog.
+  const actual=findStation(point,[]);
+  if(actual)expect(['sosnowiec glowny','sosnowiec poludniowy']).toContain(normName(actual.name));
+ }
+});
