@@ -3,9 +3,10 @@ import {DiscordAccountButton} from './DiscordAccountButton';
 import {useNavigation,type PageId} from '@/stores/navigation';
 import {LanguageMenu} from '@/components/LanguageMenu';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Minus, Square, Copy, X, ChevronDown, Settings, Menu } from 'lucide-react';
+import { Minus, Square, Copy, X, ChevronDown, Settings, Menu, Info } from 'lucide-react';
 
 import {useWinter} from './WinterHome';
+import {TutorialDialog} from './TutorialDialog';
 
 const primaryPages:{id:PageId;label:string}[]=[
   {id:'home',label:'Domů'},{id:'servers',label:'Servery'},{id:'map',label:'Mapa'},{id:'dashboard',label:'Palubní PC'},{id:'dispatch',label:'Výpravní pult'}
@@ -22,6 +23,7 @@ export function TitleBar() {
   const moreButton=useRef<HTMLButtonElement>(null);
   const morePanelId=useId();
   const [moreOpen,setMoreOpen]=useState(false);
+  const [helpOpen,setHelpOpen]=useState(false);
   const [maximized, setMaximized] = useState(false);
   const [fixtures, setFixtures] = useState(false);
   const [testChannel,setTestChannel]=useState(false);
@@ -68,7 +70,7 @@ export function TitleBar() {
         {fixtures&&<small className="v2-fixtures-badge">Ukázková data</small>}
       </div>
       <nav className="v2-main-nav no-drag" aria-label="Hlavní navigace">
-        {testChannel?<button type="button" className="v2-menu-toggle" aria-current={page==='menu'?'page':undefined} onClick={()=>navigate('menu')}><Menu size={22} aria-hidden="true"/> Menu</button>:primaryPages.map(item=><button key={item.id} aria-current={page===item.id?'page':undefined} onClick={()=>navigate(item.id)}>{item.label}</button>)}
+        {testChannel?<><button type="button" className="v2-menu-toggle" aria-current={page==='menu'?'page':undefined} onClick={()=>navigate('menu')}><Menu size={22} aria-hidden="true"/> Menu</button><button type="button" className="v2-info-toggle" aria-label="Nápověda" title="Nápověda" aria-haspopup="dialog" onClick={()=>setHelpOpen(true)}><Info size={20} aria-hidden="true"/></button></>:primaryPages.map(item=><button key={item.id} aria-current={page===item.id?'page':undefined} onClick={()=>navigate(item.id)}>{item.label}</button>)}
       </nav>
       <div className="v2-window-controls">
         {!testChannel&&<div ref={more} className="v2-more no-drag">
@@ -95,6 +97,7 @@ export function TitleBar() {
           <X size={16} />
         </button>
       </div>
+      {testChannel&&helpOpen&&<TutorialDialog page={page} close={()=>setHelpOpen(false)}/>}
     </header>
   );
 }

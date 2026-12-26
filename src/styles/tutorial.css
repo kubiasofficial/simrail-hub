@@ -1,0 +1,18 @@
+.v2-main-nav .v2-info-toggle{align-self:center;display:grid;place-items:center;padding:0;width:36px;height:36px;color:#c3d7d0;border-radius:8px;margin-right:8px}
+.v2-main-nav .v2-info-toggle:hover{color:#68e0a0;background:#ffffff0e}
+.hub-tutorial{width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 26px);color:#eaf2f1;background:#19262d;border:1px solid #495a5f;border-radius:12px;padding:0;overflow:auto}
+.hub-tutorial .app-dialog-header{padding:18px 22px}
+.hub-tutorial .tutorial-intro{display:flex;gap:12px;align-items:center;color:#c3d4d7;padding:8px 22px 18px;font-size:14px}
+.hub-tutorial .tutorial-intro svg{color:#58d69a;flex:none}
+.hub-tutorial .tutorial-layout{display:grid;grid-template-columns: minmax(180px, 1fr) minmax(220px, 1.65fr);gap:18px;margin:0 22px 18px}
+.hub-tutorial .tutorial-sections{display:grid;gap:3px;align-content:start}
+.hub-tutorial .tutorial-sections button{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:7px;min-height:32px;padding:5px 10px;border-radius:7px;font-size:14px;color:#d4e0e0}
+.hub-tutorial .tutorial-sections button:hover,.hub-tutorial .tutorial-sections button[aria-current=page]{background:#263e37;color:#7aefb5}
+.hub-tutorial button:focus-visible{outline:2px solid #5ae9a4;outline-offset:2px}
+.hub-tutorial .tutorial-detail{min-width:0;background:#111b20;border:1px solid #3c5550;border-radius:10px;padding:23px}
+.hub-tutorial .tutorial-detail-icon{color:#58d69a;margin-bottom:17px}
+.hub-tutorial .tutorial-detail h3{font-size:23px;font-weight:750;margin-bottom:16px;line-height:1.25}
+.hub-tutorial .tutorial-detail p{font-size:16px;line-height:1.65;color:#d2dedc}
+.hub-tutorial .tutorial-footer{display:flex;justify-content:flex-end;padding:16px 22px;border-top:1px solid #3c4b50}
+.hub-tutorial .tutorial-footer button{display:flex;gap:8px;align-items:center;border:1px solid #38b579;padding:9px 18px;background:#1a693f;border-radius:7px;font-weight:650}
+@media(max-width:580px){.hub-tutorial .tutorial-layout{display:flex;flex-direction:column}.hub-tutorial .tutorial-sections{grid-template-columns:repeat(2,minmax(0,1fr))}}

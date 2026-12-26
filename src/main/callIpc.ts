@@ -4,6 +4,7 @@ import {accountEndpoint} from '../services/accountEndpoint';
 import {RailWeatherService} from '../services/RailWeatherService';
 import {DiscordAccountService,DISCORD_TEST_ENDPOINT,DISCORD_PUBLIC_ENDPOINT} from '../services/DiscordAccountService';
 import {SteamAccountService} from '../services/SteamAccountService';
+import {AdminDownloadsService} from '../services/AdminDownloadsService';
 import {GameCareerService} from '../services/GameCareerService';
 import {readLocalGameStats} from '../services/steamGameStats';
 import {RadioMetadataService} from '../services/RadioMetadataService';
@@ -122,6 +123,10 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
    if(active&&(state.duty?.id===active.id||!state.interrupted&&state.drive?.id===active.id))await discord().careerPulse(active.id);
   }).catch(()=>{}).finally(()=>{careerPulsePending=false;});},30000);
   app.once('before-quit',()=>clearInterval(careerTimer));
+  const adminDownloads=new AdminDownloadsService(net.fetch.bind(net) as typeof fetch);
+  const adminAuthorized=()=>testChannel&&!ctx.fixtures?discord().testOwnerAuthorized():Promise.resolve(false);
+  on('admin:access',()=>safe('admin',adminAuthorized));
+  on('admin:downloads',()=>safe('admin',async()=>{if(!await adminAuthorized())throw Error('Administrator access required');return adminDownloads.get();}));
   on('discord:status',()=>safe('discord-identity',async()=>discord().status()));
   on('discord:connect',()=>safe('discord-identity',async()=>discord().connect()));
   on('discord:verify-community',()=>safe('discord-identity',async()=>discord().connect(true)));

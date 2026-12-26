@@ -1,0 +1,102 @@
+import {describe,it,expect} from 'vitest';
+import {APP_LOCALES} from '../src/types/locale';
+import {tutorialSection,tutorialSections} from '../src/components/tutorialSections';
+import {menuItems} from '../src/pages/menuItems';
+import translations from '../src/data/localization.json';
+const keys=[
+  "Statistiky aktualizovány",
+  "Čeká na synchronizaci",
+  "Jízda ukončena",
+  "Směna ukončena",
+  "Steam aktualizoval souhrnné herní statistiky.",
+  "Statistiky se aktualizují po synchronizaci se Steamem.",
+  "Bez přiřazení bodů jednotlivé jízdě",
+  "Obvykle do 60 minut",
+  "Steam stále čeká na aktualizaci",
+  "Zavřít oznámení",
+  "Přihlášení se nezdařilo.",
+  "Statistiky nyní nelze načíst.",
+  "Najeté kilometry",
+  "Čas výpravčího",
+  "Celkem ve hře",
+  "Profil",
+  "Kariéra",
+  "Steam • Herní statistiky",
+  "Poslední data:",
+  "Načítám místní statistiky ze Steamu…",
+  "Statistiky se čtou pouze z tvého počítače a nejsou odesílány na server.",
+  "Čekám na Steam…",
+  "Přihlásit přes Steam",
+  "Herní body",
+  "Historie jízd a směn",
+  "Jízda",
+  "Směna",
+  "Zatím žádná nová ukončená evidence",
+  "Po ukončení jízdy či směny se tu objeví stav synchronizace.",
+  "Steam poskytuje celkové hodnoty. Body jednotlivé jízdě zatím nelze spolehlivě přiřadit. Starší Hub XP a historie zůstaly zachovány.",
+  "Steam achievementy",
+  "Odemčeno",
+  "Místní data Steamu",
+  "Zobrazení je informativní. Po zpoždění synchronizace Steam může aktualizovat souhrn později. Nejde o nové Hub XP ani žebříček.",
+  "TEST • Zdarma",
+  "Přihlas se přes Steam v profilu Hubu.",
+  "Místní statistiky Steamu jsou dostupné v systému Windows.",
+  "Aktivní místní účet Steamu se neshoduje s propojeným účtem.",
+  "Steam zatím nemá dostupné místní statistiky SimRailu. Spusť hru a nech Steam synchronizovat.",
+  "Nápověda",
+  "Nápověda SimRail Hub",
+  "Vyber sekci nebo pokračuj v nápovědě k aktuální stránce.",
+  "Sekce nápovědy",
+  "Rozumím",
+  "Moje kariéra v SimRailu",
+  "Servery",
+  "Palubní PC",
+  "Výpravní pult",
+  "Historie a oblíbené",
+  "Kategorie vlaků",
+  "Rozšíření launcheru",
+  "Menu",
+  "Vyber si, kam chceš pokračovat.",
+  "Sekce launcheru",
+  "Otevřít",
+  "Úvodní obrazovka, spuštění hry a aktualizace",
+  "Přehled multiplayerových serverů",
+  "Živá poloha vlaků a obsazenost stanic",
+  "Jízdní řád, rychlost a hlášení",
+  "Stanice, směna a dopravní tabule",
+  "Tvoje jízdy a uložené vlaky",
+  "Přehled typů vlaků a jejich priorit",
+  "Rozšíření hry SimRail",
+  "Doplňky pro SimRail Hub",
+  "Zavřít dialog",
+  "Hlavní navigace",
+  "Spusť hru, zkontroluj aktualizace nebo otevři svůj profil.",
+  "Vyber kartu a přejdi přímo do požadované sekce.",
+  "Vyber server a otevři jeho živou mapu.",
+  "Klikni na vlak nebo stanici pro podrobnosti. Mapa nezmění aktivní jízdu.",
+  "Vyber svůj vlak, sleduj jízdní řád a zapni hlášení.",
+  "Vyber stanici, zobraz tabuli a zahaj nebo ukonči směnu.",
+  "Najdi předchozí jízdy a uložené vlaky.",
+  "Zjisti význam zkratek a orientační priority vlaků.",
+  "Prohlédni si rozšíření hry.",
+  "Spravuj doplňky launcheru.",
+  "Uprav jazyk, mapu, zvuk a automatická hlášení.",
+  "Přihlas se přes Steam a sleduj vlastní herní statistiky.",
+  "Domů",
+  "Mapa",
+  "Dostupná DLC",
+  "Nastavení",
+  "Správce",
+  "Prohlédni si skutečné počty stažení souborů z GitHubu, nikoli počty unikátních hráčů."
+];
+const dictionary=translations as Record<string,Record<string,string>>;
+describe('TEST tutorial and localization',()=>{
+ it('starts on every real navigation section and includes all menu items',()=>{
+  expect(new Set(tutorialSections.map(s=>s.id)).size).toBe(13);
+  for(const item of menuItems)expect(tutorialSection(item.id).id).toBe(item.id);
+  for(const page of ['menu','settings','career','admin'] as const)expect(tutorialSection(page).id).toBe(page);
+ });
+ it('provides actual strings for every Menu, tutorial and career key in every supported locale',()=>{
+  for(const locale of APP_LOCALES.filter(l=>l!=='cs'))for(const key of keys)expect(dictionary[locale]?.[key],locale+': '+key).toBeTruthy();
+ });
+});

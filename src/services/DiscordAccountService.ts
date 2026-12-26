@@ -57,6 +57,7 @@ function careerResult(raw:unknown):CareerData{
 export class DiscordAccountService {
  private client:string;private session:Session|null=null;private pending:Pending|null=null;private data:DiscordProfile|null=null;private error:string|null=null;
  private next=0;private flight:Promise<void>|null=null;private generation=0;private busy=false;
+ private adminVerified:{session:Session;until:number}|null=null;
  private careerData:CareerData|null=null;private careerNext=0;private careerFlight:Promise<void>|null=null;private careerError:string|null=null;private careerNotice:CareerRun|null=null;private notified=new Set<string>();
  private resetCareer(){this.careerData=null;this.careerNext=0;this.careerError=null;this.careerNotice=null;this.notified.clear();}
  constructor(private db:Pick<Database,'getKv'|'setKv'>,private vault:Vault,private fetcher:typeof fetch,private open:(url:string)=>Promise<void>,private enabled:boolean,private now=Date.now,private endpoint=DISCORD_TEST_ENDPOINT){
@@ -110,6 +111,16 @@ export class DiscordAccountService {
   }
  }
  async status(){if(!this.enabled)return this.snapshot();if(!this.flight){this.flight=this.refresh().catch(()=>{this.error='Služba Discord je dočasně nedostupná.';this.next=this.now()+30000;}).finally(()=>{this.flight=null;});}await this.flight;return this.snapshot();}
+ // TEST OAuth issues sessions solely to the configured owner Discord ID.
+ async testOwnerAuthorized():Promise<boolean>{
+  const session=this.session,generation=this.generation;
+  if(!this.enabled||this.endpoint!==DISCORD_TEST_ENDPOINT||!session||this.pending||session.expires<=this.now())return false;
+  if(this.adminVerified?.session===session&&this.adminVerified.until>this.now())return true;
+  try{const r=await this.request('/v1/discord/profile',{},session);
+   if(generation!==this.generation||this.session!==session||this.pending||!r.ok)return false;
+   profile(r.data.profile);this.adminVerified={session,until:Math.min(session.expires,this.now()+60000)};return true;
+  }catch{return false;}
+ }
  async membershipVisibility(visible:boolean){
   if(!this.session||this.pending)throw Error('Přihlas se a ověř členství.');
   const session=this.session,generation=this.generation;

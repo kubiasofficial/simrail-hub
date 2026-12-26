@@ -18,6 +18,10 @@ function fixture(enabled=true,evil=false,endpoint=DISCORD_TEST_ENDPOINT,wrongRed
  return {make,records,fetcher,open,tick:()=>{now+=6000;}};
 }
 describe('Discord identity service',()=>{
+ it('only authorizes the authenticated TEST owner session, never public or logged out sessions',async()=>{
+ const f=fixture(),s=f.make();expect(await s.testOwnerAuthorized()).toBe(false);await s.connect();expect(await s.testOwnerAuthorized()).toBe(false);f.tick();await s.status();expect(await s.testOwnerAuthorized()).toBe(true);await s.logout();expect(await s.testOwnerAuthorized()).toBe(false);
+ const publicF=fixture(true,false,DISCORD_PUBLIC_ENDPOINT),publicS=publicF.make();await publicS.connect();publicF.tick();await publicS.status();expect(await publicS.testOwnerAuthorized()).toBe(false);
+ });
  it('validates community mutations at the main-process boundary and exposes no session credentials',async()=>{
   const f=fixture(),s=f.make();await expect(s.socialAction({action:'state'})).rejects.toThrow();
   await s.connect();f.tick();await s.status();

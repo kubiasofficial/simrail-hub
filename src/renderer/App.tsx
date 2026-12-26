@@ -3,6 +3,7 @@ import {mountSteamAccount} from '@/stores/steamAccount';
 import {SteamWelcome} from '@/components/SteamProfileButton';
 import {DrivingHost} from '@/components/DrivingControls';
 import {CareerHost} from '@/components/CareerPanel';
+import {AdminPage} from '@/components/AdminPage';
 import {GameCareerPage} from '@/components/GameCareerPage';
 import {MusicRadioHost} from '@/components/MusicRadio';
 import {TrainCategoryGuidePage} from '@/pages/TrainCategoryGuidePage';
@@ -61,6 +62,7 @@ function MainApp() {
           {page === 'dlc' && <DlcPage />}
           {page === 'history' && <HistoryPage />}
           {page === 'career' && <GameCareerPage/>}
+          {page === 'admin' && <AdminPage/>}
           {page === 'mods' && <ModsPage />}
           {page === 'categories' && <TrainCategoryGuidePage />}
           {page === 'settings' && <SettingsPage />}

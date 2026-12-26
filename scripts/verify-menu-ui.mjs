@@ -20,7 +20,15 @@ try{
  const menu=page.locator('.v2-main-nav').getByRole('button',{name:'Menu',exact:true});
  await expect(main).toHaveAttribute('data-page','home');
  await expect(menu).toBeVisible();
- await expect(page.locator('.v2-main-nav button')).toHaveCount(1);
+ await expect(page.locator('.v2-main-nav button')).toHaveCount(2);
+ const help=page.locator('.v2-info-toggle');await expect(help).toBeVisible();
+ await help.click();const dialog=page.getByRole('dialog',{name:'Nápověda SimRail Hub'});await expect(dialog).toBeVisible();
+ await expect(dialog.locator('.tutorial-detail h3')).toHaveText('Domů');
+ await expect(dialog.locator('.tutorial-sections button')).toHaveCount(12);
+ await dialog.getByRole('button',{name:'Mapa',exact:true}).click();await expect(dialog.locator('.tutorial-detail h3')).toHaveText('Mapa');
+ await page.screenshot({path:join(out,'03-info-home-map.png')});
+ await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(help).toBeFocused();
+ await expect(main).toHaveAttribute('data-page','home');
  await expect(page.locator('.v2-more')).toHaveCount(0);
  await menu.click();await expect(main).toHaveAttribute('data-page','menu');
  await expect(menu).toHaveAttribute('aria-current','page');
@@ -35,6 +43,7 @@ try{
    await tile.focus();await tile.press('Enter');
    await expect(main).toHaveAttribute('data-page',id);
    await expect(menu).not.toHaveAttribute('aria-current','page');
+   await help.click();await expect(page.locator('.hub-tutorial .tutorial-sections button[aria-current=page]')).toHaveCount(1);await expect(page.locator('.hub-tutorial .tutorial-detail h3')).toHaveText(await page.locator('.hub-tutorial .tutorial-sections button[aria-current=page] span').innerText());await page.keyboard.press('Escape');
    await menu.click();await expect(main).toHaveAttribute('data-page','menu');
  }
  await page.getByRole('button',{name:'Nastavení',exact:true}).click();await expect(main).toHaveAttribute('data-page','settings');
@@ -44,6 +53,10 @@ try{
  expect(await page.locator('.v2-menu-page').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
  expect(await page.locator('.v2-window-controls').evaluate(el=>el.getBoundingClientRect().right<=innerWidth+1)).toBe(true);
  await page.screenshot({path:join(out,'02-menu-compact.png')});
+ await page.evaluate(()=>window.simrailHub.call('settings:update',{appLanguage:'de'}));
+ await page.reload();await expect(page.locator('.v2-menu-toggle')).toHaveText('Menü');
+ await page.locator('.v2-info-toggle').click();await expect(page.getByRole('dialog',{name:'SimRail Hub Hilfe'})).toBeVisible();
+ await page.keyboard.press('Escape');
  expect(errors).toEqual([]);
  console.log('MENU TEST OK: 9 destinations via keyboard, Home initial, Settings independent, real CSS photograph, titlebar and compact layout.');
 }finally{

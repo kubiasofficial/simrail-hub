@@ -5,7 +5,7 @@ export interface MapReturnView {
  server:string;center:[number,number];zoom:number;expanded:boolean;demo:boolean;
 }
 
-export type PageId = 'home' | 'servers' | 'map' | 'dashboard' | 'dispatch' | 'mods' | 'settings' | 'history' | 'dlc' | 'categories' | 'career' | 'menu';
+export type PageId = 'home' | 'servers' | 'map' | 'dashboard' | 'dispatch' | 'mods' | 'settings' | 'history' | 'dlc' | 'categories' | 'career' | 'menu' | 'admin';
 
 interface NavState {
   page: PageId;
