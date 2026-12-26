@@ -3,7 +3,7 @@ import {DiscordAccountButton} from './DiscordAccountButton';
 import {useNavigation,type PageId} from '@/stores/navigation';
 import {LanguageMenu} from '@/components/LanguageMenu';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Minus, Square, Copy, X, ChevronDown, Settings } from 'lucide-react';
+import { Minus, Square, Copy, X, ChevronDown, Settings, Menu } from 'lucide-react';
 
 import {useWinter} from './WinterHome';
 
@@ -68,17 +68,17 @@ export function TitleBar() {
         {fixtures&&<small className="v2-fixtures-badge">Ukázková data</small>}
       </div>
       <nav className="v2-main-nav no-drag" aria-label="Hlavní navigace">
-        {primaryPages.map(item=><button key={item.id} aria-current={page===item.id?'page':undefined} onClick={()=>navigate(item.id)}>{item.label}</button>)}
+        {testChannel?<button type="button" className="v2-menu-toggle" aria-current={page==='menu'?'page':undefined} onClick={()=>navigate('menu')}><Menu size={22} aria-hidden="true"/> Menu</button>:primaryPages.map(item=><button key={item.id} aria-current={page===item.id?'page':undefined} onClick={()=>navigate(item.id)}>{item.label}</button>)}
       </nav>
       <div className="v2-window-controls">
-        <div ref={more} className="v2-more no-drag">
+        {!testChannel&&<div ref={more} className="v2-more no-drag">
           <button ref={moreButton} type="button" className="v2-more-toggle" aria-expanded={moreOpen} aria-controls={morePanelId} onClick={()=>setMoreOpen(open=>!open)}>
             Více <ChevronDown size={14} aria-hidden="true"/>
           </button>
           <nav id={morePanelId} className="v2-more-panel" aria-label="Další stránky" hidden={!moreOpen}>
             {morePages.map(item=><button key={item.id} aria-current={page===item.id?'page':undefined} onClick={()=>{navigate(item.id);setMoreOpen(false);moreButton.current?.focus();}}>{item.label}</button>)}
           </nav>
-        </div>
+        </div>}
         <DiscordAccountButton/><LanguageMenu/>
         <button className={btn} aria-label="Nastavení" aria-current={page==='settings'?'page':undefined} onClick={()=>navigate('settings')}><Settings size={17}/></button>
         <button className={btn} aria-label="Minimalizovat" onClick={() => void window.simrailHub?.minimize()}>

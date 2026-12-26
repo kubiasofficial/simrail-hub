@@ -3,6 +3,7 @@ import {mountSteamAccount} from '@/stores/steamAccount';
 import {SteamWelcome} from '@/components/SteamProfileButton';
 import {DrivingHost} from '@/components/DrivingControls';
 import {CareerHost} from '@/components/CareerPanel';
+import {GameCareerPage} from '@/components/GameCareerPage';
 import {MusicRadioHost} from '@/components/MusicRadio';
 import {TrainCategoryGuidePage} from '@/pages/TrainCategoryGuidePage';
 import {DlcPage} from '@/pages/DlcPage';
@@ -16,6 +17,7 @@ import { useAutomaticUpdates } from '@/stores/automaticUpdates';
 import { TitleBar } from '@/components/TitleBar';
 import { HomePage } from '@/pages/HomePage';
 import { ServersPage } from '@/pages/ServersPage';
+import { MenuPage } from '@/pages/MenuPage';
 import { MapPage } from '@/pages/MapPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { ModsPage } from '@/pages/ModsPage';
@@ -49,14 +51,16 @@ function MainApp() {
       <Localization/><TitleBar /><SteamWelcome/><FirstLaunchGuide/><ReleaseHighlights/><MusicRadioHost/>
       <UpdatePanel compact/><DrivingHost/><CareerHost/>
       <div className="flex min-h-0 flex-1">
-        <main data-page={page} className={`min-w-0 flex-1 ${page === 'map' || page === 'dispatch' ? 'overflow-hidden' : page==='home'||page==='servers' ? 'overflow-y-auto' : 'overflow-y-auto p-8'}`}>
+        <main data-page={page} className={`min-w-0 flex-1 ${page === 'map' || page === 'dispatch' ? 'overflow-hidden' : page==='home'||page==='servers'||page==='menu' ? 'overflow-y-auto' : 'overflow-y-auto p-8'}`}>
           {page === 'home' && <HomePage />}
           {page === 'servers' && <ServersPage />}
+          {page === 'menu' && <MenuPage />}
           {page === 'map' && <MapPage key="map" />}
           {page === 'dispatch' && <MapPage key="dispatch" dispatch />}
           <div hidden={page !== 'dashboard'} className={page==='dashboard'?'page-enter':''}><DashboardPage active={page==='dashboard'}/></div>
           {page === 'dlc' && <DlcPage />}
           {page === 'history' && <HistoryPage />}
+          {page === 'career' && <GameCareerPage/>}
           {page === 'mods' && <ModsPage />}
           {page === 'categories' && <TrainCategoryGuidePage />}
           {page === 'settings' && <SettingsPage />}

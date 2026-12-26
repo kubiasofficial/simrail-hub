@@ -143,7 +143,7 @@ function registerIpc(settings:SettingsService): void {
    if(!senderIsMain(e)||!['test','stable'].includes(runtimeIdentity.channel)||process.platform!=='win32')return {ok:false,error:'Oznámení je dostupné v hlavním okně SimRail Hubu ve Windows.'};
    const input=raw&&typeof raw==='object'?raw as Record<string,unknown>:null;
    const notice=gameNotice(input?.kind,input?.station,input?.delayMin);
-   if(!notice)return {ok:false,error:'Neplatné oznámení.'};
+   if(!notice||(notice.kind==='career-ride-ended'||notice.kind==='career-duty-ended')&&runtimeIdentity.channel!=='test')return {ok:false,error:'Neplatné oznámení.'};
    const current=await settings.get();
    if(!senderIsMain(e))return {ok:false,error:'Hlavní okno není dostupné.'};
    if(preview!==true&&preview!=='game-test'&&(!current.announcements.gameOverlay||!gameNoticeHistory.accept(key)))return {ok:true,data:false};

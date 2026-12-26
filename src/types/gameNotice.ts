@@ -1,10 +1,11 @@
-export type GameNotice={kind:'next-station';station:string}|{kind:'delay';delayMin:number};
+export type GameNotice={kind:'next-station';station:string}|{kind:'delay';delayMin:number}|{kind:'career-ride-ended'|'career-duty-ended'};
 
 export function gameNotice(kind:unknown,station:unknown,delayMin:unknown):GameNotice|null{
  if(kind==='next-station'&&typeof station==='string'){
   const name=station.trim();
   if(name.length>0&&name.length<=120&&!/[\x00-\x1f\x7f]/.test(name))return {kind,station:name};
  }
+ if(kind==='career-ride-ended'||kind==='career-duty-ended')return {kind};
  if(kind==='delay'&&typeof delayMin==='number'&&Number.isSafeInteger(delayMin)&&delayMin>=5&&delayMin<1440)return {kind,delayMin};
  return null;
 }

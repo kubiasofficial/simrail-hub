@@ -80,6 +80,8 @@ export interface IpcMap {
   'discord:visibility':{args:[boolean];result:Res<import('./discordAccount').DiscordAccountStatus>};
   'discord:logout':{args:[];result:Res<import('./discordAccount').DiscordAccountStatus>};
   'discord:social':{args:[import('./discordAccount').DiscordSocialAction];result:Res<import('./discordAccount').DiscordSocialState>};
+  'game-career:status':{args:[];result:Res<import('./gameStats').GameCareerStatus>};
+  'game-career:dismiss':{args:[string];result:Res<null>};
   'career:status':{args:[];result:Res<import('./career').CareerStatus>};
   'career:link':{args:[];result:Res<import('./career').CareerStatus>};
   'career:finish':{args:[string];result:Res<import('./career').CareerStatus>};
@@ -150,7 +152,7 @@ export interface IpcMap {
 }
 export type CallChannel = keyof IpcMap;
 export const CALL_CHANNELS: readonly CallChannel[] = [
-  'discord:status','discord:connect','discord:verify-community','discord:community','discord:visibility','discord:logout','discord:delete','discord:social','career:status','career:link','career:finish','career:delete','career:dismiss',
+  'discord:status','discord:connect','discord:verify-community','discord:community','discord:visibility','discord:logout','discord:delete','discord:social','game-career:status','game-career:dismiss','career:status','career:link','career:finish','career:delete','career:dismiss',
   'account:refresh','account:status','account:connect','account:logout','account:visibility','account:ranking','account:end-active',
   'duty:start','duty:end','driving:connect','driving:status','driving:start','driving:end','driving:resume','driving:retry',
   'gameNotice:show','gameNotice:clear','minimap:window','panel:open','radio:remote','radio:publish','radio:now-playing','dlc:list','update:status','update:auto-check','update:install','audio:gong','audio:radio','recordings:status','recordings:choose','recordings:render',

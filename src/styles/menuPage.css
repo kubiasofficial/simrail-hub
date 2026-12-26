@@ -1,0 +1,19 @@
+/* TEST Menu: the approved three-column Server card surface, same photograph and grid. */
+.railway-shell.launcher-v2 main[data-page="menu"]{padding:0;scrollbar-gutter:auto}
+.v2-main-nav .v2-menu-toggle{padding-inline:29px;display:flex;gap:9px;align-items:center;color:#fff}
+.v2-menu-page{padding-top:37px;padding-bottom:24px}
+.v2-menu-page .menu-content{gap:16px}
+.v2-menu-page .menu-heading{margin-bottom:3px}
+.v2-menu-page .menu-heading-copy{font-size:15px;color:#d1dce0;margin-top:3px}
+.v2-menu-page .menu-tile{text-align:left;min-height:181px;gap:9px;position:relative;cursor:pointer;transition:background .15s,border-color .15s;min-width:0}
+.v2-menu-page .menu-tile:hover{border-color:#22ce7e;background:linear-gradient(145deg,#45545f90,#151f2854)}
+.v2-menu-page .menu-tile:focus-visible{outline:2px solid #5ae9a4;outline-offset:3px}
+.v2-menu-page .menu-tile-header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.v2-menu-page .menu-icon{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:8px;border:1px solid #6b8c81a3;background:#152a2580;color:#55d999;flex-shrink:0}
+.v2-menu-page .menu-arrow{color:#c6d1d6;flex-shrink:0}
+.v2-menu-page .menu-tile-label{display:block;font-size:25px;line-height:1.14;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
+.v2-menu-page .menu-tile-description{display:block;color:#d3dfe4;font-size:14px;line-height:1.35}
+.v2-menu-page .menu-open{display:flex;align-items:center;gap:4px;color:#a8e7c7;font-weight:650;font-size:13px;margin-top:2px}
+@media(max-width:850px){.v2-menu-page{padding-top:26px}.v2-menu-page .menu-tile{min-height:162px}}
+@media(max-width:530px){.v2-menu-page .menu-tile{min-height:148px}.v2-menu-page .menu-tile-label{font-size:22px}}
+@media(max-width:700px){.v2-main-nav .v2-menu-toggle{padding-inline:12px;gap:6px}.v2-main-nav .v2-menu-toggle>svg{width:18px}}

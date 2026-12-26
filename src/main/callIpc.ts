@@ -4,6 +4,8 @@ import {accountEndpoint} from '../services/accountEndpoint';
 import {RailWeatherService} from '../services/RailWeatherService';
 import {DiscordAccountService,DISCORD_TEST_ENDPOINT,DISCORD_PUBLIC_ENDPOINT} from '../services/DiscordAccountService';
 import {SteamAccountService} from '../services/SteamAccountService';
+import {GameCareerService} from '../services/GameCareerService';
+import {readLocalGameStats} from '../services/steamGameStats';
 import {RadioMetadataService} from '../services/RadioMetadataService';
 import {takeoverOrigin} from '../services/takeoverOrigin';
 import {CommunityRelay} from '../services/CommunityRelay';
@@ -96,8 +98,16 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
   let careerQueue:Promise<unknown>=Promise.resolve(),careerPulsePending=false;
   const careerSerial=<T>(fn:()=>Promise<T>):Promise<T>=>{const next=careerQueue.then(fn,fn);careerQueue=next.catch(()=>{});return next;};
   const careerOpt=()=>!ctx.fixtures&&(testChannel||runtimeIdentity.channel==='stable');
-  const startCareer=(id:string,kind:import('../types/career').CareerKind,server:string,target:string)=>{if(careerOpt())void careerSerial(()=>discord().careerStart(id,kind,server,target)).catch(()=>{});};
-  const endCareer=(id:string)=>{if(careerOpt())void careerSerial(()=>discord().careerEnd(id)).catch(()=>{});};
+  const gameCareer=new GameCareerService(ctx.db,readLocalGameStats);
+  let gameQueue:Promise<unknown>=Promise.resolve();
+  const gameSerial=<T>(fn:()=>Promise<T>):Promise<T>=>{const next=gameQueue.then(fn,fn);gameQueue=next.catch(()=>{});return next;};
+  const gameIdentity=async()=>!testChannel||ctx.fixtures?null:(await account()).verifiedSteamId();
+  on('game-career:status',()=>safe('game-career',()=>gameSerial(async()=>testChannel?gameCareer.status(await gameIdentity()):{enabled:false,steamId:null,stats:null,reason:null,history:[],notice:null})));
+  on('game-career:dismiss',id=>safe('game-career',()=>gameSerial(async()=>{const identity=await gameIdentity();if(identity)gameCareer.dismiss(identity,cleanText(id,36));return null;})));
+  const startGameCareer=(id:string,kind:import('../types/career').CareerKind,server:string,target:string)=>{if(testChannel&&!ctx.fixtures)void gameSerial(async()=>{const identity=await gameIdentity();if(identity)gameCareer.start(identity,id,kind,server,target);}).catch(()=>{});};
+  const endGameCareer=(id:string)=>{if(testChannel&&!ctx.fixtures)void gameSerial(async()=>{const identity=await gameIdentity();if(identity)await gameCareer.end(identity,id);}).catch(()=>{});};
+  const startCareer=(id:string,kind:import('../types/career').CareerKind,server:string,target:string)=>{startGameCareer(id,kind,server,target);if(careerOpt())void careerSerial(()=>discord().careerStart(id,kind,server,target)).catch(()=>{});};
+  const endCareer=(id:string)=>{endGameCareer(id);if(careerOpt())void careerSerial(()=>discord().careerEnd(id)).catch(()=>{});};
   on('career:status',()=>safe('career',async()=>discord().careerStatus()));
   on('career:link',()=>safe('career',async()=>careerSerial(async()=>{
    if(!careerOpt())throw Error('Kariéra není v této instalaci aktivní.');

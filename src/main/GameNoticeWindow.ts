@@ -49,8 +49,9 @@ const OVERLAY_HEIGHT=58;
 
 function documentFor(notice:GameNotice,animate:boolean){
  const station=notice.kind==='next-station';
- const label=station?'Příští zastávka':'Zpoždění';
- const value=station?escapeHtml(notice.station):'+'+notice.delayMin+' min';
+ const career=notice.kind==='career-ride-ended'||notice.kind==='career-duty-ended';
+ const label=station?'Příští zastávka':career?notice.kind==='career-ride-ended'?'Jízda ukončena':'Směna ukončena':'Zpoždění';
+ const value=station?escapeHtml(notice.station):notice.kind==='delay'?'+'+notice.delayMin+' min':'Čeká na synchronizaci · obvykle do 60 min';
  const icon=station?'<path d="M2 21h20M4 20V9l8-6 8 6v11M9 20v-3a3 3 0 0 1 6 0v3M7 11h2m6 0h2"/><circle cx="12" cy="8" r="1"/>':'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
  return `<!doctype html><html lang="cs"><meta charset="utf-8">
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
@@ -91,7 +92,7 @@ export class GameNoticeWindow {
   if(!target||revision!==this.revision)return false;
   const center=target.x+target.width/2;
   const display=screen.getDisplayNearestPoint({x:Math.round(center),y:Math.round(target.y+target.height/2)}).bounds;
-  const width=Math.min(440,display.width);
+  const width=Math.min(notice.kind.startsWith('career-')?650:440,display.width);
   const x=Math.round(Math.max(display.x,Math.min(center-width/2,display.x+display.width-width)));
   const y=Math.max(display.y,Math.min(target.y+(previewBounds?14:58),display.y+display.height-OVERLAY_HEIGHT));
   const win=new BrowserWindow({x,y,width,height:OVERLAY_HEIGHT,show:false,frame:false,transparent:true,focusable:false,alwaysOnTop:true,skipTaskbar:true,resizable:false,movable:false,hasShadow:false,

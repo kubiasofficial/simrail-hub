@@ -5,10 +5,11 @@ export interface MapReturnView {
  server:string;center:[number,number];zoom:number;expanded:boolean;demo:boolean;
 }
 
-export type PageId = 'home' | 'servers' | 'map' | 'dashboard' | 'dispatch' | 'mods' | 'settings' | 'history' | 'dlc' | 'categories';
+export type PageId = 'home' | 'servers' | 'map' | 'dashboard' | 'dispatch' | 'mods' | 'settings' | 'history' | 'dlc' | 'categories' | 'career' | 'menu';
 
 interface NavState {
   page: PageId;
+  menuOrigin:PageId|null;
   guideCode:string|null;
   dispatchContext:{station:StationCoord;server:string}|null;
   mapReturn:MapReturnView|null;
@@ -31,6 +32,7 @@ const initial = (): PageId => {
 
 export const useNavigation = create<NavState>((set) => ({
   page: initial(),
+  menuOrigin:null,
   guideCode:null,
   dispatchContext:null,
   mapReturn:null,
@@ -42,5 +44,11 @@ export const useNavigation = create<NavState>((set) => ({
   openStation:(station,view)=>set({page:'dispatch',guideCode:null,dispatchContext:{station,server:view.server},mapReturn:view}),
   backFromDispatch:()=>set({page:'map',dispatchContext:null}),
   openGuide:guideCode=>set({page:'categories',guideCode}),
-  setPage: (page) => set(state=>({page,guideCode:null,dispatchContext:null,mapReturn:page==='map'&&state.page==='dispatch'?state.mapReturn:null}))
+  setPage: (page) => set(state=>{
+    // Menu is an intermediate view, not a new train or dispatch context.
+    if(page==='menu')return state.page==='menu'?{}:{page,menuOrigin:state.page};
+    if(state.page==='menu'&&state.menuOrigin===page)return {page,menuOrigin:null};
+    const from=state.page==='menu'?state.menuOrigin:state.page;
+    return {page,menuOrigin:null,guideCode:null,dispatchContext:null,mapReturn:page==='map'&&from==='dispatch'?state.mapReturn:null};
+  })
 }));
