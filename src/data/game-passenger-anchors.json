@@ -1,0 +1,86 @@
+{
+  "source": {
+    "date": "2026-12-26",
+    "method": "Observed SimRail AI trains stopped during scheduled PH dwell, matching exact timetable identity, near OSM named rail station, at least two independent servers, maximum spread 160 m; no player identities"
+  },
+  "points": [
+    {
+      "name": "Dobroń",
+      "pointId": "802",
+      "line": 14,
+      "km": 21.3,
+      "lat": 51.6296749,
+      "lon": 19.2418337,
+      "independent": 2,
+      "servers": 2,
+      "runs": 2,
+      "maxSpreadM": 0,
+      "osmDistanceM": 77
+    },
+    {
+      "name": "Kraków Główny",
+      "pointId": "1952",
+      "line": 8,
+      "km": -0.305,
+      "lat": 50.069986,
+      "lon": 19.9475479,
+      "independent": 5,
+      "servers": 5,
+      "runs": 5,
+      "maxSpreadM": 70,
+      "osmDistanceM": 175
+    },
+    {
+      "name": "Mokra",
+      "pointId": "2693",
+      "line": 11,
+      "km": 4.117,
+      "lat": 51.9784622,
+      "lon": 20.1001797,
+      "independent": 2,
+      "servers": 2,
+      "runs": 2,
+      "maxSpreadM": 0,
+      "osmDistanceM": 58
+    },
+    {
+      "name": "Świdnik Wschód",
+      "pointId": "4404",
+      "line": 7,
+      "km": 187.48,
+      "lat": 51.2210999,
+      "lon": 22.7128124,
+      "independent": 4,
+      "servers": 4,
+      "runs": 4,
+      "maxSpreadM": 0,
+      "osmDistanceM": 109
+    },
+    {
+      "name": "Warszawa Ochota",
+      "pointId": "4746",
+      "line": 448,
+      "km": -0.907,
+      "lat": 52.2256165,
+      "lon": 20.9896069,
+      "independent": 3,
+      "servers": 3,
+      "runs": 3,
+      "maxSpreadM": 0,
+      "osmDistanceM": 87
+    },
+    {
+      "name": "Wolbórka",
+      "pointId": "5012",
+      "line": 1,
+      "km": 123.399,
+      "lat": 51.5935237,
+      "lon": 19.7236462,
+      "independent": 3,
+      "servers": 3,
+      "runs": 3,
+      "maxSpreadM": 0,
+      "osmDistanceM": 27
+    }
+  ]
+}

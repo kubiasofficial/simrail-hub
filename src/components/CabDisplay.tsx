@@ -56,6 +56,8 @@ export function CabDisplay({model,detail,route,clock,theme,active,tools,footer,w
   departure:cabTime(stop?.departure??null,estimate?Math.max(0,estimate.seconds):null,'Odhad')
  };
  const trackDistance=cabDistanceToStop(route,detail,stop,model.connection==='live');
+ const straightDistance=fresh&&!standing&&stop?.name===model.next?model.distanceToFollowingStopM:null;
+ const mapDistance=fresh&&!standing&&stop?.name===model.next?model.mapDistanceToFollowingStopM:undefined;
  const title=stop?.name??(standing&&model.current?model.current:'Další zastávka není známá');
  const media=vehicleInfo(train?.vehicles??[]);
  const [failedPhotos,setFailedPhotos]=useState<string[]>([]);
@@ -86,7 +88,7 @@ export function CabDisplay({model,detail,route,clock,theme,active,tools,footer,w
   <div className="v2-cab-grid">
    <div className="v2-cab-speed">
     <strong><CabSpeedDigits value={!fresh||model.speedKmh===null?'—':String(Math.round(model.speedKmh))}/></strong><span>km/h</span>
-    <p>{standing?'Ve stanici':trackDistance!==null?'Do zastávky '+distance(trackDistance)+' po trase':'Vzdálenost neznámá'}</p>
+    <p>{standing?'Ve stanici':trackDistance!==null?'Do zastávky '+distance(trackDistance)+' po trase':straightDistance!==null?'≈ '+distance(straightDistance)+' · vzdušně':mapDistance!==undefined?'≈ '+distance(mapDistance)+' · OSM':'Vzdálenost neznámá'}</p>
    </div>
    <div className="v2-cab-stop" data-standing={standing}>
     <div className="v2-cab-stop-heading">

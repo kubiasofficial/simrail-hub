@@ -1,4 +1,5 @@
 import {line7Stop,passengerStationLocation} from './passengerStationLocations';
+import {verifiedGamePassengerPosition,mapPassengerReference} from './passengerPositionCatalog';
 import { isPassengerStop } from './passengerStops';
 import { haversineM } from './geo';
 import { parseSod } from '../adapters/trainsApi';
@@ -11,7 +12,7 @@ export const normName = (s: string) =>
   s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 /** Exact, unique matches only. A matching name on another line is not evidence. */
-export function findStation(point:string|Pick<TimetablePoint,'name'|'pointId'|'line'>,stations:StationCoord[]):StationCoord|null {
+export function findStation(point:string|(Pick<TimetablePoint,'name'|'pointId'|'line'>&Partial<Pick<TimetablePoint,'km'>>),stations:StationCoord[]):StationCoord|null {
  const name=typeof point==='string'?point:point.name,n=normName(name);
  if(typeof point!=='string'){
   const stop=line7Stop(point);
@@ -26,7 +27,7 @@ export function findStation(point:string|Pick<TimetablePoint,'name'|'pointId'|'l
  const matches=valid.filter(s=>normName(s.name)===n&&compatible(s)&&!(typeof point!=='string'&&point.pointId&&s.pointId&&point.pointId!==s.pointId));
  // Refuse ambiguous data before consulting any curated position override.
  if(matches.length>1||!matches.length&&valid.some(s=>normName(s.name)===n))return null;
- return passengerStationLocation(name,matches[0]??null);
+ return passengerStationLocation(name,matches[0]??null)??(typeof point==='string'?null:verifiedGamePassengerPosition(point));
 }
 
 const DAY = 86400;
@@ -103,6 +104,8 @@ export interface OnboardModel {
   distanceToNextStopM: number | null;
   distanceToCurrentStopM?:number|null;
   distanceToFollowingStopM: number | null;
+  /** OSM reference for display only, never automatic announcement or arrival logic. */
+  mapDistanceToFollowingStopM?:number;
   connection: Connection;
   /** Je dost dat pro automatická hlášení (jízdní řád + index)? */
   hasTimetable: boolean;
@@ -156,6 +159,9 @@ export function computeOnboard(i: { train: Train; timetable: Timetable | null; s
 
   const stops = points.filter((p) => isPassengerStop(p));
   const prevStop = idx === null ? null : [...stops].reverse().find((p) => p.index < (standingIdx ?? idx)) ?? null;
+  const followingStop=standingIdx!==null?stops.find(p=>p.index>standingIdx):nextStop;
+  const followingCoord=followingStop?findStation(followingStop,stations):null;
+  const mapRef=!followingCoord&&followingStop&&connection==='live'?mapPassengerReference(followingStop,stations):null;
   return {
     trainNumber: train.number, trainName: train.name,
     start: timetable?.startStation ?? train.startStation, end: timetable?.endStation ?? train.endStation,
@@ -168,10 +174,8 @@ export function computeOnboard(i: { train: Train; timetable: Timetable | null; s
     delayMin: d?.min ?? null, delayKind: d?.kind ?? null, delayClass: delayClass(d?.min ?? null),
     distanceToNextStopM: dist,
     distanceToCurrentStopM:currentDistance,
-    distanceToFollowingStopM: (() => {
-      const target = standingIdx !== null ? stops.find(p => p.index > standingIdx) : nextStop;
-      const coord = target ? findStation(target, stations) : null;
-      return coord ? haversineM(train.lat, train.lon, coord.lat, coord.lon) : null;
-    })(), connection, hasTimetable: points.length > 0 && idx !== null
+    distanceToFollowingStopM:followingCoord?haversineM(train.lat,train.lon,followingCoord.lat,followingCoord.lon):null,
+    ...(mapRef?{mapDistanceToFollowingStopM:haversineM(train.lat,train.lon,mapRef.lat,mapRef.lon)}:{}),
+    connection, hasTimetable: points.length > 0 && idx !== null
   };
 }

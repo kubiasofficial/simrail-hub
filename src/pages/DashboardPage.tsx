@@ -288,7 +288,7 @@ export function DashboardPage({ standalone = false, active = true, presentation=
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
                   <dt className="text-slate-500">Rychlost</dt><dd className="text-slate-200">{m.speedKmh === null ? NA : `${Math.round(m.speedKmh)} km/h`}</dd>
                   <dt className="text-slate-500">Souřadnice</dt><dd className="text-slate-200">{m.lat.toFixed(5)}, {m.lon.toFixed(5)}</dd>
-                  <dt className="text-slate-500">K další zastávce (vzdušně)</dt><dd className="text-slate-200">{m.distanceToFollowingStopM === null ? NA : m.distanceToFollowingStopM >= 1000 ? `${(m.distanceToFollowingStopM / 1000).toFixed(1)} km` : `${Math.round(m.distanceToFollowingStopM)} m`}</dd>
+                  <dt className="text-slate-500">K další zastávce (vzdušně)</dt><dd className="text-slate-200">{m.distanceToFollowingStopM === null ? m.mapDistanceToFollowingStopM === undefined ? NA : `≈ ${m.mapDistanceToFollowingStopM>=1000?(m.mapDistanceToFollowingStopM/1000).toFixed(1)+' km':Math.round(m.mapDistanceToFollowingStopM)+' m'} · OSM` : m.distanceToFollowingStopM >= 1000 ? `${(m.distanceToFollowingStopM / 1000).toFixed(1)} km` : `${Math.round(m.distanceToFollowingStopM)} m`}</dd>
                   <dt className="text-slate-500">Stav</dt><dd className="text-slate-200">{{ standing: 'Stojí ve stanici', moving: 'Jede', 'standing-unknown': 'Stojí', unknown: NA }[m.phase]}</dd>
                 </dl>
                 {feed.notes.filter((n) => !n.startsWith('DEMO')).map((n, i) => <div key={i} className="mt-2 text-[11px] text-slate-500">{n}</div>)}

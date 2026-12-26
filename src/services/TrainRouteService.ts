@@ -4,6 +4,7 @@ import lublinPoints from '../data/lublin-route-points.json';
 import type {TimetablePoint} from '../types/trains';
 import {RailGraph} from './RailGraph';
 import {findStation} from './onboard';
+import {verifiedGamePassengerPosition} from './passengerPositionCatalog';
 import {isPassengerStop} from './passengerStops';
 import type {RailNetwork,TrainRoute} from '../types/route';
 import type {TrainTrackingService} from './TrainTrackingService';
@@ -63,7 +64,8 @@ export class TrainRouteService {
    const passengerStop=isPassengerStop(point);
    const endpoint=index===0||index===timetable.points.length-1;
    const baseAnchor=lublin?null:verifiedBasePoint(point);
-   const station=(lublin
+   const gameAnchor=verifiedGamePassengerPosition(point)?findStation(point,stations):null;
+   const station=gameAnchor??(lublin
     ? verifiedLublinPoint(point)??findStation(point,stations)
     : findStation(point.name,stations)??baseAnchor)??(point.line!=null&&point.line>0?mapAnchor?.(point):null);
    if(station)stops.push({name:point.name,index,lat:station.lat,lon:station.lon,passengerStop,
