@@ -1,4 +1,4 @@
-/* TEST Menu: the approved three-column Server card surface, same photograph and grid. */
+/* Menu: the approved three-column Server card surface, same photograph and grid. */
 .railway-shell.launcher-v2 main[data-page="menu"]{padding:0;scrollbar-gutter:auto}
 .v2-main-nav .v2-menu-toggle{padding-inline:29px;display:flex;gap:9px;align-items:center;color:#fff}
 .v2-menu-page{padding-top:37px;padding-bottom:24px}

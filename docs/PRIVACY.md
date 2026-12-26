@@ -16,3 +16,7 @@ Mobilní displej otevře dočasný HTTP server na privátní síti počítače. 
 Dřívější účty a vzdálená nastavení aplikace automaticky nemaže. Postup pro jejich kontrolovaný export či odstranění je v [migračním plánu](CLOUD-MIGRATION.md). V této verzi není nástroj pro mazání vzdálených dat.
 
 Launcher nepřidává reklamní sledování ani analytiku. Diagnostický export logu je ruční; log rediguje QR parametry, bearer tokeny a párovací cookie. Před sdílením log zkontrolujte – chyby místních souborů mohou obsahovat cestu ve vašem počítači.
+
+## Herní statistiky SimRailu (nová kariéra)
+
+Po dobrovolném ověření Steam účtu v Hubu aplikace na Windows pouze čte místní soubory Steam pro tentýž aktivní účet (SimRail, App ID 1422130). Zobrazuje celkové herní body, kilometry, čas výpravčího, herní čas a počty odemčených achievementů. Tyto údaje nejsou odesílány na server, ani použity pro žebříčky či ověření konkrétní jízdy. Na počítači zůstává nejvýše 100 záznamů evidence jízdy či směny, včetně identifikátoru účtu a stavu synchronizace. Změna souhrnných čísel neprokazuje individuální bodový zisk; čekání může trvat déle než 60 minut. Dosavadní soukromá Hub XP kariéra a její historie zůstávají na serveru, ale nová kariéra další XP nepřidává. Discord není pro zobrazení místní kariéry nutný.

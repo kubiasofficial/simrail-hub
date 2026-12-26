@@ -1,6 +1,7 @@
 import {execFile} from 'node:child_process';
 import {join} from 'node:path';
 import {BrowserWindow,screen,type Rectangle} from 'electron';
+import {careerNoticeLabels} from '../types/careerNoticeLabels';
 import type {GameNotice} from '../types/gameNotice';
 
 // Query Windows once per enabled announcement. This command never reads game memory.
@@ -47,10 +48,11 @@ const VISIBLE_MS=5000;
 const EXIT_MS=180;
 const OVERLAY_HEIGHT=58;
 
-function documentFor(notice:GameNotice,animate:boolean){
+function documentFor(notice:GameNotice,animate:boolean,language:string){
  const station=notice.kind==='next-station';
  const career=notice.kind==='career-ride-ended'||notice.kind==='career-duty-ended';
- const label=station?'Příští zastávka':career?notice.kind==='career-ride-ended'?'Jízda ukončena':'Směna ukončena':'Zpoždění';
+ const careerLabels=careerNoticeLabels[language]??careerNoticeLabels.cs;
+ const label=station?'Příští zastávka':career?escapeHtml(careerLabels[notice.kind==='career-ride-ended'?0:1]):'Zpoždění';
  const value=station?escapeHtml(notice.station):notice.kind==='delay'?'+'+notice.delayMin+' min':'Čeká na synchronizaci · obvykle do 60 min';
  const icon=station?'<path d="M2 21h20M4 20V9l8-6 8 6v11M9 20v-3a3 3 0 0 1 6 0v3M7 11h2m6 0h2"/><circle cx="12" cy="8" r="1"/>':'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
  return `<!doctype html><html lang="cs"><meta charset="utf-8">
@@ -84,7 +86,7 @@ export class GameNoticeWindow {
   if(win&&!win.isDestroyed())win.destroy();
  }
 
- async show(notice:GameNotice,animate:boolean,previewBounds?:Rectangle){
+ async show(notice:GameNotice,animate:boolean,previewBounds?:Rectangle,language='cs'){
   if(process.platform!=='win32')return false;
   this.clear();
   const revision=this.revision;
@@ -103,7 +105,7 @@ export class GameNoticeWindow {
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',event=>event.preventDefault());
   try{
-   await win.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(documentFor(notice,animate)));
+   await win.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(documentFor(notice,animate,language)));
    if(this.window!==win||win.isDestroyed())return false;
    win.showInactive();
    win.moveTop();

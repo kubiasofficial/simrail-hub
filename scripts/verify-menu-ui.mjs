@@ -3,7 +3,9 @@ import {mkdtemp,mkdir,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {resolve,dirname,join} from 'node:path';
 const parent=resolve(tmpdir()),profile=await mkdtemp(join(parent,'simrail-menu-test-'));
-const out=resolve('.deployment/menu-ui');await mkdir(out,{recursive:true});
+const expectedChannel=process.argv[3]??'test';
+ if(!['test','stable'].includes(expectedChannel))throw Error('Use test or stable as the expected channel');
+const out=resolve('.deployment/menu-ui-'+expectedChannel);await mkdir(out,{recursive:true});
 const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;
 let app;
 try{
@@ -14,12 +16,13 @@ try{
  const errors=[];app.context().on('weberror',e=>errors.push(e.error().message));
  await page.waitForFunction(()=>!!window.simrailHub);
  const info=await page.evaluate(async()=>{const info=await window.simrailHub.getAppInfo();localStorage.setItem('simrail:release-seen:'+info.channel+':'+info.version,'1');await window.simrailHub.call('settings:update',{onboarding:{dismissed:true,welcomePending:false},appLanguage:'cs',appCountry:'cz',announcements:{auto:false}});return info;});
- expect(info.channel).toBe('test');
+ expect(info.channel).toBe(expectedChannel);
  await page.reload();
  const main=page.locator('main[data-page]');
  const menu=page.locator('.v2-main-nav').getByRole('button',{name:'Menu',exact:true});
  await expect(main).toHaveAttribute('data-page','home');
  await expect(menu).toBeVisible();
+ await expect(page.locator('.v2-brand small').filter({hasText:/^TEST$/})).toHaveCount(expectedChannel==='test'?1:0);
  await expect(page.locator('.v2-main-nav button')).toHaveCount(2);
  const help=page.locator('.v2-info-toggle');await expect(help).toBeVisible();
  await help.click();const dialog=page.getByRole('dialog',{name:'Nápověda SimRail Hub'});await expect(dialog).toBeVisible();
@@ -58,7 +61,7 @@ try{
  await page.locator('.v2-info-toggle').click();await expect(page.getByRole('dialog',{name:'SimRail Hub Hilfe'})).toBeVisible();
  await page.keyboard.press('Escape');
  expect(errors).toEqual([]);
- console.log('MENU TEST OK: 9 destinations via keyboard, Home initial, Settings independent, real CSS photograph, titlebar and compact layout.');
+ console.log('MENU '+expectedChannel.toUpperCase()+' OK: 9 destinations via keyboard, Home initial, Settings independent, real CSS photograph, titlebar and compact layout.');
 }finally{
  if(app)await app.close();
  if(resolve(dirname(profile))===parent&&profile.includes('simrail-menu-test-'))await rm(profile,{recursive:true,force:true,maxRetries:5}).catch(()=>{});

@@ -14,6 +14,7 @@ import {DrivingJournal,cleanText} from '../services/DrivingJournal';
 import {DriveCompletion,driveEndpoint} from '../services/DriveCompletion';
 import {computeOnboard,DelayTracker} from '../services/onboard';
 import {TrainRouteService} from '../services/TrainRouteService';
+import {canRequestAdmin,localCareerStorageKey} from '../services/releaseChannel';
 import {runtimeIdentity} from './runtimeIdentity';
 import {net} from 'electron';
 import {DlcService} from '../services/DlcService';
@@ -95,36 +96,26 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
   })();
   let discordIdentity:DiscordAccountService|null=null;
   const discord=()=>discordIdentity??=new DiscordAccountService(ctx.db,{encrypt:text=>{if(!safeStorage.isEncryptionAvailable())throw Error('Windows encryption unavailable.');return safeStorage.encryptString(text).toString('base64');},decrypt:text=>safeStorage.decryptString(Buffer.from(text,'base64'))},net.fetch.bind(net) as typeof fetch,url=>shell.openExternal(url),!ctx.fixtures&&(testChannel||runtimeIdentity.channel==='stable'),Date.now,testChannel?DISCORD_TEST_ENDPOINT:DISCORD_PUBLIC_ENDPOINT);
-  // Career actions share a single local queue. No renderer can submit XP or a location sample.
-  let careerQueue:Promise<unknown>=Promise.resolve(),careerPulsePending=false;
+  // The retired Hub XP records stay on the backend, but new sessions use local Steam stats.
+  let careerQueue:Promise<unknown>=Promise.resolve();
   const careerSerial=<T>(fn:()=>Promise<T>):Promise<T>=>{const next=careerQueue.then(fn,fn);careerQueue=next.catch(()=>{});return next;};
-  const careerOpt=()=>!ctx.fixtures&&(testChannel||runtimeIdentity.channel==='stable');
-  const gameCareer=new GameCareerService(ctx.db,readLocalGameStats);
+  const gameCareer=new GameCareerService(ctx.db,readLocalGameStats,Date.now,localCareerStorageKey(runtimeIdentity.channel));
   let gameQueue:Promise<unknown>=Promise.resolve();
   const gameSerial=<T>(fn:()=>Promise<T>):Promise<T>=>{const next=gameQueue.then(fn,fn);gameQueue=next.catch(()=>{});return next;};
-  const gameIdentity=async()=>!testChannel||ctx.fixtures?null:(await account()).verifiedSteamId();
-  on('game-career:status',()=>safe('game-career',()=>gameSerial(async()=>testChannel?gameCareer.status(await gameIdentity()):{enabled:false,steamId:null,stats:null,reason:null,history:[],notice:null})));
+  const gameIdentity=async()=>ctx.fixtures?null:(await account()).verifiedSteamId();
+  on('game-career:status',()=>safe('game-career',()=>gameSerial(async()=>gameCareer.status(await gameIdentity()))));
   on('game-career:dismiss',id=>safe('game-career',()=>gameSerial(async()=>{const identity=await gameIdentity();if(identity)gameCareer.dismiss(identity,cleanText(id,36));return null;})));
-  const startGameCareer=(id:string,kind:import('../types/career').CareerKind,server:string,target:string)=>{if(testChannel&&!ctx.fixtures)void gameSerial(async()=>{const identity=await gameIdentity();if(identity)gameCareer.start(identity,id,kind,server,target);}).catch(()=>{});};
-  const endGameCareer=(id:string)=>{if(testChannel&&!ctx.fixtures)void gameSerial(async()=>{const identity=await gameIdentity();if(identity)await gameCareer.end(identity,id);}).catch(()=>{});};
-  const startCareer=(id:string,kind:import('../types/career').CareerKind,server:string,target:string)=>{startGameCareer(id,kind,server,target);if(careerOpt())void careerSerial(()=>discord().careerStart(id,kind,server,target)).catch(()=>{});};
-  const endCareer=(id:string)=>{endGameCareer(id);if(careerOpt())void careerSerial(()=>discord().careerEnd(id)).catch(()=>{});};
+  const startGameCareer=(id:string,kind:import('../types/career').CareerKind,server:string,target:string)=>{if(!ctx.fixtures)void gameSerial(async()=>{const identity=await gameIdentity();if(identity)gameCareer.start(identity,id,kind,server,target);}).catch(()=>{});};
+  const endGameCareer=(id:string)=>{if(!ctx.fixtures)void gameSerial(async()=>{const identity=await gameIdentity();if(identity)await gameCareer.end(identity,id);}).catch(()=>{});};
+  const startCareer=(id:string,kind:import('../types/career').CareerKind,server:string,target:string)=>{startGameCareer(id,kind,server,target);};
+  const endCareer=(id:string)=>{endGameCareer(id);};
   on('career:status',()=>safe('career',async()=>discord().careerStatus()));
-  on('career:link',()=>safe('career',async()=>careerSerial(async()=>{
-   if(!careerOpt())throw Error('Kariéra není v této instalaci aktivní.');
-   const endpoint=testChannel?'https://simrail-hub-accounts-test.suslik-kuba.workers.dev':'https://simrail-hub-accounts.suslik-kuba.workers.dev';
-   return discord().careerLink((await account()).careerProof(endpoint));
-  })));
+  on('career:link',()=>safe('career',async()=>{throw Error('Kariéra není v této instalaci aktivní.');}));
   on('career:delete',confirmed=>safe('career',async()=>{if(confirmed!==true)throw Error('Potvrď smazání kariéry.');return careerSerial(()=>discord().careerDelete());}));
   on('career:dismiss',()=>safe('career',async()=>discord().dismissCareerNotice()));
   on('career:finish',id=>safe('career',async()=>{const j=(await journal()).status();if(j.drive?.id===id||j.duty?.id===id)throw Error('Nejdřív ukonči evidenci jízdy či směny.');return careerSerial(()=>discord().careerEnd(cleanText(id,36)));}));
-  const careerTimer=setInterval(()=>{if(!careerOpt()||!discordIdentity||!journalPromise||careerPulsePending)return;careerPulsePending=true;void careerSerial(async()=>{
-   const state=(await journal()).status();const active=(await discord().careerStatus()).data?.active;
-   if(active&&(state.duty?.id===active.id||!state.interrupted&&state.drive?.id===active.id))await discord().careerPulse(active.id);
-  }).catch(()=>{}).finally(()=>{careerPulsePending=false;});},30000);
-  app.once('before-quit',()=>clearInterval(careerTimer));
   const adminDownloads=new AdminDownloadsService(net.fetch.bind(net) as typeof fetch);
-  const adminAuthorized=()=>testChannel&&!ctx.fixtures?discord().testOwnerAuthorized():Promise.resolve(false);
+  const adminAuthorized=()=>canRequestAdmin(runtimeIdentity.channel,!!ctx.fixtures)?discord().testOwnerAuthorized():Promise.resolve(false);
   on('admin:access',()=>safe('admin',adminAuthorized));
   on('admin:downloads',()=>safe('admin',async()=>{if(!await adminAuthorized())throw Error('Administrator access required');return adminDownloads.get();}));
   on('discord:status',()=>safe('discord-identity',async()=>discord().status()));

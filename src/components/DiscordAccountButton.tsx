@@ -3,7 +3,6 @@ import {useEffect,useState} from 'react';
 import {LogIn,LogOut,UserRound,Copy,Users,ShieldCheck} from 'lucide-react';
 import {AppDialog} from './AppDialog';
 import {DiscordSocialPanel} from './DiscordSocialPanel';
-import {CareerPanel} from './CareerPanel';
 import {useNavigation} from '@/stores/navigation';
 import {Award} from 'lucide-react';
 import {useDiscordIdentity,type DiscordSocialTab} from '@/stores/discordIdentity';
@@ -47,12 +46,12 @@ export function DiscordAccountButton(){
  const privacyUrl=test?'https://simrail-hub-discord-test.suslik-kuba.workers.dev/privacy':'https://simrail-hub-discord.suslik-kuba.workers.dev/privacy';
  const p=data.profile;
  return <>
-  <button type="button" className={"steam-profile-button no-drag"+(test&&(page==="career"||page==="admin")?" career-profile-selected":"")} aria-current={test&&(page==="career"||page==="admin")?"page":undefined} aria-label="Discord profil" onClick={()=>{setInitialTab('members');setOpen(true);setDeleteConfirm(false);setMessage('');}}>{p?.avatar?<img src={p.avatar} alt="" width={26} height={26}/>:<UserRound size={17}/>}<span data-no-translate>{p?.name??'Discord'}</span><i className={data.connected?'online':'signed-out'}/></button>
+  <button type="button" className={"steam-profile-button no-drag"+((page==="career"||test&&page==="admin")?" career-profile-selected":"")} aria-current={(page==="career"||test&&page==="admin")?"page":undefined} aria-label="Discord profil" onClick={()=>{setInitialTab('members');setOpen(true);setDeleteConfirm(false);setMessage('');}}>{p?.avatar?<img src={p.avatar} alt="" width={26} height={26}/>:<UserRound size={17}/>}<span data-no-translate>{p?.name??'Discord'}</span><i className={data.connected?'online':'signed-out'}/></button>
   {open&&<AppDialog title="Discord · Hub profil" className={'steam-profile-dialog'+(p?' discord-social-dialog':'')} close={()=>setOpen(false)}><div className="steam-profile-dialog-body discord-profile-content">
   <span className="eyebrow">SIMRAIL HUB{test?' · TEST':''}</span>
   {data.pending?<><p role="status">Dokonči přihlášení v prohlížeči. Hub čeká na potvrzení.</p><button disabled={busy} onClick={()=>void action('discord:logout')}>Zrušit a odhlásit se</button></>:p?<>
   <div className="discord-profile-top"><div className="discord-profile-identity"><div className="discord-profile-avatar">{p.avatar?<img src={p.avatar} alt=""/>:<UserRound size={35}/>}</div><div><h3 data-no-translate>{p.name}</h3><span data-no-translate>{p.hubId}</span><small>Jedinečné Hub ID na všech zařízeních</small></div></div><div className="steam-account-actions"><button onClick={()=>void navigator.clipboard.writeText(p.hubId).then(()=>setMessage('Hub ID zkopírováno.')).catch(()=>setMessage('Kopírování se nezdařilo.'))}><Copy size={16}/> Kopírovat Hub ID</button><button disabled={busy} onClick={()=>void action('discord:logout')}><LogOut size={16}/> Odhlásit se</button></div></div>
-  {test?<button className="game-career-link" onClick={()=>{navigate("career");setOpen(false);}}><Award size={18}/> Moje kariéra v SimRailu</button>:<CareerPanel/>}
+  <button className="game-career-link" onClick={()=>{navigate("career");setOpen(false);}}><Award size={18}/> Moje kariéra v SimRailu</button>
   {admin&&<button className="game-career-link admin-profile-link" onClick={()=>{navigate("admin");setOpen(false);}}><ShieldCheck size={18}/> Správce</button>}
   <div className={'discord-community-banner'+(verified&&visible?' verified':'')}>
    <div className="discord-community-symbol">{verified&&visible?<ShieldCheck size={23}/>:<Users size={23}/>}</div>

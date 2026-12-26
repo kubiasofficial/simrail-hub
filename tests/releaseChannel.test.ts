@@ -1,7 +1,12 @@
 import {it,expect} from 'vitest';
 import {createRequire} from 'node:module';
-import {releaseIdentity} from '../src/services/releaseChannel';
+import {releaseIdentity,canRequestAdmin,localCareerStorageKey} from '../src/services/releaseChannel';
 const require=createRequire(import.meta.url);
+
+it('separates local career histories by channel and denies all non-owner TEST admin entry points',()=>{
+ expect(localCareerStorageKey('stable')).toBe('steam.game-stats.v1');expect(localCareerStorageKey('test')).toBe('steam.game-stats-test.v1');
+ expect(canRequestAdmin('stable',false)).toBe(false);expect(canRequestAdmin('stable',true)).toBe(false);expect(canRequestAdmin('test',true)).toBe(false);expect(canRequestAdmin('test',false)).toBe(true);
+});
 
 it('keeps existing public packages on the stable identity and profile',()=>{
  expect(releaseIdentity(true,{version:'0.5.0'})).toMatchObject({channel:'stable',name:'SimRail Hub',appId:'cz.simrailhub.launcher',profileName:'SimRail Hub'});

@@ -4,10 +4,10 @@ type Db={getKv(key:string):string|null;setKv(key:string,value:string):void};
 const KEY='steam.game-stats-test.v1';
 export class GameCareerService{
  private rows:Stored[]=[];
- constructor(private db:Db,private read:(id:string)=>Promise<{stats:GameStats|null;reason:string|null}>,private now=Date.now){
-  try{const rows=JSON.parse(db.getKv(KEY)??'[]');if(Array.isArray(rows))this.rows=rows.filter(r=>r&&typeof r.id==='string'&&typeof r.account==='string').slice(0,100);}catch{}
+ constructor(private db:Db,private read:(id:string)=>Promise<{stats:GameStats|null;reason:string|null}>,private now=Date.now,private key=KEY){
+  try{const rows=JSON.parse(db.getKv(this.key)??'[]');if(Array.isArray(rows))this.rows=rows.filter(r=>r&&typeof r.id==='string'&&typeof r.account==='string').slice(0,100);}catch{}
  }
- private save(){this.db.setKv(KEY,JSON.stringify(this.rows.slice(0,100)));}
+ private save(){this.db.setKv(this.key,JSON.stringify(this.rows.slice(0,100)));}
  private publicRow(r:Stored):GameSyncRow{const {account,endStats,dismissed,...row}=r;return row;}
  start(account:string,id:string,kind:'ride'|'duty',server:string,target:string){
   if(this.rows.some(r=>r.id===id))return;

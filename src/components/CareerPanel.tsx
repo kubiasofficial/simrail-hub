@@ -16,10 +16,7 @@ const time=(s:number)=>Math.floor(s/3600)+' h '+Math.floor(s%3600/60)+' min';
 const whole=(n:number)=>n.toLocaleString('cs-CZ');
 function Progress({xp}:{xp:number}){const l=careerLevel(xp);return <><div className="career-progress"><span style={{width:100*l.progress/l.next+'%'}}/></div><small>{whole(l.progress)} / {l.next} XP</small></>;}
 export function CareerHomeBadge(){
- const c=useCareer(s=>s.data?.data),open=useDiscordIdentity(s=>s.openSocial);
- const test=useSteamAccount(s=>s.test),navigate=useNavigation(s=>s.setPage);if(test)return <button type='button' className='career-home-badge' aria-label='Moje kariéra v SimRailu' onClick={()=>navigate('career')}><Award size={15}/> Moje kariéra v SimRailu</button>;
- if(!c?.linked)return null;const l=careerLevel(c.totals.xp);
- return <button type="button" className="career-home-badge" aria-label="Moje kariéra v Hubu" onClick={()=>open('members')}><Award size={15}/><span>Úroveň {l.level} · {l.rank}</span><Progress xp={c.totals.xp}/></button>;
+ const navigate=useNavigation(s=>s.setPage);return <button type='button' className='career-home-badge' aria-label='Moje kariéra v SimRailu' onClick={()=>navigate('career')}><Award size={15}/> Moje kariéra v SimRailu</button>;
 }
 export function CareerPanel(){
  const data=useCareer(s=>s.data),accept=useCareer(s=>s.accept),refresh=useCareer(s=>s.refresh);
@@ -46,7 +43,7 @@ export function CareerPanel(){
  {(message||data?.error)&&<p role="status" className="hub-social-error">{message||data?.error}</p>}
  </section>;
 }
-export function CareerHost(){const test=useSteamAccount(s=>s.test),known=useSteamAccount(s=>s.available);return !known?null:test?<GameCareerHost/>:<LegacyCareerHost/>;}
+export function CareerHost(){const known=useSteamAccount(s=>s.available);return known?<GameCareerHost/>:null;}
 function LegacyCareerHost(){
  const profile=useDiscordIdentity(s=>s.data?.profile?.hubId),data=useCareer(s=>s.data),accept=useCareer(s=>s.accept),refresh=useCareer(s=>s.refresh),reset=useCareer(s=>s.reset);
  useEffect(()=>{reset();if(!profile)return;void refresh();const t=setInterval(()=>void refresh(),4000);return()=>clearInterval(t);},[profile,refresh,reset]);
