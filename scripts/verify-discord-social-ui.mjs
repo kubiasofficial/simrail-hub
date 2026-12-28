@@ -22,13 +22,14 @@ try{
 
   const timeline=Date.now();
   const stamp=mins=>new Date(timeline+mins*60000).toISOString().slice(0,19).replace('T',' ');
-  const trains=(server)=>['1937','9140'].map(n=>({number:n,id:'id-'+n,runId:'run-'+n,type:'bot',serverCode:server,name:null,startStation:null,endStation:null,lat:50,lon:20,speedKmh:30,timetableIndex:0,signalSpeedKmh:null,distanceToSignalM:null,inBorderArea:null}));
+  const categories={'1937':'EIJ','9140':'ROJ','744001':'TME','744002':'TKE','115019':'LTE','999999':''};
+  const trains=(server)=>Object.keys(categories).map(n=>({number:n,id:'id-'+n,runId:'run-'+n,type:'bot',serverCode:server,name:categories[n]?(categories[n]+' '+n):null,startStation:null,endStation:null,lat:50,lon:20,speedKmh:30,timetableIndex:0,signalSpeedKmh:null,distanceToSignalM:null,inBorderArea:null}));
   const station=[{name:'Centralna TEST',prefix:'C',lat:52,lon:21,pointId:'C',line:1,dispatchStatus:'free'}];
   const pt=(index,name,min)=>({index,name,pointId:name==='Centralna TEST'?'C':null,arrival:stamp(min),departure:stamp(min),isStop:false,stopType:'NoStopOver',line:1,km:null,maxSpeed:null,platform:null,track:null});
   on('trains:spawns',(_,server)=>({ok:true,data:{serverCode:server,serverEpoch:timeline,checkedAt:Date.now(),rows:[]}}));
   on('trains:list',(_,server)=>({ok:true,data:{serverCode:server,fetchedAt:Date.now(),trains:trains(server)}}));
   on('stations:list',()=>({ok:true,data:station}));
-  on('trains:detail',(_,server,number)=>{const reverse=number==='9140',from=reverse?'Jih':'Sever',to=reverse?'Sever':'Jih';return {ok:true,data:{train:trains(server).find(t=>t.number===number),timetable:{trainNumber:number,runId:'run-'+number,startStation:from,endStation:to,points:[pt(0,from,5),pt(1,'Centralna TEST',reverse?12:10),pt(2,to,20)]},stations:station,serverSod:null,fetchedAt:Date.now(),notes:[]}};});
+  on('trains:detail',(_,server,number)=>{const reverse=['9140','744002','115019'].includes(number),from=reverse?'Jih':'Sever',to=reverse?'Sever':'Jih';return {ok:true,data:{train:trains(server).find(t=>t.number===number),timetable:{trainNumber:number,category:categories[number],runId:'run-'+number,startStation:from,endStation:to,points:[pt(0,from,5),pt(1,'Centralna TEST',reverse?12:10),pt(2,to,20)]},stations:station,serverSod:null,fetchedAt:Date.now(),notes:[]}};});
   on('discord:status',()=>({ok:true,data:{enabled:true,pending:false,connected:true,profile:self,error:null}}));
   on('discord:community',()=>({ok:true,data:[self,bob,alice,eve]}));
   on('discord:social',(_,b)=>{
@@ -77,11 +78,21 @@ try{
  await dialog.getByRole('button',{name:'Najít společnou jízdu'}).click();
  await expect(dialog.getByRole('button',{name:'Najít jízdy'})).toBeVisible();
  await expect(dialog.getByLabel('Server společné jízdy')).toBeVisible();
- await dialog.getByRole('button',{name:'Najít jízdy'}).click();
- await expect(dialog).toContainText('Centralna TEST');
- await dialog.getByRole('button',{name:'Navrhnout skupině'}).first().click();
- await expect(dialog).toContainText('Návrh vedoucího, ne rezervace.');
- await expect(dialog).toContainText('1937 · 9140');
+ const planner=dialog.locator('.shared-ride-planner');
+ await planner.getByRole('button',{name:'Pouze osobní'}).click();
+ await planner.getByRole('button',{name:'Najít jízdy'}).click();
+ await expect(planner.locator('.shared-ride-results')).toContainText('Centralna TEST');
+ await expect(planner.locator('.shared-ride-results')).toContainText('1937');await expect(planner.locator('.shared-ride-results')).toContainText('9140');
+ await expect(planner.locator('.shared-ride-results')).not.toContainText('744001');await expect(planner.locator('.shared-ride-results')).not.toContainText('115019');
+ await planner.screenshot({path:join(out,'jizda-osobni.png')});
+ await planner.getByRole('button',{name:'Pouze nákladní'}).click();
+ await expect(planner.locator('.shared-ride-results')).toHaveCount(0);
+ await planner.getByRole('button',{name:'Najít jízdy'}).click();
+ await expect(planner.locator('.shared-ride-results')).toContainText('744001');await expect(planner.locator('.shared-ride-results')).toContainText('744002');
+ await expect(planner.locator('.shared-ride-results')).not.toContainText('1937');await expect(planner.locator('.shared-ride-results')).not.toContainText('115019');
+ await planner.screenshot({path:join(out,'jizda-nakladni.png')});
+ await planner.getByRole('button',{name:'Navrhnout skupině'}).first().click();
+ const proposal=dialog.locator('.shared-ride-proposal');await expect(proposal).toContainText('Návrh vedoucího, ne rezervace.');await expect(proposal).toContainText('744001 • 744002');await expect(proposal).toContainText('TME 744001');await expect(proposal).toContainText('TKE 744002');await expect(proposal).toContainText('Průjezd');await proposal.screenshot({path:join(out,'sdileny-navrh.png')});
  await page.screenshot({path:join(out,'jizda.png')});
  expect(errors).toEqual([]);
  console.log('SOCIAL UI OK: fixture simulated Discord profiles; accepted friend, created group, invited friend, opened ride planner; screenshots in '+out);

@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {matchSharedRides,rideCandidates,rideInput,type RideInput,type RideCandidate} from '../src/services/sharedRidePlanner';
+import {matchSharedRides,rideCandidates,rideInput,rideTransport,proposalPoint,type RideInput,type RideCandidate} from '../src/services/sharedRidePlanner';
 import type {StationCoord,TimetablePoint,Train,TrainDetailPayload} from '../src/types/trains';
 import type {SpawnRow} from '../src/services/spawnList';
 const now=Date.parse('2026-12-25T10:00:00Z');
@@ -69,5 +69,28 @@ describe('shared rides',()=>{
   expect(rideInput('CZ1',c,detail,now+180_000)).toBeNull();
   expect(rideInput('CZ1',c,{...detail,train:live('1','user')},now)).toBeNull();
   expect(rideInput('CZ1',c,{...detail,train:live('1','bot')},now)?.source).toBe('ai');
+ });
+});
+
+describe('transport choices',()=>{
+ const train=(number:string,category:string,minute=5,reverse=false)=>{const a=input(number,minute,reverse);a.timetable.category=category;return a;};
+ it('strictly separates passenger, freight and service types, excluding unknowns from pure groups',()=>{
+  const a=[train('1','EIJ'),train('2','ROJ',7,true),train('3','TME'),train('4','TKE',6,true),train('5','PWE'),train('6','LTE'),train('7','ZUE'),train('8','')];
+  expect(matchSharedRides(a,stations,now,2,6,'passenger').every(m=>m.calls.every(c=>rideTransport(c.category)==='passenger'))).toBe(true);
+  expect(matchSharedRides(a,stations,now,2,6,'passenger')[0].calls.map(c=>c.number)).toEqual(['1','2']);
+  expect(matchSharedRides(a,stations,now,2,6,'freight')[0].calls.map(c=>c.number)).toEqual(['3','4']);
+  expect(matchSharedRides(a,stations,now,3,6,'freight')).toEqual([]);
+  expect(matchSharedRides(a,stations,now,3,6,'passenger')).toEqual([]);
+  expect(rideTransport('IC')).toBe('passenger');expect(rideTransport('PWE')).toBe('service');expect(rideTransport('LTE')).toBe('service');expect(rideTransport('999999')).toBe('unknown');
+ });
+ it('preselects matching or unknown sources before fetching timetables, not service trains',()=>{
+  const rows=[{...spawn('1'),category:'TME'},{...spawn('2'),category:'ROJ'},{...spawn('3'),category:'PWE'},{...spawn('4'),category:''}];
+  const bots=[live('5','bot',{name:'TME 555123'}),live('6','bot',{name:'ROJ 12345'}),live('7','bot',{name:'LTE 123456'}),live('8','bot')];
+  expect(rideCandidates('CZ1',rows,bots,3,'freight').map(c=>c.number)).toEqual(['1','5','4']);
+  expect(rideCandidates('CZ1',rows,bots,3,'passenger').map(c=>c.number)).toEqual(['2','6','4']);
+ });
+ it('uses the exact planned station occurrence of shared proposals, not a different time or train',()=>{
+  const a=train('1','EIJ',5);expect(proposalPoint(a.timetable,'1','Centralna',now)?.name).toBe('Centralna');expect(proposalPoint(a.timetable,'2','Centralna',now)).toBeNull();expect(proposalPoint(a.timetable,'1','Centralna',now+20*60_000)).toBeNull();
+  a.timetable.points.push(point(3,'Centralna',6));expect(proposalPoint(a.timetable,'1','Centralna',now)).toBeNull();
  });
 });

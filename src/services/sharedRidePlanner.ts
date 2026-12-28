@@ -1,6 +1,7 @@
 import type {SpawnRow} from './spawnList';
 import {scheduledEpoch} from './spawnList';
 import {normName} from './onboard';
+import {guideEntry} from './trainCategoryGuide';
 import type {StationCoord,Timetable,TimetablePoint,Train,TrainDetailPayload} from '../types/trains';
 
 export const RIDE_WINDOW_MINUTES=10;
@@ -8,21 +9,40 @@ export const RIDE_HORIZON_MINUTES=90;
 export const MAX_RIDE_CANDIDATES=36;
 const MINUTE=60_000;
 export type RideSource='planned'|'ai';
+export type RideTransport='passenger'|'freight'|'service'|'unknown';
+export type RideFilter='all'|'passenger'|'freight';
+/** Only declared SimRail timetable categories, never train-number length or locomotive type. */
+export function rideTransport(value:string|null|undefined):RideTransport{
+ const code=value?.trim().toUpperCase().match(/^[A-Z]+(?=$|\s|-)/)?.[0]??'';
+ const group=guideEntry(value)?.group;
+ if(group==='passenger'||group==='freight'||group==='service')return group;
+ if(['EC','EIC','EIP','IC','TLK','R','REG','REGIO','OS','IR'].includes(code))return 'passenger';
+ if(['CARGO','FREIGHT','TOWAROWY'].includes(code))return 'freight';
+ return 'unknown';
+}
+const filterMatches=(category:string|null|undefined,filter:RideFilter)=>filter==='all'||rideTransport(category)===filter;
+
 export interface RideCandidate {number:string;runId:string|null;source:RideSource;entryAt:number|null;entry:string|null}
 export interface RideInput extends RideCandidate {timetable:Timetable;liveIndex:number|null}
 export interface RideCall {number:string;runId:string|null;source:RideSource;station:string;stationKey:string;arrival:number|null;departure:number|null;from:number;until:number;previous:string|null;next:string|null;line:number|null;origin:string|null;destination:string|null;category:string|null;entryAt:number|null;entry:string|null;passThrough:boolean;continuesAs:string|null;first:boolean;last:boolean}
 export interface RideMatch {station:string;at:number;endAt:number;gapMinutes:number;relation:'opposite'|'connection'|'meeting';calls:RideCall[]}
 
 /** Upcoming planned trains and presently AI-controlled trains only; no claimed reservations. */
-export function rideCandidates(server:string,spawns:readonly SpawnRow[],trains:readonly Train[],limit=MAX_RIDE_CANDIDATES):RideCandidate[]{
+export function rideCandidates(server:string,spawns:readonly SpawnRow[],trains:readonly Train[],limit=MAX_RIDE_CANDIDATES,filter:RideFilter='all'):RideCandidate[]{
  const live=trains.filter(t=>t.serverCode===server);
  const occupied=new Set(live.map(t=>t.number)); // unknown status is not a vacancy
- const planned:RideCandidate[]=spawns.filter(s=>!occupied.has(s.number)).map(s=>({number:s.number,runId:s.runId,source:'planned',entryAt:s.plannedAt,entry:s.entry}));
- const ai:RideCandidate[]=live.filter(t=>t.type==='bot'&&!!t.runId&&Number.isInteger(t.timetableIndex)&&t.timetableIndex!>=0)
+ const hints=new Map<string,RideTransport>();
+ const eligible=(category:string|null|undefined)=>filter==='all'||rideTransport(category)===filter||rideTransport(category)==='unknown';
+ const planned:RideCandidate[]=spawns.filter(s=>!occupied.has(s.number)&&eligible(s.category)).map(s=>({number:s.number,runId:s.runId,source:'planned',entryAt:s.plannedAt,entry:s.entry}));
+ for(const s of spawns)hints.set(s.number,rideTransport(s.category));
+ for(const t of live)hints.set(t.number,rideTransport(t.name));
+ const ai:RideCandidate[]=live.filter(t=>eligible(t.name)&&t.type==='bot'&&!!t.runId&&Number.isInteger(t.timetableIndex)&&t.timetableIndex!>=0)
   .sort((a,b)=>a.number.localeCompare(b.number,undefined,{numeric:true}))
   .map(t=>({number:t.number,runId:t.runId,source:'ai',entryAt:null,entry:null}));
  // Alternate candidate types to avoid overwhelming the API. Prefer earliest planned starts.
- planned.sort((a,b)=>(a.entryAt??0)-(b.entryAt??0));
+ const preferred=(c:RideCandidate)=>filter==='all'?0:hints.get(c.number)===filter?0:1;
+ planned.sort((a,b)=>preferred(a)-preferred(b)||(a.entryAt??0)-(b.entryAt??0));
+ ai.sort((a,b)=>preferred(a)-preferred(b)||a.number.localeCompare(b.number,undefined,{numeric:true}));
  const out:RideCandidate[]=[],seen=new Set<string>();
  for(let i=0;i<Math.max(planned.length,ai.length)&&out.length<limit;i++){
   for(const candidate of [planned[i],ai[i]])if(candidate&&!seen.has(candidate.number)&&out.length<limit){seen.add(candidate.number);out.push(candidate);}
@@ -106,10 +126,10 @@ function compare(a:RideMatch,b:RideMatch){
  * Intervals allow overlapping scheduled dwell; a pass-through is a single time.
  * No greedy chaining of 10-minute gaps beyond the group window is permitted.
  */
-export function matchSharedRides(inputs:readonly RideInput[],stations:readonly StationCoord[],now:number,memberCount:number,maxResults=6):RideMatch[]{
+export function matchSharedRides(inputs:readonly RideInput[],stations:readonly StationCoord[],now:number,memberCount:number,maxResults=6,filter:RideFilter='all'):RideMatch[]{
  if(!Number.isInteger(memberCount)||memberCount<2||memberCount>6||!Number.isFinite(now))return [];
  const byStation=new Map<string,RideCall[]>();
- for(const t of inputs)for(const call of toCalls(t,stations,now)){
+ for(const t of inputs.filter(t=>filterMatches(t.timetable.category,filter)))for(const call of toCalls(t,stations,now)){
   const calls=byStation.get(call.stationKey)??[];
   calls.push(call);byStation.set(call.stationKey,calls);
  }
@@ -143,4 +163,12 @@ export function matchSharedRides(inputs:readonly RideInput[],stations:readonly S
   }
  }
  return [...unique.values()].sort(compare).slice(0,maxResults);
+}
+
+/** Read a specific shared proposal's current timetable only when the same
+ * station occurrence overlaps its original planned meeting window. */
+export function proposalPoint(t:Timetable|null,number:string,station:string,at:number):TimetablePoint|null{
+ if(!t||t.trainNumber!==number||!Number.isFinite(at))return null;
+ const times=t.points.filter(p=>normName(p.name)===normName(station)).map(p=>{const arrival=scheduledEpoch(p.arrival),departure=scheduledEpoch(p.departure);return {p,from:arrival??departure,until:departure??arrival};}).filter(x=>x.from!==null&&x.until!==null&&x.until>=x.from&&x.until>=at&&x.from<=at+RIDE_WINDOW_MINUTES*MINUTE);
+ return times.length===1?times[0].p:null;
 }
