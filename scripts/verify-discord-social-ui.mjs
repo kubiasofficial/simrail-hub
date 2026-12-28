@@ -11,7 +11,8 @@ try{
  app=await electron.launch({args:['.','--docs-fixtures','--verify-hidden','--size=1440x1000','--user-data-dir='+profile],env});
  expect(await app.evaluate(({app})=>app.getPath('userData'))).toBe(profile);
  const errors=[];app.context().on('weberror',e=>errors.push(e.error().message));
- await app.evaluate(({ipcMain})=>{
+ await app.evaluate(({ipcMain,clipboard})=>{
+  const writes=[];globalThis.testHubIdClipboardWrites=writes;clipboard.writeText=(id)=>{writes.push(id);};
   const self={hubId:'SRH-00000000000000000001',name:'Test strojvedoucí',avatar:null,memberVerifiedAt:Date.now(),communityVisible:true};
   const bob={hubId:'SRH-00000000000000000002',name:'Test přítel',avatar:null};
   const alice={hubId:'SRH-00000000000000000003',name:'Test příchozí žádost',avatar:null};
@@ -34,7 +35,8 @@ try{
     if(b.action==='accept')state.relations=state.relations.map(x=>x.hubId===b.hubId?{...x,status:'friend'}:x);
     if(b.action==='request')state.relations.push({...eve,status:'outgoing'});
     if(b.action==='group-create')state.group={id:'a23a9ef8-3d3f-4f89-9ef0-fde951b5ed9a',owner:self,own:true,accepted:true,members:[{...self,accepted:true}],proposal:null};
-    if(b.action==='group-invite')state.group.members.push({...bob,accepted:true});
+    if(b.action==='group-invite')state.group.members.push({...bob,accepted:false});
+    globalThis.testAcceptGroupInvite=()=>{state.group.members=state.group.members.map(m=>m.hubId===bob.hubId?{...m,accepted:true}:m);};
     if(b.action==='group-plan')state.group.proposal={...b.plan,createdAt:Date.now()};
     return {ok:true,data:state};
   });
@@ -46,6 +48,15 @@ try{
  await page.getByRole('button',{name:'Discord profil'}).click();
  const dialog=page.getByRole('dialog',{name:/Discord/});await expect(dialog).toContainText('Test strojvedoucí');
  await expect(dialog).toContainText('Test člen komunity');
+ await dialog.getByRole('button',{name:'Kopírovat Hub ID',exact:true}).first().click();
+ await expect(dialog.getByRole('status').filter({hasText:'Hub ID zkopírováno.'})).toBeVisible();
+ const member=dialog.locator('.hub-social-person').filter({hasText:'SRH-00000000000000000004'});
+ await member.getByRole('button',{name:'Kopírovat Hub ID'}).click();
+ await expect(member.getByRole('status')).toHaveText('Hub ID zkopírováno.');
+ const invalid=await page.evaluate(()=>window.simrailHub.call('discord:copy-id','invalid'));
+ expect(invalid.ok).toBe(false);
+ expect(await app.evaluate(()=>globalThis.testHubIdClipboardWrites)).toEqual(['SRH-00000000000000000001','SRH-00000000000000000004']);
+ expect(await member.locator('.hub-id-select').evaluate(e=>getComputedStyle(e).userSelect)).toBe('all');
  await dialog.getByRole('button',{name:'Přátelé',exact:false}).click();
  await expect(dialog).toContainText('Test příchozí žádost');
  await dialog.getByRole('button',{name:'Přijmout',exact:true}).click();
@@ -55,7 +66,13 @@ try{
  await dialog.getByRole('button',{name:'Vytvořit skupinu'}).click();
  await expect(dialog).toContainText('1/6 aktivně ověřených');
  await dialog.locator('.hub-social-person').filter({hasText:'Test přítel'}).getByRole('button',{name:'Pozvat'}).click();
- await expect(dialog).toContainText('2/6 aktivně ověřených');
+ await expect(dialog).toContainText('1/6 aktivně ověřených');
+ await expect(dialog.locator('.hub-social-person').filter({hasText:'SRH-00000000000000000002'})).toContainText('Čeká na potvrzení');
+ // Simulate acceptance in the other user's session without clicking refresh.
+ await page.evaluate(()=>Object.defineProperty(document,'visibilityState',{configurable:true,get:()=> 'visible'}));
+ await app.evaluate(()=>globalThis.testAcceptGroupInvite());
+ await expect(dialog).toContainText('2/6 aktivně ověřených',{timeout:15000});
+
  await page.screenshot({path:join(out,'skupina.png')});
  await dialog.getByRole('button',{name:'Najít společnou jízdu'}).click();
  await expect(dialog.getByRole('button',{name:'Najít jízdy'})).toBeVisible();

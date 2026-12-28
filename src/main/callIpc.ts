@@ -20,7 +20,7 @@ import {net} from 'electron';
 import {DlcService} from '../services/DlcService';
 import { autoUpdater } from 'electron-updater';
 import { AutomaticUpdates } from '../services/AutomaticUpdates';
-import { app, dialog, ipcMain, BrowserWindow, powerMonitor, safeStorage, shell } from 'electron';
+import { app, dialog, ipcMain, BrowserWindow, powerMonitor, safeStorage, shell, clipboard } from 'electron';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { AppContext } from './appContext';
@@ -118,6 +118,7 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
   const adminAuthorized=()=>canRequestAdmin(runtimeIdentity.channel,!!ctx.fixtures)?discord().testOwnerAuthorized():Promise.resolve(false);
   on('admin:access',()=>safe('admin',adminAuthorized));
   on('admin:downloads',()=>safe('admin',async()=>{if(!await adminAuthorized())throw Error('Administrator access required');return adminDownloads.get();}));
+  on('discord:copy-id',id=>safe('discord-identity',async()=>{if(typeof id!=='string'||!/^SRH-[0-9A-F]{20}$/.test(id))throw Error('Invalid Hub ID');clipboard.writeText(id);return null;}));
   on('discord:status',()=>safe('discord-identity',async()=>discord().status()));
   on('discord:connect',()=>safe('discord-identity',async()=>discord().connect()));
   on('discord:verify-community',()=>safe('discord-identity',async()=>discord().connect(true)));

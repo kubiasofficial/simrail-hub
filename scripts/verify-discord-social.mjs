@@ -37,6 +37,7 @@ try{
  const invite=(await status(act(b,'state'),200)).group;assert.equal(invite.accepted,false);assert.equal(invite.members.length,0);assert.equal(invite.owner.hubId,a.hubId);
  await status(act(b,'group-kick',a.hubId),403);
  assert.equal((await status(act(b,'group-accept'),200)).group.members.length,2);
+ const ownerAfterAcceptance=(await status(act(a,'state'),200)).group;assert.equal(ownerAfterAcceptance.members.find(x=>x.hubId===b.hubId).accepted,true);assert.equal(ownerAfterAcceptance.members.filter(x=>x.accepted).length,2);
  const proposal={server:'CZ1',station:'Warszawa Centralna',at:Date.now()+600000,trainNumbers:['1234','5678']};
  await status(post('/v1/discord/social',{action:'group-plan',plan:proposal},b),403);
  await status(post('/v1/discord/social',{action:'group-plan',plan:{...proposal,trainNumbers:['1234','1234']}},a),400);

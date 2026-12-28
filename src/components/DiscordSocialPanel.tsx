@@ -1,27 +1,41 @@
 
 import {useEffect,useRef,useState} from 'react';
-import {Users,UserRound,UserPlus,RefreshCw,Check,X,TrainFront} from 'lucide-react';
+import {Users,UserRound,UserPlus,RefreshCw,Check,X,TrainFront,Copy} from 'lucide-react';
 import type {DiscordProfile,DiscordSocialAction,DiscordSocialState} from '@/types/discordAccount';
 import {SharedRidePlanner} from './SharedRidePlanner';
 import './discordSocial.css';
 import type {DiscordSocialTab as Tab} from '@/stores/discordIdentity';
 const labels:Record<Tab,string>={members:'Komunita',friends:'Přátelé',group:'Skupina',rides:'Společná jízda'};
 function Person({profile,children}:{profile:DiscordProfile;children?:React.ReactNode}){
- return <div className="hub-social-person"><div className="hub-social-avatar">{profile.avatar?<img src={profile.avatar} alt=""/>:<UserRound size={23}/>}</div><div className="hub-social-name"><strong data-no-translate>{profile.name}</strong><small data-no-translate>{profile.hubId}</small></div><div className="hub-social-actions">{children}</div></div>;
+ const [copyState,setCopyState]=useState('');
+ const copy=async()=>{try{const r=await window.simrailHub!.call('discord:copy-id',profile.hubId);setCopyState(r.ok?'Hub ID zkopírováno.':'Kopírování se nezdařilo.');}catch{setCopyState('Kopírování se nezdařilo.');}};
+ return <div className="hub-social-person"><div className="hub-social-avatar">{profile.avatar?<img src={profile.avatar} alt=""/>:<UserRound size={23}/>}</div><div className="hub-social-name"><strong data-no-translate>{profile.name}</strong><small className="hub-id-select" data-no-translate>{profile.hubId}</small>{copyState&&<small role="status">{copyState}</small>}</div><div className="hub-social-actions"><button type="button" title="Kopírovat Hub ID" aria-label="Kopírovat Hub ID" onClick={()=>void copy()}><Copy size={15}/></button>{children}</div></div>;
 }
 export function DiscordSocialPanel({self,members,refreshMembers,initialTab='members'}:{initialTab?:Tab;self:DiscordProfile;members:DiscordProfile[]|null;refreshMembers:()=>Promise<void>}){
  const [tab,setTab]=useState<Tab>(initialTab),[data,setData]=useState<DiscordSocialState|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[id,setId]=useState('');
  const requestId=useRef(0);const mounted=useRef(true);
- useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;requestId.current++;};},[]);
- async function act(action:DiscordSocialAction){
-  const n=++requestId.current;setBusy(true);setError('');try{
+ const foreground=useRef<number|null>(null),background=useRef<number|null>(null);
+ const [syncError,setSyncError]=useState('');
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;requestId.current++;foreground.current=null;background.current=null;};},[]);
+ async function act(action:DiscordSocialAction,quiet=false){
+  if(foreground.current!==null||quiet&&background.current!==null)return false;
+  const n=++requestId.current;
+  if(quiet)background.current=n;else{foreground.current=n;setBusy(true);setError('');}
+  const report=quiet?setSyncError:setError;
+  try{
    const r=await window.simrailHub!.call('discord:social',action);
    if(!mounted.current||n!==requestId.current)return false;
-   if(r.ok){setData(r.data);if(action.action==='request')setId('');return true;}else {setError(r.error);return false;}
-  }catch{if(mounted.current&&n===requestId.current)setError('Komunitní služba je nedostupná.');return false;}
-  finally{if(mounted.current&&n===requestId.current)setBusy(false);}
+   if(r.ok){setData(r.data);setSyncError('');if(action.action==='request')setId('');return true;}else{report(r.error);return false;}
+  }catch{if(mounted.current&&n===requestId.current)report('Komunitní služba je nedostupná.');return false;}
+  finally{if(background.current===n)background.current=null;if(foreground.current===n){foreground.current=null;if(mounted.current)setBusy(false);}}
  }
- useEffect(()=>{void act({action:'state'});},[self.hubId]);
+ useEffect(()=>{
+  void act({action:'state'});
+  const refresh=()=>{if(document.visibilityState==='visible')void act({action:'state'},true);};
+  const timer=setInterval(refresh,10000);
+  document.addEventListener('visibilitychange',refresh);window.addEventListener('focus',refresh);
+  return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('focus',refresh);};
+ },[self.hubId]);
  useEffect(()=>{setTab(initialTab);},[initialTab]);
  const group=data?.group,relations=data?.relations??[],friends=relations.filter(x=>x.status==='friend'),incoming=relations.filter(x=>x.status==='incoming'),outgoing=relations.filter(x=>x.status==='outgoing');
  const membersAccepted=group?.members.filter(x=>x.accepted)??[];
@@ -32,7 +46,7 @@ export function DiscordSocialPanel({self,members,refreshMembers,initialTab='memb
  return <section className="hub-social" aria-label="Komunitní funkce Hubu">
  <div className="hub-social-header"><div><span className="eyebrow">SIMRAIL HUB • KOMUNITA</span><h3>Společně na trati</h3></div><button disabled={busy} onClick={()=>void refresh()}><RefreshCw size={15}/> Obnovit</button></div>
  <div className="hub-social-tabs">{(['members','friends','group','rides'] as const).map(tabButton)}</div>
- {error&&<p role="alert" className="hub-social-error">{error}</p>}
+ {(error||syncError)&&<p role="alert" className="hub-social-error">{error||syncError}</p>}
  {!data&&busy?<p role="status">Načítám komunitu…</p>:null}
  {tab==='members'&&<><p>Jen členové s ověřeným členstvím, kteří se připojili do komunity Hubu.</p>{members===null?<p>Načítám seznam…</p>:availableMembers.length===0?<p className="hub-social-empty">Zatím tu nikdo další není.</p>:availableMembers.map(m=><Person key={m.hubId} profile={m}>{friendLabel(m)?<span className="hub-social-pill">{friendLabel(m)}</span>:<button disabled={busy||!data} onClick={()=>void act({action:'request',hubId:m.hubId})}><UserPlus size={15}/> Přidat</button>}</Person>)}</>}
  {tab==='friends'&&<><form className="hub-social-add" onSubmit={e=>{e.preventDefault();void act({action:'request',hubId:id.trim().toUpperCase()});}}><label>Hub ID přítele<input value={id} onChange={e=>setId(e.target.value.toUpperCase())} placeholder="SRH-…" maxLength={24} autoComplete="off"/></label><button className="hub-social-primary" disabled={busy||!data||!/^SRH-[0-9A-F]{20}$/.test(id.trim())}><UserPlus size={16}/> Poslat žádost</button></form>

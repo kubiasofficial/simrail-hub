@@ -43,3 +43,6 @@
 .discord-profile-privacy summary{cursor:pointer;min-height:30px}
 .discord-profile-privacy button{font-size:12px}
 @media(max-width:680px){.discord-profile-top{align-items:flex-start;flex-direction:column}.discord-community-banner{flex-wrap:wrap}.discord-community-text{flex-basis:70%}.discord-community-controls{margin-left:52px}}
+
+/* Allow manual selection if copying is unavailable. */
+.hub-id-select{user-select:all;cursor:text}
