@@ -6,6 +6,7 @@ import {DiscordAccountService,DISCORD_TEST_ENDPOINT,DISCORD_PUBLIC_ENDPOINT} fro
 import {SteamAccountService} from '../services/SteamAccountService';
 import {AdminDownloadsService} from '../services/AdminDownloadsService';
 import {GameCareerService} from '../services/GameCareerService';
+import {DailyChallengeService} from '../services/DailyChallengeService';
 import {readLocalGameStats} from '../services/steamGameStats';
 import {RadioMetadataService} from '../services/RadioMetadataService';
 import {takeoverOrigin} from '../services/takeoverOrigin';
@@ -100,10 +101,11 @@ export function registerCallIpc(ctx: AppContext, openDashboard: (server: string 
   let careerQueue:Promise<unknown>=Promise.resolve();
   const careerSerial=<T>(fn:()=>Promise<T>):Promise<T>=>{const next=careerQueue.then(fn,fn);careerQueue=next.catch(()=>{});return next;};
   const gameCareer=new GameCareerService(ctx.db,readLocalGameStats,Date.now,localCareerStorageKey(runtimeIdentity.channel));
+  const dailyChallenges=new DailyChallengeService(ctx.db,Date.now,testChannel?'steam.daily-challenges-test.v1':'steam.daily-challenges.v1');
   let gameQueue:Promise<unknown>=Promise.resolve();
   const gameSerial=<T>(fn:()=>Promise<T>):Promise<T>=>{const next=gameQueue.then(fn,fn);gameQueue=next.catch(()=>{});return next;};
   const gameIdentity=async()=>ctx.fixtures?null:(await account()).verifiedSteamId();
-  on('game-career:status',()=>safe('game-career',()=>gameSerial(async()=>gameCareer.status(await gameIdentity()))));
+  on('game-career:status',()=>safe('game-career',()=>gameSerial(async()=>{const identity=await gameIdentity(),career=await gameCareer.status(identity);return {...career,daily:dailyChallenges.observe(identity,career.stats)};})));
   on('game-career:dismiss',id=>safe('game-career',()=>gameSerial(async()=>{const identity=await gameIdentity();if(identity)gameCareer.dismiss(identity,cleanText(id,36));return null;})));
   const startGameCareer=(id:string,kind:import('../types/career').CareerKind,server:string,target:string)=>{if(!ctx.fixtures)void gameSerial(async()=>{const identity=await gameIdentity();if(identity)gameCareer.start(identity,id,kind,server,target);}).catch(()=>{});};
   const endGameCareer=(id:string)=>{if(!ctx.fixtures)void gameSerial(async()=>{const identity=await gameIdentity();if(identity)await gameCareer.end(identity,id);}).catch(()=>{});};

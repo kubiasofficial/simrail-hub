@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import {LogIn,LogOut,UserRound,Copy,Users,ShieldCheck} from 'lucide-react';
 import {AppDialog} from './AppDialog';
+import {DailyBadges} from './DailyChallenges';
 import {DiscordSocialPanel} from './DiscordSocialPanel';
 import {useNavigation} from '@/stores/navigation';
 import {Award} from 'lucide-react';
@@ -52,6 +53,7 @@ export function DiscordAccountButton(){
   {data.pending?<><p role="status">Dokonči přihlášení v prohlížeči. Hub čeká na potvrzení.</p><button disabled={busy} onClick={()=>void action('discord:logout')}>Zrušit a odhlásit se</button></>:p?<>
   <div className="discord-profile-top"><div className="discord-profile-identity"><div className="discord-profile-avatar">{p.avatar?<img src={p.avatar} alt=""/>:<UserRound size={35}/>}</div><div><h3 data-no-translate>{p.name}</h3><span className="hub-id-select" data-no-translate>{p.hubId}</span><small>Jedinečné Hub ID na všech zařízeních</small></div></div><div className="steam-account-actions"><button onClick={async()=>{try{const r=await window.simrailHub!.call('discord:copy-id',p.hubId);setMessage(r.ok?'Hub ID zkopírováno.':'Kopírování se nezdařilo.');}catch{setMessage('Kopírování se nezdařilo.');}}}><Copy size={16}/> Kopírovat Hub ID</button><button disabled={busy} onClick={()=>void action('discord:logout')}><LogOut size={16}/> Odhlásit se</button></div></div>
   <button className="game-career-link" onClick={()=>{navigate("career");setOpen(false);}}><Award size={18}/> Moje kariéra v SimRailu</button>
+  <DailyBadges/>
   {admin&&<button className="game-career-link admin-profile-link" onClick={()=>{navigate("admin");setOpen(false);}}><ShieldCheck size={18}/> Správce</button>}
   <div className={'discord-community-banner'+(verified&&visible?' verified':'')}>
    <div className="discord-community-symbol">{verified&&visible?<ShieldCheck size={23}/>:<Users size={23}/>}</div>

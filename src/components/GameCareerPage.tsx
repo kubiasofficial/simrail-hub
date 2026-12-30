@@ -1,15 +1,14 @@
 import {useEffect,useRef,useState} from 'react';
-import {create} from 'zustand';
+import {useGameCareer} from '@/stores/gameCareer';
+import {DailyChallengePanel} from './DailyChallenges';
 import {Award,Clock3,TrainFront,TrainTrack,Trophy,UserRound,RefreshCw,ShieldCheck,CheckCircle2,LogIn,X,Timer,Building2} from 'lucide-react';
 import {useSteamAccount} from '@/stores/steamAccount';
 import {useDiscordIdentity} from '@/stores/discordIdentity';
 import {useDriving} from '@/stores/driving';
 import {useSettings} from '@/stores/settings';
-import type {GameCareerStatus,GameSyncRow} from '@/types/gameStats';
+import type {GameSyncRow} from '@/types/gameStats';
 import './gameCareer.css';
 
-type State={data:GameCareerStatus|null;identity:string|null};
-const useGameCareer=create<State>(()=>({data:null,identity:null}));
 const locale=()=>useSettings.getState().settings.appLanguage;
 const format=(n:number|null|undefined)=>n===null||n===undefined?'—':n.toLocaleString(locale());
 const duration=(m:number|null|undefined)=>m===null||m===undefined?'—':Math.floor(m/60).toLocaleString(locale())+' h '+m%60+' min';
@@ -53,6 +52,7 @@ export function GameCareerPage(){
  {!s&&<div className="gc-info"><ShieldCheck size={23}/><div><strong>{data?.reason??'Načítám místní statistiky ze Steamu…'}</strong><p>Statistiky se čtou pouze z tvého počítače a nejsou odesílány na server.</p></div>{!steam?.connected&&<button disabled={busy||steam?.pending} onClick={()=>void login()}><LogIn size={17}/> {steam?.pending?'Čekám na Steam…':'Přihlásit přes Steam'}</button>}</div>}
  {error&&<p role="alert">{error}</p>}
  <div className="gc-metrics"><article className="gc-hero"><Trophy size={34}/><div><span>Herní body</span><strong>{format(s?.score)}</strong></div><svg aria-hidden="true" viewBox="0 0 230 130"><g stroke="currentColor" fill="none" strokeWidth="2"><path d="M25 130 Q100 50 225 0M105 130 Q165 45 230 0"/>{Array.from({length:11},(_,i)=><path key={i} d={`M${25+i*14} ${130-i*11} L${105+i*10} ${130-i*11}`}/>)}</g></svg></article>{metrics.map(m=><article key={m.label}><m.icon size={27}/><div><span>{m.label}</span><strong>{m.value}</strong></div></article>)}</div>
+ <DailyChallengePanel/>
  <div className="gc-grid"><section className="gc-history"><h2><TrainFront/> Historie jízd a směn</h2>{data?.history.length?data.history.map(r=><article key={r.id} className="gc-row"><div className="gc-row-icon">{r.kind==='ride'?<TrainFront/>:<Building2/>}</div><div><strong><span>{r.kind==='ride'?'Jízda':'Směna'}</span> · <span data-no-translate>{r.target}</span></strong><small data-no-translate>{r.server.toUpperCase()} · {time(r.ended)}</small></div><Badge row={r}/></article>):<div className="gc-empty"><TrainFront size={32}/><strong>Zatím žádná nová ukončená evidence</strong><span>Po ukončení jízdy či směny se tu objeví stav synchronizace.</span></div>}<p className="gc-muted">Steam poskytuje celkové hodnoty. Body jednotlivé jízdě zatím nelze spolehlivě přiřadit. Starší Hub XP a historie zůstaly zachovány.</p></section>
  <div className="gc-sidebar"><section className="gc-achievements"><h2><Award/> Steam achievementy</h2><strong>{s?.achievementCount===null||s?.achievementCount===undefined?'—':format(s.achievementCount)+(s.achievementTotal?' / '+format(s.achievementTotal):'')}</strong><span>Odemčeno</span><div className="gc-icons"><TrainFront/><TrainTrack/><Timer/><Trophy/><Building2/></div></section><section className="gc-source"><h2><ShieldCheck size={20}/> Místní data Steamu</h2><p>Zobrazení je informativní. Po zpoždění synchronizace Steam může aktualizovat souhrn později. Nejde o nové Hub XP ani žebříček.</p><span>Zdarma</span></section></div></div>
  </section>;

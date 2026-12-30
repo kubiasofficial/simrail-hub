@@ -1,4 +1,5 @@
 import {DiscordHomeWelcome} from '@/components/DiscordHomeWelcome';
+import {DailyChallengeHome} from '@/components/DailyChallenges';
 import {useEffect,useState,type CSSProperties} from 'react';
 import {homePhoto} from '@/services/homeBackground';
 import {isChristmasPhase,isNewYearPhase} from '@/services/winter';
@@ -58,6 +59,7 @@ export function HomePage() {
         <button type="button" disabled={!discordReady} onClick={()=>openSocial('friends')}><UserRoundPlus size={20}/>Přátelé</button>
         <button type="button" disabled={!discordReady} onClick={()=>openSocial('rides')}><TrainFront size={20}/>Společná jízda</button>
       </nav>
+      <DailyChallengeHome/>
       {!loading&&!result?.install&&(result||error)&&<p className="v2-home-status">SimRail nebyl nalezen. Vyber složku, ve které je hra nainstalovaná.</p>}
       {error&&<p className="v2-home-status" role="alert">{error}</p>}
       {update&&update.status!=='idle'&&update.status!=='downloading'&&update.status!=='ready'&&<p className="v2-home-status" data-status={update.status} role="status">{update.message}</p>}
