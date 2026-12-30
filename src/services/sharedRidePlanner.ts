@@ -10,17 +10,26 @@ export const MAX_RIDE_CANDIDATES=36;
 const MINUTE=60_000;
 export type RideSource='planned'|'ai';
 export type RideTransport='passenger'|'freight'|'service'|'unknown';
-export type RideFilter='all'|'passenger'|'freight';
+export type RideFilter='all'|'passenger'|'freight'|'mixed';
+const categoryCode=(value:string|null|undefined)=>value?.trim().toUpperCase().match(/^[A-Z]+(?=$|\s|-)/)?.[0]??'';
+/** User preference, not an assertion about real-world signalling priority. */
+export function passengerRidePriority(value:string|null|undefined):number{
+ const code=categoryCode(value);
+ return ['MPE','ECE','TLK'].includes(code)?0:code==='EIJ'?1:2;
+}
 /** Only declared SimRail timetable categories, never train-number length or locomotive type. */
 export function rideTransport(value:string|null|undefined):RideTransport{
- const code=value?.trim().toUpperCase().match(/^[A-Z]+(?=$|\s|-)/)?.[0]??'';
+ const code=categoryCode(value);
  const group=guideEntry(value)?.group;
  if(group==='passenger'||group==='freight'||group==='service')return group;
  if(['EC','EIC','EIP','IC','TLK','R','REG','REGIO','OS','IR'].includes(code))return 'passenger';
  if(['CARGO','FREIGHT','TOWAROWY'].includes(code))return 'freight';
  return 'unknown';
 }
-const filterMatches=(category:string|null|undefined,filter:RideFilter)=>filter==='all'||rideTransport(category)===filter;
+const filterMatches=(category:string|null|undefined,filter:RideFilter)=>{
+ const kind=rideTransport(category);
+ return filter==='all'||kind===filter||(filter==='mixed'&&(kind==='passenger'||kind==='freight'));
+};
 
 export interface RideCandidate {number:string;runId:string|null;source:RideSource;entryAt:number|null;entry:string|null}
 export interface RideInput extends RideCandidate {timetable:Timetable;liveIndex:number|null}
@@ -31,22 +40,29 @@ export interface RideMatch {station:string;at:number;endAt:number;gapMinutes:num
 export function rideCandidates(server:string,spawns:readonly SpawnRow[],trains:readonly Train[],limit=MAX_RIDE_CANDIDATES,filter:RideFilter='all'):RideCandidate[]{
  const live=trains.filter(t=>t.serverCode===server);
  const occupied=new Set(live.map(t=>t.number)); // unknown status is not a vacancy
- const hints=new Map<string,RideTransport>();
- const eligible=(category:string|null|undefined)=>filter==='all'||rideTransport(category)===filter||rideTransport(category)==='unknown';
+ const hints=new Map<string,string|null|undefined>();
+ const eligible=(category:string|null|undefined)=>filterMatches(category,filter)||rideTransport(category)==='unknown';
  const planned:RideCandidate[]=spawns.filter(s=>!occupied.has(s.number)&&eligible(s.category)).map(s=>({number:s.number,runId:s.runId,source:'planned',entryAt:s.plannedAt,entry:s.entry}));
- for(const s of spawns)hints.set(s.number,rideTransport(s.category));
- for(const t of live)hints.set(t.number,rideTransport(t.name));
+ for(const row of spawns)hints.set(row.number,row.category);
+ for(const t of live)hints.set(t.number,t.name);
  const ai:RideCandidate[]=live.filter(t=>eligible(t.name)&&t.type==='bot'&&!!t.runId&&Number.isInteger(t.timetableIndex)&&t.timetableIndex!>=0)
-  .sort((a,b)=>a.number.localeCompare(b.number,undefined,{numeric:true}))
   .map(t=>({number:t.number,runId:t.runId,source:'ai',entryAt:null,entry:null}));
- // Alternate candidate types to avoid overwhelming the API. Prefer earliest planned starts.
- const preferred=(c:RideCandidate)=>filter==='all'?0:hints.get(c.number)===filter?0:1;
- planned.sort((a,b)=>preferred(a)-preferred(b)||(a.entryAt??0)-(b.entryAt??0));
- ai.sort((a,b)=>preferred(a)-preferred(b)||a.number.localeCompare(b.number,undefined,{numeric:true}));
- const out:RideCandidate[]=[],seen=new Set<string>();
- for(let i=0;i<Math.max(planned.length,ai.length)&&out.length<limit;i++){
-  for(const candidate of [planned[i],ai[i]])if(candidate&&!seen.has(candidate.number)&&out.length<limit){seen.add(candidate.number);out.push(candidate);}
+ planned.sort((a,b)=>(a.entryAt??0)-(b.entryAt??0));
+ ai.sort((a,b)=>a.number.localeCompare(b.number,undefined,{numeric:true}));
+ // Alternate sources within each tier, not lower categories ahead of higher ones.
+ function interleave<T>(a:readonly T[],b:readonly T[]):T[]{
+  const list:T[]=[];for(let i=0;i<Math.max(a.length,b.length);i++){if(i<a.length)list.push(a[i]);if(i<b.length)list.push(b[i]);}return list;
  }
+ const candidates=interleave(planned,ai);
+ const kind=(c:RideCandidate)=>rideTransport(hints.get(c.number));
+ const passenger=candidates.filter(c=>kind(c)==='passenger').sort((a,b)=>passengerRidePriority(hints.get(a.number))-passengerRidePriority(hints.get(b.number)));
+ const freight=candidates.filter(c=>kind(c)==='freight');
+ const unknown=candidates.filter(c=>kind(c)==='unknown');
+ // Mixed search gives both known kinds a fair share of the bounded detail requests.
+ // Unknown hints are still checked when space remains, but must be classified by the timetable.
+ const ordered=filter==='all'?candidates:filter==='passenger'?[...passenger,...unknown]:filter==='freight'?[...freight,...unknown]:[...interleave(passenger,freight),...unknown];
+ const out:RideCandidate[]=[],seen=new Set<string>();
+ for(const candidate of ordered){if(out.length>=limit)break;if(!seen.has(candidate.number)){seen.add(candidate.number);out.push(candidate);}}
  return out;
 }
 
@@ -118,8 +134,29 @@ function relation(a:RideCall,b:RideCall):RideMatch['relation']{
  return 'meeting';
 }
 const priority=(r:RideMatch['relation'])=>r==='opposite'?0:r==='connection'?1:2;
-function compare(a:RideMatch,b:RideMatch){
+function compare(a:RideMatch,b:RideMatch,filter:RideFilter){
+ // Passenger proposals with fewer lower-priority trains rank ahead of EIJ-heavy
+ // groups, and EIJ ahead of other passenger classes. Timing constraints still apply.
+ if(filter==='passenger')for(const tier of [2,1]){
+  const delta=a.calls.filter(c=>passengerRidePriority(c.category)===tier).length-b.calls.filter(c=>passengerRidePriority(c.category)===tier).length;
+  if(delta)return delta;
+ }
  return a.gapMinutes-b.gapMinutes||priority(a.relation)-priority(b.relation)||a.at-b.at||a.station.localeCompare(b.station);
+}
+function pickMembers(required:RideCall[],pool:RideCall[],count:number,filter:RideFilter):RideCall[]|null{
+ if(required.length>count)return null;
+ const members=[...required];
+ const remaining=pool.filter(c=>!members.includes(c));
+ if(filter==='passenger')remaining.sort((a,b)=>passengerRidePriority(a.category)-passengerRidePriority(b.category));
+ if(filter==='mixed'){
+  for(const kind of ['passenger','freight'] as const)if(!members.some(c=>rideTransport(c.category)===kind)){
+   const index=remaining.findIndex(c=>rideTransport(c.category)===kind);
+   if(index<0||members.length>=count)return null;
+   members.push(remaining.splice(index,1)[0]);
+  }
+ }
+ members.push(...remaining.slice(0,count-members.length));
+ return members.length===count?members:null;
 }
 
 /** Find whole groups of distinct trains within the same 10-minute scheduled window.
@@ -146,10 +183,10 @@ export function matchSharedRides(inputs:readonly RideInput[],stations:readonly S
   const pool=[...byTrain.values()];
   // Evaluate the earliest group, and groups anchored by each corroborated pair.
   // This bounded alternative avoids missing directional evidence just because an unrelated train was earlier.
-  const variants:RideCall[][]=[pool.slice(0,memberCount)];
-  for(const partner of pool.slice(1))if(relation(anchor,partner)!=='meeting'){
-   const rest=pool.filter(x=>x!==anchor&&x!==partner).slice(0,memberCount-2);
-   if(rest.length===memberCount-2)variants.push([anchor,partner,...rest]);
+  const variants:RideCall[][]=[];
+  const best=pickMembers([anchor],pool,memberCount,filter);if(best)variants.push(best);
+  for(const partner of pool.slice(1))if(relation(anchor,partner)!=='meeting'||(filter==='mixed'&&rideTransport(anchor.category)!==rideTransport(partner.category))){
+   const group=pickMembers([anchor,partner],pool,memberCount,filter);if(group)variants.push(group);
   }
   for(const members of variants){
    const times=members.map(c=>Math.max(at,c.from)),start=Math.min(...times),end=Math.max(...times);
@@ -159,10 +196,10 @@ export function matchSharedRides(inputs:readonly RideInput[],stations:readonly S
    const match:RideMatch={station:anchor.station,at:start,endAt:end,gapMinutes:Math.ceil((end-start)/MINUTE),relation:r,calls:[...members].sort((a,b)=>a.from-b.from||a.number.localeCompare(b.number))};
    const key=anchor.stationKey+'|'+members.map(c=>c.number).sort().join(',');
    const previous=unique.get(key);
-   if(!previous||compare(match,previous)<0)unique.set(key,match);
+   if(!previous||compare(match,previous,filter)<0)unique.set(key,match);
   }
  }
- return [...unique.values()].sort(compare).slice(0,maxResults);
+ return [...unique.values()].sort((a,b)=>compare(a,b,filter)).slice(0,maxResults);
 }
 
 /** Read a specific shared proposal's current timetable only when the same

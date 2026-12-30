@@ -12,8 +12,8 @@ const date=(epoch:number|null)=>epoch===null?'':new Date(epoch).toISOString().sl
 type SearchResult={filter:RideFilter;matches:RideMatch[];checked:number;candidates:number;failed:number;serverNow:number;checkedAt:number;server:string};
 export interface SharedRideChoice {server:string;station:string;at:number;trainNumbers:string[]}
 const relationLabel={opposite:'Protisměr podle jízdního řádu',connection:'Navazující trasa podle jízdního řádu',meeting:'Společný bod trasy'} as const;
-const transportLabels={passenger:'Osobní doprava',freight:'Nákladní doprava',service:'Služební vlak',unknown:'Typ neznámý',all:'Bez omezení'} as const;
-const filterChoices=[{value:'all',label:'Všechny vlaky',icon:Users},{value:'passenger',label:'Pouze osobní',icon:TrainFront},{value:'freight',label:'Pouze nákladní',icon:Package}] as const;
+const transportLabels={passenger:'Osobní doprava',freight:'Nákladní doprava',service:'Služební vlak',unknown:'Typ neznámý',all:'Bez omezení',mixed:'Kombinovaná doprava'} as const;
+const filterChoices=[{value:'passenger',label:'Pouze osobní',icon:TrainFront},{value:'freight',label:'Pouze nákladní',icon:Package},{value:'mixed',label:'Kombinovaná',icon:Users}] as const;
 
 
 /** Local, read-only planning with SimRail's existing IPC; no trip or telemetry is transmitted. */
@@ -21,7 +21,7 @@ export function SharedRidePlanner({memberCount,onChoose}:{memberCount:number;onC
  const snapshot=useServers(s=>s.snapshot),serverError=useServers(s=>s.error),serverLoading=useServers(s=>s.loading),refreshServers=useServers(s=>s.refresh);
  const preferred=useSelection(s=>s.server);
  const [server,setServer]=useState(preferred??'');
- const [filter,setFilter]=useState<RideFilter>('all');
+ const [filter,setFilter]=useState<RideFilter>('mixed');
  const [working,setWorking]=useState(false),[progress,setProgress]=useState(''),[error,setError]=useState(''),[result,setResult]=useState<SearchResult|null>(null);
  const generation=useRef(0);
  const [choosing,setChoosing]=useState(false),[chosen,setChosen]=useState('');
@@ -81,6 +81,7 @@ export function SharedRidePlanner({memberCount,onChoose}:{memberCount:number;onC
   <p>Najdi různé vlaky pro celou skupinu na jednom serveru, které mají v jízdním řádu společnou stanici v rozmezí {RIDE_WINDOW_MINUTES} minut.</p>
   {!eligible?<p role="status">Pro vyhledávání jsou potřeba 2–6 členů skupiny.</p>:<>
    <fieldset className="shared-ride-filters"><legend>Typ dopravy</legend>{filterChoices.map(({value,label,icon:Icon})=><button type="button" key={value} className={filter===value?'selected':''} aria-pressed={filter===value} disabled={working} onClick={()=>setFilter(value)}><Icon size={20}/><span>{label}</span>{filter===value&&<CheckCircle2 size={15}/>}</button>)}</fieldset>
+   {filter==='passenger'?<p className="shared-ride-note">Priorita: MPE / ECE / TLK, potom EIJ, nakonec ostatní osobní vlaky.</p>:filter==='mixed'?<p className="shared-ride-note">Alespoň jeden osobní a jeden nákladní vlak v každém návrhu.</p>:null}
    <div className="shared-ride-controls">
     <label>Server<select value={server} disabled={working} onChange={e=>setServer(e.target.value)} aria-label="Server společné jízdy">{!servers.length&&<option value="">Žádný ověřený aktivní server</option>}{servers.map(s=><option key={s.code} value={s.code}>{s.code} · {s.name}</option>)}</select></label>
     <button className="secondary-action" onClick={()=>void search()} disabled={!server||working||!servers.some(s=>s.code===server)}><Search size={16}/> {working?'Hledám…':'Najít jízdy'}</button>
